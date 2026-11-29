@@ -77,6 +77,7 @@ function OrganizationEventDetailPage() {
   const { eventId } = useParams()
   const navigate = useNavigate()
   const [event, setEvent] = useState(null)
+  const [deskripsiOpen, setDeskripsiOpen] = useState(false)
   const [universitasPembuat, setUniversitasPembuat] = useState(null)
   const [organisasiPembuat, setOrganisasiPembuat] = useState(null)
   const [items, setItems] = useState([])
@@ -354,9 +355,14 @@ function OrganizationEventDetailPage() {
           <h1>{event.judul}</h1>
 
           {event.deskripsi && (
-            <p style={{ margin: '0 0 16px', color: '#475569', fontSize: 14, lineHeight: 1.6 }}>
-              {event.deskripsi}
-            </p>
+            <div style={{ margin: '0 0 16px' }}>
+              <p className="event-detail-management-desc">{event.deskripsi}</p>
+              {event.deskripsi.length > 280 && (
+                <button type="button" className="event-detail-management-more" onClick={() => setDeskripsiOpen(true)}>
+                  Selengkapnya
+                </button>
+              )}
+            </div>
           )}
 
           <div className="event-detail-management-info-box">
@@ -545,6 +551,25 @@ function OrganizationEventDetailPage() {
       )}
 
       {/* Modal Libatkan Organisasi */}
+      {deskripsiOpen && (
+        <div className="event-desc-backdrop" role="presentation" onClick={() => setDeskripsiOpen(false)}>
+          <div className="event-desc-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <header className="event-desc-modal__header">
+              <div>
+                <span className="event-desc-modal__label">Deskripsi Event</span>
+                <h2>{event?.judul}</h2>
+              </div>
+              <button type="button" className="event-desc-modal__close" aria-label="Tutup" onClick={() => setDeskripsiOpen(false)}>&times;</button>
+            </header>
+            <div className="event-desc-modal__body">
+              <p>{event?.deskripsi}</p>
+            </div>
+            <footer className="event-desc-modal__footer">
+              <button type="button" className="event-card__btn is-neutral" onClick={() => setDeskripsiOpen(false)}>Tutup</button>
+            </footer>
+          </div>
+        </div>
+      )}
       <InviteOrganizationsModal
         open={modalJenis !== null}
         jenis={modalJenis || 'kolaborator'}

@@ -5,7 +5,7 @@
 
 .event-detail-management-card {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 265px minmax(0, 1fr);
   gap: 28px;
   padding: 24px;
   margin-bottom: 24px;
@@ -28,7 +28,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: cover !important;
   object-position: center;
 }
 
@@ -504,7 +504,7 @@
 
 /* Carousel poster pada Detail Event Kelola */
 .event-detail-management-gallery {
-  width: 240px;
+  width: 265px;
   min-width: 0;
 }
 
@@ -592,26 +592,186 @@
   }
 }
 
-/* Presisikan posisi tombol aksi dengan batas bawah poster */
-.event-detail-management-actions {
-  margin-top: 0;
-  padding-top: 0;
+/* Ukuran poster terkunci: 435px (tanpa navigasi) & 397.5px (dengan navigasi carousel) */
+.event-detail-management-card {
+  align-items: start;
 }
 
+.event-detail-management-gallery {
+  display: flex;
+  flex-direction: column;
+}
 
-/* Jarak tombol aksi tetap lega dan sejajar dengan kontrol poster */
+.event-detail-management-poster {
+  width: 100%;
+  height: 435px;
+  aspect-ratio: auto;
+  min-height: 0;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.event-detail-management-gallery:has(.event-detail-management-gallery-controls) .event-detail-management-poster {
+  height: 397.5px;
+}
+
+.event-detail-management-poster-trigger {
+  width: 100%;
+  height: 100%;
+}
+
+.event-detail-management-poster img,
+.event-detail-management-poster-trigger img {
+  object-fit: cover !important;
+}
+
 .event-detail-management-actions {
-  margin-top: 0;
+  margin-top: auto;
   padding-top: 20px;
 }
 
-
-/* Sejajarkan navigasi poster dengan tombol aksi */
 .event-detail-management-gallery-controls {
-  margin-top: 31px;
+  margin-top: 14px;
 }
 
-/* Tinggi bingkai poster Detail Kelola Event */
-.event-detail-management-poster {
-  min-height: 364px;
+/* Deskripsi dipotong 4 baris */
+.event-detail-management-desc {
+  margin: 0;
+  color: #475569;
+  font-size: 14.5px;
+  line-height: 1.65;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.event-detail-management-more {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.event-detail-management-more:hover {
+  text-decoration: underline;
+}
+
+/* ===== Modal deskripsi lengkap ===== */
+.event-desc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(3px);
+  animation: event-desc-fade 0.2s ease-out;
+}
+
+.event-desc-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(680px, 100%);
+  max-height: 82vh;
+  box-sizing: border-box;
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  animation: event-desc-pop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.event-desc-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.event-desc-modal__label {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 10px;
+  color: #2563eb;
+  background: #eff6ff;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.event-desc-modal__header h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.3;
+  color: #0f172a;
+}
+
+.event-desc-modal__close {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.event-desc-modal__close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.event-desc-modal__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 24px;
+}
+
+.event-desc-modal__body p {
+  margin: 0;
+  color: #475569;
+  font-size: 15px;
+  line-height: 1.75;
+  white-space: pre-line;
+}
+
+.event-desc-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 14px 24px 18px;
+  border-top: 1px solid #eef2f7;
+  background: #fafbfd;
+}
+
+@keyframes event-desc-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes event-desc-pop {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-desc-backdrop,
+  .event-desc-modal {
+    animation: none;
+  }
 }
