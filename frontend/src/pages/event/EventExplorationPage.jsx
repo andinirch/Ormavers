@@ -64,15 +64,36 @@ function EventCard({ event, detailBase }) {
   const categoryStyle = categoryStyleFor(category)
   return <article className={`exploration-card ${categoryStyle.border}${statusClass === 'is-done' ? ' exploration-card--done' : ''}`}>
     <div className="exploration-card__poster-wrap">
-      <Link className="exploration-card__poster" style={image ? { '--poster-url': `url("${image}")` } : undefined} to={`${detailBase}/${event.id}`}>
+      <div className="exploration-card__poster" style={image ? { '--poster-url': `url("${image}")` } : undefined}>
         {image ? <ImageWithFallback src={image} alt={event.judul} fallback={<PosterFallback />} /> : <PosterFallback />}
         <span className={`exploration-card__badge exploration-card__badge--status ${statusClass}`}>{status}</span>
-      </Link>
+      </div>
     </div>
     <div className="exploration-card__body">
+      <div className="exploration-card__meta-line">
+        <span className="exploration-card__organization-pill">
+          {event.organisasi?.nama_organisasi || 'Organisasi penyelenggara'}
+        </span>
+        <span className={`exploration-card__category-pill ${categoryStyle.pill}`}>
+          {category}
+        </span>
+      </div>
+
       <h2>{event.judul}</h2>
-      <div className="exploration-card__meta-line"><span className="exploration-card__organization-pill">{event.organisasi?.nama_organisasi || 'Organisasi penyelenggara'}</span><span className={`exploration-card__category-pill ${categoryStyle.pill}`}>{category}</span><span className="exploration-card__date-pill"><AdminIcon name="calendar" size={12} /> {formatDate(event.tanggal_event)}</span></div>
-      <Link className="exploration-primary-button exploration-primary-button--full" to={`${detailBase}/${event.id}`}>Lihat detail</Link>
+
+      <div className="exploration-card__date-row">
+        <span className="exploration-card__date-pill">
+          <AdminIcon name="calendar" size={12} />
+          {formatDate(event.tanggal_event)}
+        </span>
+      </div>
+
+      <Link
+        className="exploration-primary-button exploration-primary-button--full"
+        to={`${detailBase}/${event.id}`}
+      >
+        Lihat detail
+      </Link>
     </div>
   </article>
 }
@@ -141,62 +162,188 @@ function CategorySelect({ value, categories, onChange }) {
   )
 }
 function DatePicker({ value, onChange }) {
-  const inputRef = useRef(null)
+  const wrapRef = useRef(null)
+  const [open, setOpen] = useState(false)
 
-  const handleOpen = () => {
-    const el = inputRef.current
-    if (!el) return
-    if (typeof el.showPicker === 'function') {
-      try {
-        el.showPicker()
-        return
-      } catch {
-        /* fallback ke focus */
+  const parseDate = (date) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || '')
+    if (!match) return null
+    return { y: Number(match[1]), m: Number(match[2]), d: Number(match[3]) }
+  }
+
+  const today = new Date()
+  const current = parseDate(value)
+
+  const [view, setView] = useState(() => {
+    const base = parseDate(value) || {
+      y: today.getFullYear(),
+      m: today.getMonth() + 1,
+    }
+    return { y: base.y, m: base.m }
+  })
+
+  const months = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  ]
+  const weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+
+  useEffect(() => {
+    if (!open) return undefined
+
+    const handler = (event) => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target)) {
+        setOpen(false)
       }
     }
-    el.focus()
+
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [open])
+
+  const togglePanel = () => {
+    const base = current || {
+    y: today.getFullYear(),
+    m: today.getMonth() + 1,
   }
 
-  const handleClear = (e) => {
-    e.stopPropagation()
-    onChange({ target: { value: '' } })
+  setView({ y: base.y, m: base.m })
+  setOpen((previous) => !previous)
+}
+
+  const emitDate = (date) => {
+    onChange({ target: { value: date } })
   }
+
+  const selectDay = (day) => {
+    emitDate(`${view.y}-${String(view.m).padStart(2, '0')}-${String(day).padStart(2, '0')}`)
+  }
+
+  const shiftMonth = (delta) => {
+    setView((previous) => {
+      let m = previous.m + delta
+      let y = previous.y
+
+      if (m < 1) {
+        m = 12
+        y -= 1
+      } else if (m > 12) {
+        m = 1
+        y += 1
+      }
+
+      return { y, m }
+    })
+  }
+
+  const firstOffset = (new Date(view.y, view.m - 1, 1).getDay() + 6) % 7
+  const totalDays = new Date(view.y, view.m, 0).getDate()
+  const cells = [
+    ...Array(firstOffset).fill(null),
+    ...Array.from({ length: totalDays }, (_, index) => index + 1),
+  ]
+
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
 
   return (
-    <div
-      className={`exploration-date-picker${value ? '' : ' is-placeholder'}`}
-      onClick={handleOpen}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          handleOpen()
-        }
-      }}
-    >
-      <span>{formatDateInput(value)}</span>
-      {value ? (
-        <button
-          type="button"
-          className="exploration-date-picker__clear"
-          onClick={handleClear}
-          aria-label="Hapus filter tanggal"
-        >
-          <AdminIcon name="close" size={14} />
-        </button>
-      ) : (
-        <AdminIcon name="calendar" size={16} />
+    <div className="exploration-date-filter" ref={wrapRef}>
+      <button
+        type="button"
+        className={`dtf__btn exploration-date-picker__button${open ? ' is-open' : ''}`}
+        onClick={togglePanel}
+        aria-expanded={open}
+        aria-label="Pilih tanggal event"
+      >
+        <span className={value ? '' : 'dtf__placeholder'}>
+          {formatDateInput(value)}
+        </span>
+        <AdminIcon name="chevron-down" size={16} />
+      </button>
+
+      {open && (
+        <div className="dtf__panel exploration-date-filter__panel" role="dialog" aria-label="Kalender filter tanggal">
+          <div className="dtf__head">
+            <button
+              type="button"
+              className="dtf__nav"
+              onClick={() => shiftMonth(-1)}
+              aria-label="Bulan sebelumnya"
+            >
+              ‹
+            </button>
+            <span>{months[view.m - 1]} {view.y}</span>
+            <button
+              type="button"
+              className="dtf__nav"
+              onClick={() => shiftMonth(1)}
+              aria-label="Bulan berikutnya"
+            >
+              ›
+            </button>
+          </div>
+
+          <div className="dtf__grid">
+            {weekdays.map((day) => (
+              <span key={day} className="dtf__wd">{day}</span>
+            ))}
+
+            {cells.map((day, index) => {
+              if (day === null) return <span key={`empty-${index}`} />
+
+              const dateKey = `${view.y}-${String(view.m).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+              const selected = current?.y === view.y && current?.m === view.m && current?.d === day
+              const isToday = dateKey === todayKey
+              const className = [
+                'dtf__day',
+                selected ? 'is-selected' : '',
+                isToday ? 'is-today' : '',
+              ].filter(Boolean).join(' ')
+
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  className={className}
+                  onClick={() => selectDay(day)}
+                  aria-pressed={selected}
+                >
+                  {day}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="dtf__foot">
+            <button
+              type="button"
+              className="dtf__ghost"
+              onClick={() => {
+                emitDate('')
+                setOpen(false)
+              }}
+            >
+              Hapus
+            </button>
+            <button
+              type="button"
+              className="dtf__ghost"
+              onClick={() => {
+                emitDate(todayKey)
+                setView({ y: today.getFullYear(), m: today.getMonth() + 1 })
+              }}
+            >
+              Hari ini
+            </button>
+            <button
+              type="button"
+              className="dtf__primary"
+              onClick={() => setOpen(false)}
+            >
+              Selesai
+            </button>
+          </div>
+        </div>
       )}
-      <input
-        ref={inputRef}
-        type="date"
-        value={value}
-        onChange={onChange}
-        aria-label="Tanggal event"
-        className="exploration-date-picker__native"
-        tabIndex={-1}
-      />
     </div>
   )
 }

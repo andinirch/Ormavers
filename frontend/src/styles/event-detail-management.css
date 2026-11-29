@@ -24,11 +24,17 @@
   justify-content: center;
 }
 
-.event-detail-management-poster img,
+.event-detail-management-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
 .event-detail-management-poster .image-skeleton {
   width: 100%;
   height: 100%;
-  object-fit: contain;
 }
 
 .event-detail-management-info {
@@ -605,35 +611,7 @@
   margin-top: 31px;
 }
 
-
-/* Sedikit menambah tinggi bingkai poster agar sejajar dengan informasi */
-.event-detail-management-poster {
-  min-height: 368px;
-}
-
-
-/* Koreksi tinggi bingkai poster */
-.event-detail-management-poster {
-  min-height: 360px;
-}
-
-
-/* Penyesuaian akhir tinggi poster */
-.event-detail-management-poster {
-  min-height: 361px;
-}
-
-
-.event-detail-management-poster {
-  min-height: 362px;
-}
-
-
-.event-detail-management-poster {
-  min-height: 363px;
-}
-
-
+/* Tinggi bingkai poster Detail Kelola Event */
 .event-detail-management-poster {
   min-height: 364px;
 }

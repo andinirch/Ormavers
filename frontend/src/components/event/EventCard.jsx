@@ -74,7 +74,7 @@ function EventCard({
     <article className="event-card card">
       <div className="event-card__poster">
         {poster
-          ? <ImageWithFallback src={poster} alt={event.judul} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+          ? <ImageWithFallback src={poster} alt={event.judul} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }} />
           : <span className="event-card__poster-fallback"><AdminIcon name="image" size={26} /></span>}
       </div>
 

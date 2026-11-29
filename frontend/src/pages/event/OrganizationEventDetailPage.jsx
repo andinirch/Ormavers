@@ -287,7 +287,7 @@ function OrganizationEventDetailPage() {
                 <ImageWithFallback
                   src={posterUrl(currentPoster)}
                   alt={`${event.judul} - Poster ${activePosterIndex + 1}`}
-                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }}
                 />
               </button>
             ) : (

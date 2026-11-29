@@ -74,6 +74,7 @@ function VerificationShell() {
         : 'bem'
   const activeContext = verificationContexts[contextKey]
   const isSuperAdmin = roleNames.includes('super_admin') || user?.peran === 'super_admin'
+  const canSeeNotifications = roleNames.includes('akun_bem') || roleNames.includes('akun_hmj_ukm')
   const canUsePermission = (permission) => isSuperAdmin || !permission || permissions.includes(permission)
   const [organizationName, setOrganizationName] = useState(null)
   const [notifOpen, setNotifOpen] = useState(false)
@@ -148,8 +149,10 @@ function VerificationShell() {
         <span>{currentDateFormatted}</span>
       </div>
       <div className="verification-account topbar-actions app-topbar__actions">
-        <button ref={bellRef} type="button" className="verification-bell notification-bell" aria-label="Buka notifikasi" aria-haspopup="dialog" onClick={() => setNotifOpen(true)}><AdminIcon name="bell" size={20} />{notifications.unread > 0 && <i className="notification-count">{notifications.unread > 99 ? '99+' : notifications.unread}</i>}</button>
-        <span className="topbar-divider" aria-hidden="true" />
+        {canSeeNotifications && <>
+          <button ref={bellRef} type="button" className="verification-bell notification-bell" aria-label="Buka notifikasi" aria-haspopup="dialog" onClick={() => setNotifOpen(true)}><AdminIcon name="bell" size={20} />{notifications.unread > 0 && <i className="notification-count">{notifications.unread > 99 ? '99+' : notifications.unread}</i>}</button>
+          <span className="topbar-divider" aria-hidden="true" />
+        </>}
         <div className="topbar-profile-capsule">
           <span className="verification-account__avatar"><Icon name="profile" size={20} /></span>
           <span className="topbar-profile-info"><strong>{profileName}</strong><small>{profileSubtitle}</small></span>
@@ -163,7 +166,7 @@ function VerificationShell() {
       </div>
       <Footer variant="content" />
     </main>
-    <NotificationPanel open={notifOpen} onClose={() => setNotifOpen(false)} items={notifications.items} unread={notifications.unread} loading={notifications.loading} error={notifications.error} onReadAll={notifications.markAllRead} onItemClick={(item) => { notifications.markRead(item); setNotifOpen(false) }} returnFocusRef={bellRef} />
+    {canSeeNotifications && <NotificationPanel open={notifOpen} onClose={() => setNotifOpen(false)} items={notifications.items} unread={notifications.unread} loading={notifications.loading} error={notifications.error} onReadAll={notifications.markAllRead} onItemClick={(item) => { notifications.markRead(item); setNotifOpen(false) }} returnFocusRef={bellRef} />}
   </div>
 }
 

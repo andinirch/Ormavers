@@ -419,3 +419,254 @@
     animation: none;
   }
 }
+
+
+/* Layout informasi kartu event */
+.exploration-card__body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px 12px;
+  box-sizing: border-box;
+}
+
+/* Tag organisasi dan kategori tetap satu baris */
+.exploration-card__meta-line {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.exploration-card__meta-line .exploration-card__organization-pill,
+.exploration-card__meta-line .exploration-card__category-pill {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 3px 8px;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exploration-card__meta-line .exploration-card__organization-pill {
+  max-width: 48%;
+}
+
+.exploration-card__meta-line .exploration-card__category-pill {
+  max-width: calc(52% - 4px);
+  margin: 0;
+}
+
+/* Judul event */
+.exploration-card__body h2 {
+  display: -webkit-box;
+  flex: none;
+  min-height: 43px;
+  margin: 0;
+  overflow: hidden;
+  color: #1e293b;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* Tanggal event */
+.exploration-card__date-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+}
+
+.exploration-card__date-row .exploration-card__date-pill {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 4px 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: #64748b;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.exploration-card__date-row .exploration-card__date-pill .admin-icon {
+  flex: none;
+  color: #94a3b8;
+}
+
+/* Tombol detail */
+.exploration-primary-button--full {
+  width: 100%;
+  min-height: 40px;
+  margin-top: auto;
+  box-sizing: border-box;
+}
+
+/* Kalender filter tanggal */
+.exploration-date-filter {
+  position: relative;
+  z-index: 60;
+  flex: 0 0 auto;
+  width: 150px;
+  min-width: 150px;
+}
+
+.exploration-date-filter__button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  color: #334155;
+  background: #fff;
+  border: 1px solid #dfe5f2;
+  border-radius: 10px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.exploration-date-filter__button:hover {
+  border-color: #60a5fa;
+}
+
+.exploration-date-filter__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: auto;
+  z-index: 1000;
+  width: 320px;
+  max-width: min(320px, calc(100vw - 32px));
+  box-sizing: border-box;
+  background: #fff;
+}
+
+.exploration-date-filter__panel button {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* Tulisan dan ikon tombol tanggal */
+.exploration-date-picker__button {
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.exploration-date-picker__button .dtf__placeholder {
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.exploration-date-picker__button > span:last-child {
+  flex-shrink: 0;
+  margin-left: 8px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.exploration-date-picker__button svg {
+  flex: none;
+  color: #64748b;
+  transition: transform 0.2s ease;
+}
+
+.exploration-date-picker__button.is-open svg {
+  transform: rotate(180deg);
+}
+
+/* Bentuk tanggal pada kalender */
+.exploration-date-filter__panel .dtf__day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: #334155;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  font-size: 14px;
+}
+
+.exploration-date-filter__panel .dtf__day.is-selected {
+  color: #fff;
+  background: #2563eb;
+}
+
+.exploration-date-filter__panel .dtf__day.is-today {
+  box-shadow: inset 0 0 0 1px #2563eb;
+}
+
+.exploration-date-filter__panel .dtf__day:hover:not(:disabled) {
+  background: #eff6ff;
+}
+
+.exploration-date-filter__panel .dtf__day.is-selected:hover {
+  background: #1d4ed8;
+}
+
+.exploration-date-filter__panel .dtf__day:disabled {
+  color: #cbd5e1;
+  cursor: not-allowed;
+}
+
+/* Poster Jelajah Event memenuhi seluruh frame */
+.exploration-card__poster::before {
+  display: none !important;
+  content: none !important;
+}
+
+.exploration-card__poster {
+  overflow: hidden;
+  background: #fff;
+}
+
+.exploration-card__poster > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover !important;
+  object-position: center;
+}
+
+@media (max-width: 640px) {
+  .exploration-date-filter {
+    width: 100%;
+  }
+}
