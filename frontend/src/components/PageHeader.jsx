@@ -12,13 +12,8 @@ function getContextBadge(pathname) {
 }
 
 function PageHeader({ title, subtitle, breadcrumb = [], icon, action, backTo, onBack, badge, hideBadge = false }) {
-  let pathname = ''
-  try {
-    const location = useLocation()
-    pathname = location?.pathname || ''
-  } catch {
-    pathname = typeof window !== 'undefined' ? window.location.pathname : ''
-  }
+  const location = useLocation()
+  const pathname = location?.pathname || ''
 
   const badgeText = badge !== undefined ? badge : getContextBadge(pathname)
 

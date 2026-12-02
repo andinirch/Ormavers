@@ -81,6 +81,7 @@ function VerificationShell() {
   const [menuOpen, setMenuOpen] = useState(false)
   const bellRef = useRef(null)
   const notifications = useNotifications()
+  const { refresh: refreshNotifications } = notifications
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : ''
@@ -90,8 +91,8 @@ function VerificationShell() {
   }, [menuOpen])
 
   useEffect(() => {
-    if (notifOpen) notifications.refresh()
-  }, [notifOpen, notifications.refresh])
+    if (notifOpen) refreshNotifications()
+  }, [notifOpen, refreshNotifications])
 
   useEffect(() => {
     if (contextKey !== 'bem' && contextKey !== 'hmj') return undefined

@@ -34,7 +34,11 @@ function InviteOrganizationsModal({
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    if (open) setJenisAktif(jenis || 'kolaborator')
+    if (open) {
+      // Reset the selection mode whenever a different invitation modal opens.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setJenisAktif(jenis || 'kolaborator')
+    }
   }, [open, jenis])
 
   useEffect(() => {

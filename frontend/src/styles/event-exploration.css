@@ -496,7 +496,7 @@
   padding: 3px 8px;
   overflow: hidden;
   font-size: 10px;
-  line-height: 16px;
+  line-height: 14px;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -507,8 +507,13 @@
 }
 
 .exploration-card__meta-line .exploration-card__category-pill {
-  max-width: calc(52% - 4px);
+  flex: 0 0 auto;
+  max-width: none;
   margin: 0;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+  line-height: 16px;
 }
 
 /* Judul event */

@@ -48,7 +48,7 @@ function posterSrc(poster) {
 
 
 
-function EventForm({ universitasPembuat = null, organisasiPembuat = null,
+function EventForm({ organisasiPembuat = null,
   mode = 'create',
   eventId,
   categories,
