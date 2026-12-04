@@ -4,22 +4,6 @@
   flex-direction: row;
 }
 
-.auth-hero {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 50%;
-  height: 100svh;
-  overflow: hidden;
-}
-
-.auth-hero__img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
 .auth-panel {
   margin-left: 50%;
   width: 50%;
@@ -317,10 +301,6 @@
 }
 
 @media (max-width: 900px) {
-  .auth-hero {
-    display: none;
-  }
-
   .auth-panel {
     margin-left: 0;
     width: 100%;
