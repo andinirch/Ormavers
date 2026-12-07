@@ -22,9 +22,9 @@ class StatusRegistrasiController extends Controller
      *
      * Mendapatkan status verifikasi pendaftaran akun organisasi (BEM / HMJ / UKM) atau anggota yang sedang dalam status menunggu atau ditolak.
      */
-    public function status(Request $request): JsonResponse
+    public function getRegistrationStatus(Request $request): JsonResponse
     {
-        $result = $this->statusRegistrasiService->ambilStatus($request->user());
+        $result = $this->statusRegistrasiService->getApplicantRegistration($request->user());
 
         if (isset($result['error'])) {
             return response()->json([
@@ -45,7 +45,7 @@ class StatusRegistrasiController extends Controller
      *
      * Mengunggah ulang berkas dokumen SK / kepengurusan / KTM bagi organisasi yang pendaftarannya berstatus ditolak.
      */
-    public function resubmitSk(ResubmitSkRequest $request): JsonResponse
+    public function submitNewDocument(ResubmitSkRequest $request): JsonResponse
     {
         $idPelaku = $request->user()->id_pengguna;
 
@@ -55,7 +55,7 @@ class StatusRegistrasiController extends Controller
             'sk_kepengurusan' => $request->file('sk_kepengurusan'),
         ];
 
-        $result = $this->statusRegistrasiService->resubmitSk(
+        $result = $this->statusRegistrasiService->saveReplacementDocument(
             $request->user(),
             $files,
             $idPelaku,

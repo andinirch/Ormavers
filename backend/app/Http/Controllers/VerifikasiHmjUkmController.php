@@ -22,9 +22,9 @@ class VerifikasiHmjUkmController extends Controller
      *
      * Mengambil daftar pendaftaran HMJ/UKM untuk verifikasi.
      */
-    public function index(Request $request): JsonResponse
+    public function getPendingRegistrations(Request $request): JsonResponse
     {
-        $result = $this->verifikasiHmjUkmService->daftarPendaftaran($request->user());
+        $result = $this->verifikasiHmjUkmService->getPendingRegistrations($request->user());
 
         if (isset($result['error'])) {
             return response()->json([
@@ -45,9 +45,9 @@ class VerifikasiHmjUkmController extends Controller
      *
      * Mengambil detail pendaftaran HMJ/UKM berdasarkan ID.
      */
-    public function show(int $id, Request $request): JsonResponse
+    public function getRegistrationDetails(int $id, Request $request): JsonResponse
     {
-        $result = $this->verifikasiHmjUkmService->detailPendaftaran($id, $request->user());
+        $result = $this->verifikasiHmjUkmService->getRegistrationDetails($id, $request->user());
 
         if (isset($result['error'])) {
             return response()->json([
@@ -96,9 +96,9 @@ class VerifikasiHmjUkmController extends Controller
      *
      * Menyetujui pendaftaran HMJ/UKM berdasarkan ID.
      */
-    public function approve(int $id, Request $request): JsonResponse
+    public function approveHMJUKM(int $id, Request $request): JsonResponse
     {
-        $result = $this->verifikasiHmjUkmService->setujui($id, $request->user(), $request->user()->id_pengguna);
+        $result = $this->verifikasiHmjUkmService->approveRegistration($id, $request->user(), $request->user()->id_pengguna);
 
         if (isset($result['error'])) {
             return response()->json([
@@ -118,9 +118,9 @@ class VerifikasiHmjUkmController extends Controller
      *
      * Menolak pendaftaran HMJ/UKM berdasarkan ID dengan alasan.
      */
-    public function reject(int $id, TolakRegistrasiRequest $request): JsonResponse
+    public function rejectHMJUKM(int $id, TolakRegistrasiRequest $request): JsonResponse
     {
-        $result = $this->verifikasiHmjUkmService->tolak(
+        $result = $this->verifikasiHmjUkmService->rejectRegistration(
             $id,
             $request->validated()['alasan'],
             $request->user(),

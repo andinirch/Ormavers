@@ -58,7 +58,7 @@ class DirektoriOrganisasiController extends Controller
      *
      * Menampilkan daftar organisasi mahasiswa terverifikasi pada universitas yang dipilih.
      */
-    public function organisasi(int $id_universitas): JsonResponse
+    public function showByUniversitas(int $id_universitas): JsonResponse
     {
         $result = $this->direktoriService->getOrganisasiByUniversitas($id_universitas);
 

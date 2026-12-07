@@ -28,7 +28,7 @@ class AjakanController extends Controller
     #[QueryParameter('id_universitas', description: 'Filter berdasarkan ID universitas', type: 'int')]
     #[QueryParameter('jenis_organisasi', description: 'Filter jenis organisasi (bem, hmj, ukm)', type: 'string')]
     #[QueryParameter('id_bidang', description: 'Filter berdasarkan ID bidang organisasi', type: 'int')]
-    public function organisasiTersedia(Request $request, int|string $id): JsonResponse
+    public function pilihOrganisasi(Request $request, int|string $id): JsonResponse
     {
         $jenis = $request->query('jenis', 'kolaborator');
         $result = $this->ajakanService->getOrganisasiTersedia(
@@ -170,7 +170,7 @@ class AjakanController extends Controller
     #[QueryParameter('jenis', description: 'Filter jenis ajakan (kolaborator atau undangan)', type: 'string')]
     public function ajakanEvent(Request $request, int|string $id): JsonResponse
     {
-        $result = $this->ajakanService->getAjakanEvent(
+        $result = $this->ajakanService->getByEvent(
             $request->user(),
             (int) $id,
             $request->query('jenis')
@@ -197,9 +197,9 @@ class AjakanController extends Controller
      */
     #[QueryParameter('status', description: 'Filter status ajakan (menunggu, diterima, ditolak)', type: 'string')]
     #[QueryParameter('jenis', description: 'Filter jenis ajakan (kolaborator, undangan)', type: 'string')]
-    public function indexAjakanMasuk(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $result = $this->ajakanService->getAjakanMasuk(
+        $result = $this->ajakanService->getByTujuan(
             $request->user(),
             $request->only(['status', 'jenis'])
         );
@@ -223,9 +223,9 @@ class AjakanController extends Controller
      *
      * Melihat detail popup ajakan atau undangan masuk.
      */
-    public function showAjakanMasuk(Request $request, int|string $id_ajakan): JsonResponse
+    public function show(Request $request, int|string $id_ajakan): JsonResponse
     {
-        $result = $this->ajakanService->getDetailAjakanMasuk(
+        $result = $this->ajakanService->getDetail(
             $request->user(),
             (int) $id_ajakan
         );

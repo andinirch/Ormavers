@@ -110,4 +110,14 @@ class Organisasi extends Model
     {
         return $this->hasMany(Notifikasi::class, 'id_organisasi', 'id_organisasi');
     }
+
+    public function laporanDiterima(): HasMany
+    {
+        return $this->hasMany(LaporanKonten::class, 'id_organisasi_terlapor', 'id_organisasi');
+    }
+
+    public function detailLaporanDikirim(): HasMany
+    {
+        return $this->hasMany(DetailLaporan::class, 'id_organisasi_pelapor', 'id_organisasi');
+    }
 }

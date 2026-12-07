@@ -22,7 +22,7 @@ class PortofolioEventController extends Controller
      */
     public function eventSelesai(Request $request): JsonResponse
     {
-        $result = $this->eventService->getEventSelesaiUntukPortofolio($request->user());
+        $result = $this->eventService->getEventSelesai($request->user());
 
         if (isset($result['error'])) {
             return response()->json([

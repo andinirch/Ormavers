@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AlasanPelaporan;
 use App\Models\BidangOrganisasi;
 use App\Models\Universitas;
 use Dedoc\Scramble\Attributes\Group;
@@ -58,6 +59,23 @@ class MasterDataController extends Controller
         return response()->json([
             'success' => true,
             'data'    => $kategori,
+        ]);
+    }
+
+    /**
+     * Mendapatkan daftar alasan pelaporan konten.
+     *
+     * Mendapatkan master data alasan pelaporan untuk fitur lapor konten.
+     */
+    public function alasanPelaporan(): JsonResponse
+    {
+        $alasan = AlasanPelaporan::select('id_alasan_pelaporan', 'nama_alasan', 'deskripsi')
+            ->orderBy('id_alasan_pelaporan', 'asc')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data'    => $alasan,
         ]);
     }
 }

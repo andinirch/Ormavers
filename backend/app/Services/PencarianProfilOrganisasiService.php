@@ -13,7 +13,7 @@ class PencarianProfilOrganisasiService
      * @param array $filters  keyword, id_universitas, jenis_organisasi, id_bidang
      * @return array
      */
-    public function cariOrganisasi(array $filters): array
+    public function searchAndFilter(array $filters): array
     {
         $query = Organisasi::with(['universitas', 'bidang', 'tambahBidangKustom'])
             ->where('status_organisasi', 'aktif');

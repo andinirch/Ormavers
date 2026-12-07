@@ -23,7 +23,7 @@ class AdministratorController extends Controller
      */
     public function index(): JsonResponse
     {
-        $administrators = $this->administratorService->daftarAdministrator();
+        $administrators = $this->administratorService->getAdministratorList();
 
         return response()->json([
             'success' => true,
@@ -50,9 +50,9 @@ class AdministratorController extends Controller
      *
      * Menambahkan akun administrator baru.
      */
-    public function store(TambahAdministratorRequest $request): JsonResponse
+    public function createAdministrator(TambahAdministratorRequest $request): JsonResponse
     {
-        $administrator = $this->administratorService->tambahAdministrator(
+        $administrator = $this->administratorService->saveAdministrator(
             $request->validated(),
             $request->user()->id_pengguna,
         );
@@ -71,9 +71,9 @@ class AdministratorController extends Controller
      *
      * Menonaktifkan akun administrator berdasarkan ID.
      */
-    public function nonaktifkan(int $id, Request $request): JsonResponse
+    public function deactivateAdministrator(int $id, Request $request): JsonResponse
     {
-        $result = $this->administratorService->nonaktifkanAdministrator(
+        $result = $this->administratorService->updateAdministratorStatus(
             $id,
             $request->user()->id_pengguna,
         );

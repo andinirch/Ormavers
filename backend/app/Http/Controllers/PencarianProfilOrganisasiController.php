@@ -24,11 +24,11 @@ class PencarianProfilOrganisasiController extends Controller
     #[QueryParameter('id_universitas', description: 'Filter berdasarkan ID universitas', type: 'int')]
     #[QueryParameter('jenis_organisasi', description: 'Filter jenis organisasi (bem, hmj, ukm)', type: 'string')]
     #[QueryParameter('id_bidang', description: 'Filter berdasarkan bidang organisasi', type: 'int')]
-    public function cari(Request $request): JsonResponse
+    public function searchAndFilter(Request $request): JsonResponse
     {
         $filters = $request->only(['keyword', 'id_universitas', 'jenis_organisasi', 'id_bidang']);
 
-        $result = $this->pencarianProfilService->cariOrganisasi($filters);
+        $result = $this->pencarianProfilService->searchAndFilter($filters);
 
         return response()->json([
             'success' => $result['success'],

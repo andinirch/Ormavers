@@ -20,12 +20,12 @@ class RegistrasiAnggotaController extends Controller
      *
      * Mendaftarkan akun mahasiswa baru sebagai anggota ke organisasi tertentu dengan melampirkan foto KTM.
      */
-    public function register(RegistrasiAnggotaRequest $request): JsonResponse
+    public function submitRegistration(RegistrasiAnggotaRequest $request): JsonResponse
     {
         $data = $request->validated();
         $fotoKtm = $request->file('foto_ktm');
 
-        $pendaftaran = $this->registrasiAnggotaService->register($data, $fotoKtm);
+        $pendaftaran = $this->registrasiAnggotaService->saveRegistration($data, $fotoKtm);
 
         return response()->json([
             'success' => true,

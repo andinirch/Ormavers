@@ -137,4 +137,9 @@ class Event extends Model
     {
         return $this->hasMany(Notifikasi::class, 'id_event', 'id');
     }
+
+    public function laporanKonten(): HasMany
+    {
+        return $this->hasMany(LaporanKonten::class, 'id_event', 'id');
+    }
 }

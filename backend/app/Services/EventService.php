@@ -525,7 +525,7 @@ class EventService
     /**
      * Ambil rincian lengkap satu event (untuk edit formulir atau detail).
      */
-    public function getDetailEvent(Pengguna $pengguna, int $idEvent): array
+    public function getDetail(Pengguna $pengguna, int $idEvent): array
     {
         $organisasi = $this->getOrganisasiAktif($pengguna);
         if (! $organisasi) {
@@ -833,7 +833,7 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
     /**
      * ORMV-1-32: Lihat Detail Event Lengkap Publik
      */
-    public function getDetailEventPublik(Pengguna $pengguna, int $idEvent, bool $enforceAkses = true): array
+    public function getDetailTerlihat(Pengguna $pengguna, int $idEvent, bool $enforceAkses = true): array
     {
         $event = Event::with([
             'organisasi:id_organisasi,nama_organisasi,logo,id_universitas',
@@ -924,7 +924,7 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
     /**
      * ORMV-1-33: Bagikan Event (Dapatkan Token & Sharelink)
      */
-    public function bagikanEvent(Pengguna $pengguna, int $idEvent): array
+    public function getSharelink(Pengguna $pengguna, int $idEvent): array
     {
         $event = Event::find($idEvent);
         if (! $event) {
@@ -960,7 +960,7 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
     /**
      * ORMV-1-33: Buka Event melalui Sharelink
      */
-    public function bukaSharelink(Pengguna $pengguna, string $token): array
+    public function getByToken(Pengguna $pengguna, string $token): array
     {
         $event = Event::where('token_sharelink', $token)->first();
         if (! $event) {
@@ -971,13 +971,13 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
         }
 
         // Penerima yang login dan terverifikasi berhak melihat event via sharelink
-        return $this->getDetailEventPublik($pengguna, $event->id, false);
+        return $this->getDetailTerlihat($pengguna, $event->id, false);
     }
 
     /**
      * ORMV-1-27: Ambil Daftar Event Selesai Organisasi (Pembuat / Kolaborator Diterima)
      */
-    public function getEventSelesaiUntukPortofolio(Pengguna $pengguna): array
+    public function getEventSelesai(Pengguna $pengguna): array
     {
         $organisasi = $this->getOrganisasiAktif($pengguna);
         if (! $organisasi) {

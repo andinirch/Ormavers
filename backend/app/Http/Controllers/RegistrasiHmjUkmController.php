@@ -19,7 +19,7 @@ class RegistrasiHmjUkmController extends Controller
      *
      * Mendaftarkan organisasi HMJ atau UKM baru di universitas yang telah memiliki BEM aktif, beserta akun penanggung jawab dan berkas pendukung.
      */
-    public function register(RegistrasiHmjUkmRequest $request): JsonResponse
+    public function registerHMJUKM(RegistrasiHmjUkmRequest $request): JsonResponse
     {
         $data = $request->validated();
 
@@ -29,7 +29,7 @@ class RegistrasiHmjUkmController extends Controller
             'sk_kepengurusan' => $request->file('sk_kepengurusan'),
         ];
 
-        $pendaftaran = $this->registrasiHmjUkmService->register($data, $files);
+        $pendaftaran = $this->registrasiHmjUkmService->createRegistration($data, $files);
 
         $jenisLabel = strtoupper($pendaftaran['jenis_organisasi']);
 

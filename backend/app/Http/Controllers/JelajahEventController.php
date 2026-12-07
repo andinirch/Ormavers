@@ -51,7 +51,7 @@ class JelajahEventController extends Controller
      */
     public function show(Request $request, int|string $id): JsonResponse
     {
-        $result = $this->eventService->getDetailEventPublik($request->user(), (int) $id);
+        $result = $this->eventService->getDetailTerlihat($request->user(), (int) $id);
 
         if (isset($result['error'])) {
             return response()->json([
@@ -72,9 +72,9 @@ class JelajahEventController extends Controller
      *
      * Menghasilkan tautan untuk membagikan event.
      */
-    public function bagikan(Request $request, int|string $id): JsonResponse
+    public function share(Request $request, int|string $id): JsonResponse
     {
-        $result = $this->eventService->bagikanEvent($request->user(), (int) $id);
+        $result = $this->eventService->getSharelink($request->user(), (int) $id);
 
         if (isset($result['error'])) {
             return response()->json([
@@ -95,9 +95,9 @@ class JelajahEventController extends Controller
      *
      * Mengakses detail event melalui tautan berbagi.
      */
-    public function bukaSharelink(Request $request, string $token): JsonResponse
+    public function openShare(Request $request, string $token): JsonResponse
     {
-        $result = $this->eventService->bukaSharelink($request->user(), $token);
+        $result = $this->eventService->getByToken($request->user(), $token);
 
         if (isset($result['error'])) {
             return response()->json([

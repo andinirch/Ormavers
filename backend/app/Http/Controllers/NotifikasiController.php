@@ -24,7 +24,7 @@ class NotifikasiController extends Controller
     #[QueryParameter('jenis', description: 'Filter berdasarkan jenis notifikasi', type: 'string')]
     public function index(Request $request): JsonResponse
     {
-        $result = $this->notifikasiService->getDaftarNotifikasi($request->user(), $request->query());
+        $result = $this->notifikasiService->getByOrganisasi($request->user(), $request->query());
 
         if (isset($result['error'])) {
             return response()->json([
@@ -70,7 +70,7 @@ class NotifikasiController extends Controller
      *
      * Menandai satu notifikasi sebagai sudah dibaca.
      */
-    public function markAsRead(Request $request, int|string $id): JsonResponse
+    public function open(Request $request, int|string $id): JsonResponse
     {
         $result = $this->notifikasiService->tandaiDibaca($request->user(), (int) $id);
 

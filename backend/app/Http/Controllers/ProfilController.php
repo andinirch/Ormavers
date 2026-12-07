@@ -24,7 +24,7 @@ class ProfilController extends Controller
      */
     public function show(Request $request): JsonResponse
     {
-        $profil = $this->profilService->getProfil($request->user());
+        $profil = $this->profilService->getProfileData($request->user());
 
         return response()->json([
             'success' => true,
@@ -38,9 +38,9 @@ class ProfilController extends Controller
      *
      * Memperbarui nama, username, NIM, dan nomor WhatsApp pengguna saat ini.
      */
-    public function update(UpdateProfilRequest $request): JsonResponse
+    public function submitProfileUpdate(UpdateProfilRequest $request): JsonResponse
     {
-        $profil = $this->profilService->updateProfil(
+        $profil = $this->profilService->saveProfileChanges(
             $request->user(),
             $request->validated(),
         );
@@ -59,7 +59,7 @@ class ProfilController extends Controller
      */
     public function updatePassword(UpdatePasswordRequest $request): JsonResponse
     {
-        $this->profilService->updatePassword(
+        $this->profilService->saveNewPassword(
             $request->user(),
             $request->validated(),
         );
@@ -75,9 +75,9 @@ class ProfilController extends Controller
      *
      * Mengunggah dan mengganti foto profil akun (JPG, JPEG, PNG max 2MB).
      */
-    public function uploadFoto(UploadFotoProfilRequest $request): JsonResponse
+    public function submitProfilePhoto(UploadFotoProfilRequest $request): JsonResponse
     {
-        $result = $this->profilService->uploadFoto(
+        $result = $this->profilService->saveProfilePhoto(
             $request->user(),
             $request->file('foto'),
         );

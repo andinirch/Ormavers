@@ -27,7 +27,7 @@ class RegistrasiHmjUkmService
      *
      * @throws ValidationException
      */
-    public function register(array $data, array $files): array
+    public function createRegistration(array $data, array $files): array
     {
         $uploadedPaths = [];
 

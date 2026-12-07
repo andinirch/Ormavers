@@ -16,7 +16,7 @@ class AdministratorService
      *
      * @return array<int, array>
      */
-    public function daftarAdministrator(): array
+    public function getAdministratorList(): array
     {
         return Pengguna::where('peran', 'administrator')
             ->orderByDesc('dibuat_pada')
@@ -34,7 +34,7 @@ class AdministratorService
      * @param int $idPelaku
      * @return array
      */
-    public function tambahAdministrator(array $data, int $idPelaku): array
+    public function saveAdministrator(array $data, int $idPelaku): array
     {
         $pengguna = DB::transaction(function () use ($data, $idPelaku) {
             $pengguna = Pengguna::create([
@@ -64,7 +64,7 @@ class AdministratorService
      * @param int $idPelaku
      * @return array{error?: string, status?: int, administrator?: array}
      */
-    public function nonaktifkanAdministrator(int $id, int $idPelaku): array
+    public function updateAdministratorStatus(int $id, int $idPelaku): array
     {
         $pengguna = Pengguna::where('id_pengguna', $id)->first();
 

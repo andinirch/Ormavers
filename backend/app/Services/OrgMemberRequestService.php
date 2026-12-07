@@ -31,7 +31,7 @@ class OrgMemberRequestService
      * Mengambil daftar keanggotaan berstatus menunggu milik organisasi tersebut,
      * terlama dulu (tanggal_pendaftaran ASC).
      */
-    public function daftarRequests(Pengguna $user, int $page = 1, int $perPage = 10): array
+    public function getPendingRequests(Pengguna $user, int $page = 1, int $perPage = 10): array
     {
         $organisasi = $this->getOrganisasiAktif($user);
         if (! $organisasi) {
@@ -73,7 +73,7 @@ class OrgMemberRequestService
     /**
      * Detail satu permintaan keanggotaan.
      */
-    public function detailRequest(int $id, Pengguna $user): array
+    public function getApplicantDetails(int $id, Pengguna $user): array
     {
         $organisasi = $this->getOrganisasiAktif($user);
         if (! $organisasi) {
@@ -168,7 +168,7 @@ class OrgMemberRequestService
     /**
      * Setujui pendaftaran anggota.
      */
-    public function approve(int $id, Pengguna $user, int $idPelaku): array
+    public function approveRequest(int $id, Pengguna $user, int $idPelaku): array
     {
         $organisasi = $this->getOrganisasiAktif($user);
         if (! $organisasi) {
@@ -247,7 +247,7 @@ class OrgMemberRequestService
     /**
      * Tolak pendaftaran anggota.
      */
-    public function reject(int $id, string $alasan, Pengguna $user, int $idPelaku, array $dokumenDitolak = []): array
+    public function rejectRequest(int $id, string $alasan, Pengguna $user, int $idPelaku, array $dokumenDitolak = []): array
     {
         $organisasi = $this->getOrganisasiAktif($user);
         if (! $organisasi) {
