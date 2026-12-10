@@ -117,6 +117,7 @@ class PencarianProfilOrganisasiService
                     'tahun'         => $porto->tahun,
                     'deskripsi'     => $porto->deskripsi,
                     'dokumentasi'   => $porto->dokumentasi,
+                    'youtube_url'   => $porto->youtube_url,
                 ];
             })->values()->all(),
             'kontak' => $organisasi->kontak->map(function ($kontak) {

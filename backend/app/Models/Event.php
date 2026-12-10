@@ -25,6 +25,11 @@ class Event extends Model
         'judul',
         'deskripsi',
         'tanggal_event',
+        'start_time',
+        'end_time',
+        'location_name',
+        'latitude',
+        'longitude',
         'tag',
         'tautan_pendaftaran',
         'periode_mulai',
@@ -44,6 +49,8 @@ class Event extends Model
             'tanggal_event'   => 'datetime',
             'periode_mulai'   => 'datetime',
             'periode_selesai' => 'datetime',
+            'latitude'        => 'float',
+            'longitude'       => 'float',
         ];
     }
 

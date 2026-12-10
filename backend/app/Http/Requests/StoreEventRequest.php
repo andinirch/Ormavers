@@ -13,6 +13,22 @@ class StoreEventRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $merge = [];
+        foreach (['start_time', 'end_time'] as $field) {
+            if ($this->filled($field)) {
+                $val = trim((string) $this->input($field));
+                if (preg_match('/^(\d{2}:\d{2}):\d{2}$/', $val, $m)) {
+                    $merge[$field] = $m[1];
+                }
+            }
+        }
+        if (! empty($merge)) {
+            $this->merge($merge);
+        }
+    }
+
     public function rules(): array
     {
 
@@ -20,6 +36,11 @@ class StoreEventRequest extends FormRequest
             'judul'               => ['sometimes', 'required', 'string', 'max:255'],
             'deskripsi'           => ['sometimes', 'required', 'string'],
             'tanggal_event'       => ['required', 'date', 'after_or_equal:now'],
+            'start_time'          => ['nullable', 'date_format:H:i'],
+            'end_time'            => ['nullable', 'date_format:H:i', 'after_or_equal:start_time'],
+            'location_name'       => ['nullable', 'string', 'max:255'],
+            'latitude'            => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude'           => ['nullable', 'numeric', 'between:-180,180'],
             'id_kategori'         => ['nullable', 'required_without:tag', 'exists:kategori_event,id'],
             'tag'                 => ['nullable', 'required_without:id_kategori', 'string', 'max:255'],
             'tautan_pendaftaran'  => ['required', 'url', 'max:500'],
@@ -48,6 +69,14 @@ class StoreEventRequest extends FormRequest
             'tanggal_event.after_or_equal'      => 'Tanggal dan jam event tidak boleh sebelum waktu saat ini',
             'tanggal_event.required'            => 'Tanggal event wajib diisi',
             'tanggal_event.date'                => 'Format tanggal event tidak valid',
+            'start_time.date_format'            => 'Format jam mulai event harus HH:MM',
+            'end_time.date_format'              => 'Format jam selesai event harus HH:MM',
+            'end_time.after_or_equal'           => 'Jam selesai event harus sama dengan atau setelah jam mulai',
+            'location_name.max'                 => 'Nama tempat event maksimal 255 karakter',
+            'latitude.numeric'                  => 'Latitude harus berupa angka',
+            'latitude.between'                  => 'Latitude harus berada di antara -90 dan 90',
+            'longitude.numeric'                 => 'Longitude harus berupa angka',
+            'longitude.between'                 => 'Longitude harus berada di antara -180 dan 180',
             'id_kategori.required_without'      => 'Kategori event wajib dipilih atau isi tag jika memilih Lainnya',
             'id_kategori.exists'                => 'Kategori event tidak valid',
             'tag.required_without'              => 'Tag wajib diisi jika kategori tidak dipilih',

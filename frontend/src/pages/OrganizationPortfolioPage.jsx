@@ -12,7 +12,58 @@ import { listOrganizationPortfolios, getOrganizationPortfolio, createOrganizatio
 import '../styles/organization-portfolio.css'
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024
-const EMPTY_FORM = { judul: '', tahun: '', deskripsi: '' }
+const EMPTY_FORM = { judul: '', tahun: '', deskripsi: '', youtube_url: '' }
+
+function extractYouTubeId(url) {
+  if (!url) return null
+  const raw = String(url).trim()
+  const match = raw.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i)
+  return match?.[1] ?? null
+}
+
+function isValidYouTubeUrl(url) {
+  if (!url || !String(url).trim()) return true
+  return /^(https?:\/\/)?(www\.)?(youtube\.com\/(watch\?v=|shorts\/|embed\/)|youtu\.be\/)[A-Za-z0-9_-]{6,}/i.test(String(url).trim())
+}
+
+function YouTubePreview({ url, title }) {
+  const [embedOpen, setEmbedOpen] = useState(false)
+  if (!url) return null
+  const videoId = extractYouTubeId(url)
+  return (
+    <div className="portfolio-youtube-preview">
+      {videoId && !embedOpen && (
+        <button
+          type="button"
+          className="portfolio-youtube-thumb"
+          onClick={() => setEmbedOpen(true)}
+          aria-label={`Putar video YouTube ${title || ''}`}
+        >
+          <img src={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`} alt={`Thumbnail YouTube ${title || ''}`} loading="lazy" />
+          <span className="portfolio-youtube-play" aria-hidden="true">▶</span>
+        </button>
+      )}
+      {videoId && embedOpen && (
+        <div className="portfolio-youtube-embed">
+          <iframe
+            src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
+            title={title || 'Video YouTube Portofolio'}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        </div>
+      )}
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="portfolio-youtube-link"
+      >
+        <AdminIcon name="link" size={13} /> Tonton di YouTube
+      </a>
+    </div>
+  )
+}
 
 function toList(result) {
   const data = result?.data
@@ -152,28 +203,51 @@ function OrganizationPortfolioPage() {
       const result = await getOrganizationPortfolio(item.id_portofolio)
       const normalized = normalizePortfolioItems([result?.data ?? item])[0]
       setEditing(normalized)
-      setForm({ judul: normalized.judul ?? '', tahun: String(normalized.tahun ?? ''), deskripsi: normalized.deskripsi ?? '' })
+      setForm({
+        judul: normalized.judul ?? '',
+        tahun: String(normalized.tahun ?? ''),
+        deskripsi: normalized.deskripsi ?? '',
+        youtube_url: normalized.youtube_url ?? '',
+      })
     } catch {
       setEditing(item)
-      setForm({ judul: item.judul ?? '', tahun: String(item.tahun ?? ''), deskripsi: item.deskripsi ?? '' })
+      setForm({
+        judul: item.judul ?? '',
+        tahun: String(item.tahun ?? ''),
+        deskripsi: item.deskripsi ?? '',
+        youtube_url: item.youtube_url ?? '',
+      })
     }
   }
 
   const submit = async (event) => {
     event.preventDefault()
     if (!form.judul.trim() || !form.tahun || !form.deskripsi.trim()) { setFieldError('Nama kegiatan, tahun, dan deskripsi wajib diisi.'); return }
+    if (form.youtube_url.trim() && !isValidYouTubeUrl(form.youtube_url)) { setFieldError('Link YouTube harus berupa URL youtube.com atau youtu.be yang valid.'); return }
     if (!editing && !file) { setFieldError('Dokumentasi wajib diunggah.'); return }
     setSaving(true)
     setFieldError('')
     try {
-      const base = { judul: form.judul.trim(), tahun: form.tahun, deskripsi: form.deskripsi.trim() }
+      const base = {
+        judul: form.judul.trim(),
+        tahun: form.tahun,
+        deskripsi: form.deskripsi.trim(),
+        youtube_url: form.youtube_url.trim() || '',
+      }
       let payload
       if (file) {
         payload = new FormData()
-        Object.entries(base).forEach(([key, value]) => payload.append(key, value))
+        Object.entries(base).forEach(([key, value]) => {
+          if (value !== '' || key !== 'youtube_url') payload.append(key, value)
+        })
+        if (base.youtube_url) payload.append('youtube_url', base.youtube_url)
         payload.append('dokumentasi', file)
       } else {
-        payload = { ...base, dokumentasi: editing.dokumentasi }
+        payload = {
+          ...base,
+          youtube_url: base.youtube_url || null,
+          dokumentasi: editing.dokumentasi,
+        }
       }
       const result = editing
         ? await updateOrganizationPortfolio(editing.id_portofolio, payload)
@@ -274,6 +348,7 @@ function OrganizationPortfolioPage() {
               <span className="organization-portfolio-card__year">Tahun {item.tahun}</span>
               <h3>{item.judul}</h3>
               <PortfolioDescription text={item.deskripsi} />
+              <YouTubePreview url={item.youtube_url} title={item.judul} />
               <div className="organization-portfolio-card__actions">
                 <button type="button" onClick={() => startEdit(item)} disabled={saving}><AdminIcon name="edit" size={13} /> Ubah</button>
                 <button type="button" className="is-danger" onClick={() => remove(item)} disabled={deletingId === item.id_portofolio}><AdminIcon name="trash" size={13} /> Hapus</button>
@@ -312,6 +387,20 @@ function OrganizationPortfolioPage() {
           <div className="portfolio-form-field">
             <label htmlFor="portfolio-deskripsi">Deskripsi kegiatan</label>
             <textarea id="portfolio-deskripsi" className="portfolio-form-textarea" name="deskripsi" rows={5} value={form.deskripsi} onChange={updateField} placeholder="Ceritakan ringkasan kegiatan, tujuan, dampak, dan partisipan..." />
+          </div>
+
+          <div className="portfolio-form-field">
+            <label htmlFor="portfolio-youtube">Link YouTube (opsional)</label>
+            <input
+              id="portfolio-youtube"
+              className="portfolio-form-input"
+              type="url"
+              name="youtube_url"
+              value={form.youtube_url}
+              onChange={updateField}
+              maxLength={500}
+              placeholder="https://www.youtube.com/watch?v=... atau https://youtu.be/..."
+            />
           </div>
 
           <div className="portfolio-form-field">

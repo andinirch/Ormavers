@@ -24,6 +24,7 @@ class Portofolio extends Model
         'tahun',
         'deskripsi',
         'dokumentasi',
+        'youtube_url',
     ];
 
     protected function casts(): array

@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Swal from 'sweetalert2'
 import AdminIcon from '../admin/AdminIcon.jsx'
 import { assetUrl } from '../../api/api.js'
 import { cancelCollaboration, cancelInvitation, getEventInvitations } from '../../api/eventInvitation.js'
+import { pushFloatingPopup } from '../notifications/useNotifications.js'
+
+const POLL_INTERVAL_MS = 12000
 
 const STATUS_LABEL = {
   menunggu: 'Menunggu',
@@ -33,29 +36,83 @@ function errorMessage(error, fallback) {
 }
 
 // Ajakan & undangan yang sudah dikirim pembuat event, lengkap dengan status dan pembatalan pending.
-function EventSentInvitations({ eventId }) {
+function EventSentInvitations({ eventId, eventTitle = '' }) {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [cancellingId, setCancellingId] = useState(null)
+  const prevStatusesRef = useRef(null)
+  const loadingRef = useRef(false)
 
-  const load = async () => {
-    setLoading(true)
+  const load = useCallback(async ({ silent = false } = {}) => {
+    if (!eventId || loadingRef.current) return
+    loadingRef.current = true
+    if (!silent) setLoading(true)
     setError('')
     try {
       const result = await getEventInvitations(eventId)
-      setItems(Array.isArray(result?.data) ? result.data : [])
+      const list = Array.isArray(result?.data) ? result.data : []
+      setItems(list)
+
+      if (prevStatusesRef.current === null) {
+        prevStatusesRef.current = new Map(list.map((entry) => [entry.id, entry.status]))
+      } else {
+        list.forEach((entry) => {
+          const prevStatus = prevStatusesRef.current.get(entry.id)
+          if (entry.status === 'ditolak' && prevStatus !== 'ditolak') {
+            const org = entry.tujuan || entry.organisasi_tujuan || {}
+            pushFloatingPopup({
+              popupId: `rejected-${entry.id}`,
+              variant: 'rejected',
+              orgName: org.nama_organisasi || 'Organisasi Mitra',
+              orgType: org.jenis_organisasi || '',
+              orgLogo: org.logo || '',
+              eventTitle: eventTitle || entry.event?.judul || 'Ajakan Event Ditolak',
+              subtext: entry.alasan_penolakan ? `Ditolak: ${entry.alasan_penolakan}` : 'Ajakan kolaborasi/undangan ditolak',
+              targetUrl: `/verifikasi/kelola-event/${eventId}`,
+            })
+          }
+        })
+        prevStatusesRef.current = new Map(list.map((entry) => [entry.id, entry.status]))
+      }
     } catch (requestError) {
-      setError(errorMessage(requestError, 'Data ajakan/undangan terkirim gagal dimuat.'))
+      if (!silent) setError(errorMessage(requestError, 'Data ajakan/undangan terkirim gagal dimuat.'))
     } finally {
-      setLoading(false)
+      loadingRef.current = false
+      if (!silent) setLoading(false)
     }
-  }
+  }, [eventId, eventTitle])
 
   useEffect(() => {
+    prevStatusesRef.current = null
     queueMicrotask(() => { load() })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eventId])
+  }, [load])
+
+  useEffect(() => {
+    if (!eventId) return undefined
+    let timer = null
+    const startPolling = () => {
+      clearInterval(timer)
+      if (!document.hidden) {
+        timer = setInterval(() => {
+          if (!document.hidden) load({ silent: true })
+        }, POLL_INTERVAL_MS)
+      }
+    }
+    const onVisibilityChange = () => {
+      if (document.hidden) clearInterval(timer)
+      else {
+        load({ silent: true })
+        startPolling()
+      }
+    }
+    startPolling()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [eventId, load])
 
   const cancel = async (item) => {
     const label = item.jenis === 'kolaborator' ? 'Ajakan kolaborasi' : 'Undangan'

@@ -53,6 +53,7 @@ class PortofolioService
             'tahun'         => (int) $data['tahun'],
             'deskripsi'     => $data['deskripsi'],
             'dokumentasi'   => $dokumentasi,
+            'youtube_url'   => $data['youtube_url'] ?? null,
         ]);
 
         $daftarPortofolio = Portofolio::where('id_organisasi', $organisasi->id_organisasi)
@@ -155,6 +156,7 @@ class PortofolioService
             'tahun'       => (int) $data['tahun'],
             'deskripsi'   => $data['deskripsi'],
             'dokumentasi' => $dokumentasi,
+            'youtube_url' => $data['youtube_url'] ?? null,
         ]);
 
         $daftarPortofolio = Portofolio::where('id_organisasi', $organisasi->id_organisasi)
