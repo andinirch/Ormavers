@@ -143,6 +143,11 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:administrator'])
         Route::get('/events', [JelajahEventController::class, 'index']);
         Route::get('/events/{id}', [JelajahEventController::class, 'show'])
             ->whereNumber('id');
+        
+        // Tinjau Laporan Konten (ORMV-1-37)
+        Route::get('/laporan', [LaporanController::class, 'index']);
+        Route::get('/laporan/{id}', [LaporanController::class, 'show'])
+            ->whereNumber('id');
     });
 
 // Akun Organisasi BEM — Verifikasi HMJ/UKM

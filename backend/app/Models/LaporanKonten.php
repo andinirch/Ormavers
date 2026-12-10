@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Event;
+use App\Models\Portofolio;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -175,5 +177,85 @@ class LaporanKonten extends Model
                 'detail'  => $detail->fresh(['alasanPelaporan']),
             ];
         });
+    }
+
+    /**
+     * ORMV-1-37: Ambil daftar kasus laporan konten beserta jumlah pelapor dan status.
+     */
+    public static function getDaftarLaporan(): Collection
+    {
+        return self::query()
+            ->with([
+                'organisasiTerlapor:id_organisasi,nama_organisasi,jenis_organisasi',
+                'event:id,id_organisasi,judul',
+                'portofolio:id_portofolio,id_organisasi,judul',
+            ])
+            ->withCount('detailLaporan as jumlah_pelapor_tercatat')
+            ->orderByDesc('dibuat_pada')
+            ->orderByDesc('id_laporan')
+            ->get();
+    }
+
+    /**
+     * ORMV-1-37: Ambil detail kasus laporan beserta data pelapor, alasan, dan bukti.
+     */
+    public static function getDetailLaporan(int $idLaporan): ?self
+    {
+        return self::query()
+            ->with([
+                'organisasiTerlapor:id_organisasi,nama_organisasi,jenis_organisasi',
+                'detailLaporan' => function ($query) {
+                    $query->with([
+                        'organisasiPelapor:id_organisasi,nama_organisasi,jenis_organisasi',
+                        'alasanPelaporan:id_alasan_pelaporan,nama_alasan,deskripsi',
+                    ])->orderByDesc('dibuat_pada')->orderByDesc('id_detail_laporan');
+                },
+            ])
+            ->where('id_laporan', $idLaporan)
+            ->first();
+    }
+
+    /**
+     * ORMV-1-37: Ambil data konten (event atau portofolio) jika masih tersedia.
+     */
+    public static function getKonten(string $jenisKonten, ?int $idEvent, ?int $idPortofolio): ?array
+    {
+        if ($jenisKonten === self::JENIS_EVENT) {
+            if (! $idEvent) {
+                return null;
+            }
+
+            $event = Event::query()->find($idEvent);
+            if (! $event) {
+                return null;
+            }
+
+            return [
+                'jenis_konten' => self::JENIS_EVENT,
+                'id'           => $event->id,
+                'judul'        => $event->judul ?? null,
+                'data'         => $event->toArray(),
+            ];
+        }
+
+        if ($jenisKonten === self::JENIS_PORTOFOLIO) {
+            if (! $idPortofolio) {
+                return null;
+            }
+
+            $portofolio = Portofolio::query()->find($idPortofolio);
+            if (! $portofolio) {
+                return null;
+            }
+
+            return [
+                'jenis_konten' => self::JENIS_PORTOFOLIO,
+                'id'           => $portofolio->id_portofolio,
+                'judul'        => $portofolio->judul ?? null,
+                'data'         => $portofolio->toArray(),
+            ];
+        }
+
+        return null;
     }
 }
