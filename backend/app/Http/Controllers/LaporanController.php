@@ -71,4 +71,51 @@ class LaporanController extends Controller
             'data'    => $result['data'],
         ], 201);
     }
+
+    /**
+     * Daftar laporan konten (Administrator).
+     *
+     * Mengambil daftar seluruh kasus laporan konten beserta jumlah pelapor dan statusnya.
+     */
+    public function index(): JsonResponse
+    {
+        $result = $this->laporanService->daftarLaporan();
+
+        if ($result['empty']) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Belum ada laporan',
+                'data'    => [],
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Daftar laporan konten berhasil diambil',
+            'data'    => $result['items'],
+        ]);
+    }
+
+    /**
+     * Detail laporan konten (Administrator).
+     *
+     * Menampilkan detail kasus laporan, data/status konten yang dilaporkan, alasan, keterangan, dan bukti pelapor.
+     */
+    public function show(int $id): JsonResponse
+    {
+        $result = $this->laporanService->detailLaporan($id);
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'],
+            ], $result['status']);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Detail laporan konten berhasil diambil',
+            'data'    => $result['data'],
+        ]);
+    }
 }
