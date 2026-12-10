@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 #[Group('Verifikasi Registrasi & Keanggotaan')]
-class OrgMemberRequestController extends Controller
+class VerifikasiAnggotaController extends Controller
 {
     public function __construct(
         protected OrgMemberRequestService $memberRequestService,
@@ -25,12 +25,12 @@ class OrgMemberRequestController extends Controller
      */
     #[QueryParameter('page', description: 'Nomor halaman', type: 'int', default: 1, example: 1)]
     #[QueryParameter('per_page', description: 'Jumlah data per halaman', type: 'int', default: 10, example: 10)]
-    public function index(Request $request): JsonResponse
+    public function getMemberRequests(Request $request): JsonResponse
     {
         $page = (int) $request->input('page', 1);
         $perPage = (int) $request->input('per_page', 10);
 
-        $result = $this->memberRequestService->daftarRequests($request->user(), $page, $perPage);
+        $result = $this->memberRequestService->getPendingRequests($request->user(), $page, $perPage);
 
         if (isset($result['error'])) {
             return response()->json([
@@ -51,9 +51,9 @@ class OrgMemberRequestController extends Controller
      *
      * Mengambil detail permintaan keanggotaan berdasarkan ID.
      */
-    public function show(int $id, Request $request): JsonResponse
+    public function getMemberDetails(int $id, Request $request): JsonResponse
     {
-        $result = $this->memberRequestService->detailRequest($id, $request->user());
+        $result = $this->memberRequestService->getApplicantDetails($id, $request->user());
 
         if (isset($result['error'])) {
             return response()->json([
@@ -102,9 +102,9 @@ class OrgMemberRequestController extends Controller
      *
      * Menyetujui permintaan keanggotaan berdasarkan ID.
      */
-    public function approve(int $id, Request $request): JsonResponse
+    public function approveMember(int $id, Request $request): JsonResponse
     {
-        $result = $this->memberRequestService->approve(
+        $result = $this->memberRequestService->approveRequest(
             $id,
             $request->user(),
             $request->user()->id_pengguna
@@ -128,9 +128,9 @@ class OrgMemberRequestController extends Controller
      *
      * Menolak permintaan keanggotaan berdasarkan ID dengan alasan.
      */
-    public function reject(int $id, RejectMemberRequest $request): JsonResponse
+    public function rejectMember(int $id, RejectMemberRequest $request): JsonResponse
     {
-        $result = $this->memberRequestService->reject(
+        $result = $this->memberRequestService->rejectRequest(
             $id,
             $request->validated()['alasan'],
             $request->user(),

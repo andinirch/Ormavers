@@ -319,7 +319,7 @@ class AjakanService
      * ORMV-1-28:
      * Lihat daftar Ajakan dan Undangan yang diterima oleh organisasi pengguna login.
      */
-    public function getAjakanMasuk(Pengguna $pengguna, array $filters = []): array
+    public function getByTujuan(Pengguna $pengguna, array $filters = []): array
     {
         $organisasi = $this->getOrganisasiAktif($pengguna);
         if (! $organisasi) {
@@ -403,7 +403,7 @@ class AjakanService
      * ORMV-1-29:
      * Lihat detail satu ajakan/undangan masuk untuk ditampilkan pada popup dialog.
      */
-    public function getDetailAjakanMasuk(Pengguna $pengguna, int $idAjakan): array
+    public function getDetail(Pengguna $pengguna, int $idAjakan): array
     {
         $organisasi = $this->getOrganisasiAktif($pengguna);
         if (! $organisasi) {
@@ -558,7 +558,7 @@ class AjakanService
     /**
      * Dapatkan daftar ajakan/undangan yang dikirim oleh pembuat event (rekap status pengirim).
      */
-    public function getAjakanEvent(Pengguna $pengguna, int $idEvent, ?string $jenis = null): array
+    public function getByEvent(Pengguna $pengguna, int $idEvent, ?string $jenis = null): array
     {
         $organisasi = $this->getOrganisasiAktif($pengguna);
         if (! $organisasi) {

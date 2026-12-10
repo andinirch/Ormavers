@@ -8,7 +8,7 @@ use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 
 #[Group('Super Admin & Admin Panel')]
-class LogAktivitasAdminController extends Controller
+class LogAktivitasController extends Controller
 {
     public function __construct(
         protected LogAktivitasQueryService $logQueryService,
@@ -35,7 +35,7 @@ class LogAktivitasAdminController extends Controller
      *
      * Mengambil daftar opsi filter untuk log aktivitas.
      */
-    public function filterOptions(): JsonResponse
+    public function getActivityLogFilterOptions(): JsonResponse
     {
         $result = $this->logQueryService->filterOptions();
 

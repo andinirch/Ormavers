@@ -22,9 +22,9 @@ class VerifikasiBemController extends Controller
      *
      * Mengambil daftar pendaftaran BEM untuk verifikasi.
      */
-    public function index(): JsonResponse
+    public function getPendingBEMRegistrations(): JsonResponse
     {
-        $pendaftaran = $this->verifikasiBemService->daftarPendaftaran();
+        $pendaftaran = $this->verifikasiBemService->getPendingRegistrations();
 
         return response()->json([
             'success' => true,
@@ -40,9 +40,9 @@ class VerifikasiBemController extends Controller
      *
      * Mengambil detail pendaftaran BEM berdasarkan ID.
      */
-    public function show(int $id): JsonResponse
+    public function getRegistrationDetails(int $id): JsonResponse
     {
-        $result = $this->verifikasiBemService->detailPendaftaran($id);
+        $result = $this->verifikasiBemService->getRegistrationDetails($id);
 
         if (isset($result['error'])) {
             return response()->json([
@@ -91,9 +91,9 @@ class VerifikasiBemController extends Controller
      *
      * Menyetujui pendaftaran BEM berdasarkan ID.
      */
-    public function approve(int $id, Request $request): JsonResponse
+    public function approveBEM(int $id, Request $request): JsonResponse
     {
-        $result = $this->verifikasiBemService->setujui($id, $request->user()->id_pengguna);
+        $result = $this->verifikasiBemService->approveRegistration($id, $request->user()->id_pengguna);
 
         if (isset($result['error'])) {
             return response()->json([
@@ -113,9 +113,9 @@ class VerifikasiBemController extends Controller
      *
      * Menolak pendaftaran BEM berdasarkan ID dengan alasan.
      */
-    public function reject(int $id, TolakRegistrasiRequest $request): JsonResponse
+    public function rejectBEM(int $id, TolakRegistrasiRequest $request): JsonResponse
     {
-        $result = $this->verifikasiBemService->tolak(
+        $result = $this->verifikasiBemService->rejectRegistration(
             $id,
             $request->validated()['alasan'],
             $request->user()->id_pengguna,

@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\KirimLaporanRequest;
+use App\Services\LaporanService;
+use Dedoc\Scramble\Attributes\Group;
+use Dedoc\Scramble\Attributes\QueryParameter;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+#[Group('Laporan Konten')]
+class LaporanController extends Controller
+{
+    public function __construct(
+        protected LaporanService $laporanService,
+    ) {}
+
+    /**
+     * Data form laporan konten.
+     *
+     * Mengambil data awal formulir pelaporan konten (validasi akses, cek riwayat pelaporan, dan daftar alasan pelaporan).
+     */
+    #[QueryParameter('jenis_konten', description: 'Jenis konten yang dilaporkan (event atau portofolio)', required: true, type: 'string')]
+    #[QueryParameter('id_konten', description: 'ID konten target (event.id atau portofolio.id_portofolio)', required: true, type: 'int')]
+    public function formLaporan(Request $request): JsonResponse
+    {
+        $result = $this->laporanService->formLaporan(
+            $request->user(),
+            $request->query('jenis_konten'),
+            $request->query('id_konten')
+        );
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'],
+            ], $result['status']);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data formulir laporan berhasil diambil',
+            'data'    => $result['data'],
+        ]);
+    }
+
+    /**
+     * Kirim laporan konten.
+     *
+     * Mengirim laporan konten (event atau portofolio) milik organisasi lain beserta bukti tangkapan layar opsional.
+     */
+    public function kirimLaporan(KirimLaporanRequest $request): JsonResponse
+    {
+        $result = $this->laporanService->kirimLaporan(
+            $request->user(),
+            $request->validated(),
+            $request->file('bukti')
+        );
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'],
+            ], $result['status']);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Laporan konten berhasil dikirim',
+            'data'    => $result['data'],
+        ], 201);
+    }
+}

@@ -18,7 +18,7 @@ class StatusRegistrasiService
      *
      * @return array
      */
-    public function ambilStatus(Pengguna $pengguna): array
+    public function getApplicantRegistration(Pengguna $pengguna): array
     {
         $organisasi = $pengguna->organisasi()->with(['universitas', 'pendaftaran.files'])->first();
 
@@ -141,7 +141,7 @@ class StatusRegistrasiService
      *
      * @return array
      */
-    public function resubmitSk(Pengguna $pengguna, array $files, int $idPelaku): array
+    public function saveReplacementDocument(Pengguna $pengguna, array $files, int $idPelaku): array
     {
         $organisasi = $pengguna->organisasi()->with('pendaftaran')->first();
 

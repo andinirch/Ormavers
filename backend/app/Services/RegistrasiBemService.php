@@ -27,7 +27,7 @@ class RegistrasiBemService
      *
      * @throws ValidationException
      */
-    public function registerBem(array $data, array $files): array
+    public function saveRegistration(array $data, array $files): array
     {
         $uploadedPaths = [];
 

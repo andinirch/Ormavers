@@ -43,7 +43,7 @@ class IdentitasOrganisasiController extends Controller
      *
      * Memperbarui data identitas organisasi beserta logo dan masa berlaku SK.
      */
-    public function update(IdentitasOrganisasiRequest $request): JsonResponse
+    public function updateIdentitas(IdentitasOrganisasiRequest $request): JsonResponse
     {
         $result = $this->identitasOrganisasiService->updateIdentitas(
             pengguna: $request->user(),

@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
             SuperAdminSeeder::class,
             RolePermissionSeeder::class,
             KategoriEventSeeder::class,
+            AlasanPelaporanSeeder::class,
         ]);
     }
 }

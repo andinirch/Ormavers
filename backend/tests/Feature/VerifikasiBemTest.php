@@ -591,7 +591,7 @@ class VerifikasiBemTest extends TestCase
         $service = app(\App\Services\VerifikasiBemService::class);
 
         try {
-            $service->setujui($pendaftaran->id_pendaftaran_organisasi, $admin->id_pengguna);
+            $service->approveRegistration($pendaftaran->id_pendaftaran_organisasi, $admin->id_pengguna);
             $this->fail('Harusnya melempar exception');
         } catch (\RuntimeException $e) {
             $this->assertEquals('Simulasi kegagalan di tengah proses approve', $e->getMessage());
@@ -630,7 +630,7 @@ class VerifikasiBemTest extends TestCase
         $service = app(\App\Services\VerifikasiBemService::class);
 
         try {
-            $service->tolak($pendaftaran->id_pendaftaran_organisasi, 'Alasan ditolak', $admin->id_pengguna);
+            $service->rejectRegistration($pendaftaran->id_pendaftaran_organisasi, 'Alasan ditolak', $admin->id_pengguna);
             $this->fail('Harusnya melempar exception');
         } catch (\RuntimeException $e) {
             $this->assertEquals('Simulasi kegagalan di tengah proses tolak', $e->getMessage());

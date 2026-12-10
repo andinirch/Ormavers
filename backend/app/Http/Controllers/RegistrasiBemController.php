@@ -19,7 +19,7 @@ class RegistrasiBemController extends Controller
      *
      * Mendaftarkan organisasi BEM baru beserta akun penanggung jawab dan berkas pendukung (KTM JPG max 1MB, SK PDF max 2MB).
      */
-    public function register(RegistrasiBemRequest $request): JsonResponse
+    public function submitRegistration(RegistrasiBemRequest $request): JsonResponse
     {
         $data = $request->validated();
 
@@ -29,7 +29,7 @@ class RegistrasiBemController extends Controller
             'sk_kepengurusan' => $request->file('sk_kepengurusan'),
         ];
 
-        $pendaftaran = $this->registrasiBemService->registerBem($data, $files);
+        $pendaftaran = $this->registrasiBemService->saveRegistration($data, $files);
 
         return response()->json([
             'success' => true,

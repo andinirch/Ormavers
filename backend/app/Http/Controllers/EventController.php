@@ -75,7 +75,7 @@ class EventController extends Controller
      */
     public function show(Request $request, int|string $id): JsonResponse
     {
-        $result = $this->eventService->getDetailEvent($request->user(), (int) $id);
+        $result = $this->eventService->getDetail($request->user(), (int) $id);
 
         if (isset($result['error'])) {
             return response()->json([
