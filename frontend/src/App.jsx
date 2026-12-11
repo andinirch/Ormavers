@@ -16,6 +16,7 @@ import PermissionsPage from './pages/admin/PermissionsPage.jsx'
 import ProfilePage from './pages/admin/ProfilePage.jsx'
 import ContentReportsPage from './pages/admin/ContentReportsPage.jsx'
 import ContentReportDetailPage from './pages/admin/ContentReportDetailPage.jsx'
+import AccountSanctionPage from './pages/admin/AccountSanctionPage.jsx'
 import OrganizationProfilePage from './pages/OrganizationProfilePage.jsx'
 import DirectoryPage from './pages/DirectoryPage.jsx'
 import OrganizationListPage from './pages/OrganizationListPage.jsx'
@@ -59,6 +60,7 @@ function App() {
             <Route path="/admin/direktori/universitas/:universityId/organisasi/:organizationId" element={<OrganizationDetailPage />} />
             <Route path="/admin/laporan-konten" element={<ContentReportsPage />} />
             <Route path="/admin/laporan-konten/:id" element={<ContentReportDetailPage />} />
+            <Route path="/admin/laporan-konten/:id/sanksi" element={<AccountSanctionPage />} />
             <Route path="/admin/jelajah-event" element={<EventExplorationPage />} />
             <Route path="/admin/jelajah-event/:id" element={<EventDetailPage />} />
             <Route path="/admin/profil" element={<ProfilePage />} />
