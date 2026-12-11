@@ -8,6 +8,7 @@ use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 #[Group('Laporan Konten')]
 class LaporanController extends Controller
@@ -253,6 +254,58 @@ class LaporanController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Laporan berhasil ditolak',
+            'data'    => $result['data'],
+        ]);
+    }
+
+    /**
+     * Konfirmasi hapus konten (Administrator).
+     *
+     * Memeriksa status konten (harus disuspend atau disembunyikan) sebelum menampilkan dialog konfirmasi penghapusan permanen.
+     */
+    public function konfirmasiHapus(int $id): JsonResponse
+    {
+        $result = $this->laporanService->konfirmasiHapus($id);
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'],
+            ], $result['status']);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Dialog konfirmasi hapus konten berhasil diambil',
+            'data'    => $result['data'],
+        ]);
+    }
+
+    /**
+     * Hapus konten secara permanen (Administrator).
+     *
+     * Menghapus konten yang disuspend atau disembunyikan beserta data terkait, memperbarui status laporan menjadi ditindak, mengirim notifikasi moderasi, mencatat log aktivitas, dan menghapus berkas poster.
+     */
+    public function hapus(Request $request, int $id): JsonResponse
+    {
+        $result = $this->laporanService->hapusKonten($id, $request->user());
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'],
+            ], $result['status']);
+        }
+
+        foreach ($result['poster_paths'] ?? [] as $posterPath) {
+            if ($posterPath && Storage::disk('public')->exists($posterPath)) {
+                Storage::disk('public')->delete($posterPath);
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Konten berhasil dihapus',
             'data'    => $result['data'],
         ]);
     }

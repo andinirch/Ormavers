@@ -566,4 +566,145 @@ class LaporanKonten extends Model
             ];
         });
     }
+
+    /**
+     * ORMV-1-41: Ambil status moderasi konten (event atau portofolio).
+     */
+    public static function getStatusKonten(string $jenisKonten, ?int $idEvent, ?int $idPortofolio): ?string
+    {
+        if ($jenisKonten === self::JENIS_EVENT) {
+            if (! $idEvent) {
+                return null;
+            }
+
+            $event = Event::query()->select('id', 'status_moderasi')->find($idEvent);
+
+            return $event ? ($event->status_moderasi ?? 'aktif') : null;
+        }
+
+        if ($jenisKonten === self::JENIS_PORTOFOLIO) {
+            if (! $idPortofolio) {
+                return null;
+            }
+
+            $portofolio = Portofolio::query()->select('id_portofolio', 'status_moderasi')->find($idPortofolio);
+
+            return $portofolio ? ($portofolio->status_moderasi ?? 'aktif') : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * ORMV-1-41: Hapus konten yang disuspend atau disembunyikan secara permanen dalam satu transaksi database.
+     */
+    public static function hapusKonten(int $idLaporan, int $idPenggunaAdmin): array
+    {
+        return DB::transaction(function () use ($idLaporan, $idPenggunaAdmin) {
+            $laporan = self::where('id_laporan', $idLaporan)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $laporan) {
+                return ['status' => 'not_found'];
+            }
+
+            $idOrganisasiPemilik = (int) $laporan->id_organisasi_terlapor;
+            $posterPaths = [];
+            $kontenRingkas = null;
+
+            if ($laporan->jenis_konten === self::JENIS_EVENT) {
+                $event = $laporan->id_event
+                    ? Event::where('id', $laporan->id_event)->lockForUpdate()->first()
+                    : null;
+
+                if (! $event) {
+                    return ['status' => 'konten_not_found'];
+                }
+
+                if (! $event->isTerkunciModerasi()) {
+                    return ['status' => 'cannot_delete'];
+                }
+
+                $idOrganisasiPemilik = (int) $event->id_organisasi;
+                $kontenRingkas = [
+                    'jenis_konten'    => self::JENIS_EVENT,
+                    'id'              => $event->id,
+                    'judul'           => $event->judul,
+                    'status_moderasi' => $event->status_moderasi,
+                ];
+
+                $posterPaths = EventPoster::where('id_event', $event->id)
+                    ->pluck('path_file')
+                    ->filter()
+                    ->values()
+                    ->all();
+
+                // 1. Hapus data terkait event & event secara permanen
+                EventPoster::where('id_event', $event->id)->delete();
+                Ajakan::where('id_event', $event->id)->delete();
+                Notifikasi::where('id_event', $event->id)->update(['id_event' => null]);
+                Portofolio::where('id_event', $event->id)->update(['id_event' => null]);
+                $event->delete();
+            } elseif ($laporan->jenis_konten === self::JENIS_PORTOFOLIO) {
+                $portofolio = $laporan->id_portofolio
+                    ? Portofolio::where('id_portofolio', $laporan->id_portofolio)->lockForUpdate()->first()
+                    : null;
+
+                if (! $portofolio) {
+                    return ['status' => 'konten_not_found'];
+                }
+
+                if (! $portofolio->isTerkunciModerasi()) {
+                    return ['status' => 'cannot_delete'];
+                }
+
+                $idOrganisasiPemilik = (int) $portofolio->id_organisasi;
+                $kontenRingkas = [
+                    'jenis_konten'    => self::JENIS_PORTOFOLIO,
+                    'id'              => $portofolio->id_portofolio,
+                    'judul'           => $portofolio->judul,
+                    'status_moderasi' => $portofolio->status_moderasi,
+                ];
+
+                // 1. Hapus portofolio secara permanen
+                Notifikasi::where('id_portofolio', $portofolio->id_portofolio)->update(['id_portofolio' => null]);
+                $portofolio->delete();
+            } else {
+                return ['status' => 'konten_not_found'];
+            }
+
+            // 2. UPDATE laporan_konten SET status_laporan = 'ditindak' (dan set FK konten menjadi NULL)
+            $laporan->update([
+                'id_event'       => null,
+                'id_portofolio'  => null,
+                'status_laporan' => self::STATUS_DITINDAK,
+            ]);
+
+            // 3. INSERT INTO notifikasi
+            $notifikasi = Notifikasi::create([
+                'id_organisasi' => $idOrganisasiPemilik,
+                'jenis'         => 'moderasi',
+                'pesan'         => 'Konten dihapus oleh Administrator',
+                'sudah_baca'    => false,
+            ]);
+
+            // 4. INSERT INTO log_aktivitas
+            $logAktivitas = LogAktivitas::create([
+                'id_pengguna'     => $idPenggunaAdmin,
+                'jenis_aktivitas' => 'moderasi',
+                'keterangan'      => 'Hapus konten',
+                'waktu_aktivitas' => now(),
+            ]);
+
+            return [
+                'status'        => 'ok',
+                'laporan'       => $laporan->fresh(['organisasiTerlapor:id_organisasi,nama_organisasi,jenis_organisasi']),
+                'konten'        => $kontenRingkas,
+                'poster_paths'  => $posterPaths,
+                'notifikasi'    => $notifikasi,
+                'log_aktivitas' => $logAktivitas,
+            ];
+        });
+    }
 }
