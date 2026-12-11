@@ -25,6 +25,7 @@ class Portofolio extends Model
         'deskripsi',
         'dokumentasi',
         'youtube_url',
+        'status_moderasi',
     ];
 
     protected function casts(): array
@@ -33,6 +34,19 @@ class Portofolio extends Model
             'id_event' => 'integer',
             'tahun'    => 'integer',
         ];
+    }
+
+    public function isDisuspend(): bool
+    {
+        return ($this->status_moderasi ?? 'aktif') === 'disuspend';
+    }
+
+    public function scopeTidakDisuspend($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('status_moderasi')
+                ->orWhere('status_moderasi', '!=', 'disuspend');
+        });
     }
 
     public function organisasi(): BelongsTo

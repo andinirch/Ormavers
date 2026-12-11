@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Event;
-use App\Models\Portofolio;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,6 +24,7 @@ class LaporanKonten extends Model
     public const JENIS_PORTOFOLIO = 'portofolio';
 
     public const STATUS_MENUNGGU = 'menunggu';
+    public const STATUS_DISUSPEND = 'disuspend';
     public const STATUS_DITINJAU = 'ditinjau';
     public const STATUS_SELESAI = 'selesai';
     public const STATUS_DITOLAK = 'ditolak';
@@ -57,11 +56,12 @@ class LaporanKonten extends Model
     {
         return Attribute::make(
             get: fn () => match ($this->status_laporan) {
-                self::STATUS_MENUNGGU => 'Menunggu',
-                self::STATUS_DITINJAU => 'Ditinjau',
-                self::STATUS_SELESAI  => 'Selesai',
-                self::STATUS_DITOLAK  => 'Ditolak',
-                default               => ucfirst((string) $this->status_laporan),
+                self::STATUS_MENUNGGU  => 'Menunggu',
+                self::STATUS_DISUSPEND => 'Disuspend',
+                self::STATUS_DITINJAU  => 'Ditinjau',
+                self::STATUS_SELESAI   => 'Selesai',
+                self::STATUS_DITOLAK   => 'Ditolak',
+                default                => ucfirst((string) $this->status_laporan),
             }
         );
     }
@@ -118,17 +118,6 @@ class LaporanKonten extends Model
 
     /**
      * ORMV-1-36: Simpan laporan baru dan gabungkan ke kasus laporan konten yang sama.
-     *
-     * @param array{
-     *   jenis_konten: string,
-     *   id_konten: int,
-     *   id_organisasi_terlapor: int,
-     *   id_organisasi_pelapor: int,
-     *   id_alasan_pelaporan: int,
-     *   keterangan: string,
-     *   bukti_path?: ?string,
-     * } $data
-     * @return array{laporan: LaporanKonten, detail: DetailLaporan}
      */
     public static function simpanLaporan(array $data): array
     {
@@ -187,8 +176,8 @@ class LaporanKonten extends Model
         return self::query()
             ->with([
                 'organisasiTerlapor:id_organisasi,nama_organisasi,jenis_organisasi',
-                'event:id,id_organisasi,judul',
-                'portofolio:id_portofolio,id_organisasi,judul',
+                'event:id,id_organisasi,judul,status_moderasi',
+                'portofolio:id_portofolio,id_organisasi,judul,status_moderasi',
             ])
             ->withCount('detailLaporan as jumlah_pelapor_tercatat')
             ->orderByDesc('dibuat_pada')
@@ -231,10 +220,11 @@ class LaporanKonten extends Model
             }
 
             return [
-                'jenis_konten' => self::JENIS_EVENT,
-                'id'           => $event->id,
-                'judul'        => $event->judul ?? null,
-                'data'         => $event->toArray(),
+                'jenis_konten'    => self::JENIS_EVENT,
+                'id'              => $event->id,
+                'judul'           => $event->judul ?? null,
+                'status_moderasi' => $event->status_moderasi ?? 'aktif',
+                'data'            => $event->toArray(),
             ];
         }
 
@@ -249,13 +239,130 @@ class LaporanKonten extends Model
             }
 
             return [
-                'jenis_konten' => self::JENIS_PORTOFOLIO,
-                'id'           => $portofolio->id_portofolio,
-                'judul'        => $portofolio->judul ?? null,
-                'data'         => $portofolio->toArray(),
+                'jenis_konten'    => self::JENIS_PORTOFOLIO,
+                'id'              => $portofolio->id_portofolio,
+                'judul'           => $portofolio->judul ?? null,
+                'status_moderasi' => $portofolio->status_moderasi ?? 'aktif',
+                'data'            => $portofolio->toArray(),
             ];
         }
 
         return null;
+    }
+
+    /**
+     * ORMV-1-38: Suspend konten yang dilaporkan dalam satu transaksi database.
+     *
+     * @return array{
+     *     status: string,
+     *     laporan?: self,
+     *     konten?: array,
+     *     notifikasi?: Notifikasi,
+     *     log_aktivitas?: LogAktivitas,
+     * }
+     */
+    public static function suspendKonten(int $idLaporan, int $idPenggunaAdmin): array
+    {
+        return DB::transaction(function () use ($idLaporan, $idPenggunaAdmin) {
+            $laporan = self::where('id_laporan', $idLaporan)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $laporan) {
+                return ['status' => 'not_found'];
+            }
+
+            $idOrganisasiPemilik = (int) $laporan->id_organisasi_terlapor;
+            $idEvent = null;
+            $idPortofolio = null;
+            $kontenRingkas = null;
+
+            if ($laporan->jenis_konten === self::JENIS_EVENT) {
+                $event = $laporan->id_event
+                    ? Event::where('id', $laporan->id_event)->lockForUpdate()->first()
+                    : null;
+
+                if (! $event) {
+                    return ['status' => 'konten_not_found'];
+                }
+
+                if ($event->isDisuspend() || $laporan->status_laporan === self::STATUS_DISUSPEND) {
+                    return ['status' => 'already_suspended'];
+                }
+
+                // 1. UPDATE event SET status_moderasi = 'disuspend'
+                $event->update([
+                    'status_moderasi' => self::STATUS_DISUSPEND,
+                ]);
+
+                $idOrganisasiPemilik = (int) $event->id_organisasi;
+                $idEvent = (int) $event->id;
+                $kontenRingkas = [
+                    'jenis_konten'    => self::JENIS_EVENT,
+                    'id'              => $event->id,
+                    'judul'           => $event->judul,
+                    'status_moderasi' => $event->status_moderasi,
+                ];
+            } elseif ($laporan->jenis_konten === self::JENIS_PORTOFOLIO) {
+                $portofolio = $laporan->id_portofolio
+                    ? Portofolio::where('id_portofolio', $laporan->id_portofolio)->lockForUpdate()->first()
+                    : null;
+
+                if (! $portofolio) {
+                    return ['status' => 'konten_not_found'];
+                }
+
+                if ($portofolio->isDisuspend() || $laporan->status_laporan === self::STATUS_DISUSPEND) {
+                    return ['status' => 'already_suspended'];
+                }
+
+                // 1. UPDATE portofolio SET status_moderasi = 'disuspend'
+                $portofolio->update([
+                    'status_moderasi' => self::STATUS_DISUSPEND,
+                ]);
+
+                $idOrganisasiPemilik = (int) $portofolio->id_organisasi;
+                $idPortofolio = (int) $portofolio->id_portofolio;
+                $kontenRingkas = [
+                    'jenis_konten'    => self::JENIS_PORTOFOLIO,
+                    'id'              => $portofolio->id_portofolio,
+                    'judul'           => $portofolio->judul,
+                    'status_moderasi' => $portofolio->status_moderasi,
+                ];
+            } else {
+                return ['status' => 'konten_not_found'];
+            }
+
+            // 2. UPDATE laporan_konten SET status_laporan = 'disuspend'
+            $laporan->update([
+                'status_laporan' => self::STATUS_DISUSPEND,
+            ]);
+
+            // 3. INSERT INTO notifikasi
+            $notifikasi = Notifikasi::create([
+                'id_organisasi' => $idOrganisasiPemilik,
+                'id_event'      => $idEvent,
+                'id_portofolio' => $idPortofolio,
+                'jenis'         => 'moderasi',
+                'pesan'         => 'Konten disuspend',
+                'sudah_baca'    => false,
+            ]);
+
+            // 4. INSERT INTO log_aktivitas
+            $logAktivitas = LogAktivitas::create([
+                'id_pengguna'     => $idPenggunaAdmin,
+                'jenis_aktivitas' => 'moderasi',
+                'keterangan'      => 'Suspend konten',
+                'waktu_aktivitas' => now(),
+            ]);
+
+            return [
+                'status'        => 'ok',
+                'laporan'       => $laporan->fresh(['organisasiTerlapor:id_organisasi,nama_organisasi,jenis_organisasi']),
+                'konten'        => $kontenRingkas,
+                'notifikasi'    => $notifikasi,
+                'log_aktivitas' => $logAktivitas,
+            ];
+        });
     }
 }
