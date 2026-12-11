@@ -90,11 +90,26 @@ class Event extends Model
         return ($this->status_moderasi ?? 'aktif') === 'disuspend';
     }
 
+    public function isDisembunyikan(): bool
+    {
+        return ($this->status_moderasi ?? 'aktif') === 'disembunyikan';
+    }
+
+    public function isTerkunciModerasi(): bool
+    {
+        return in_array($this->status_moderasi ?? 'aktif', ['disuspend', 'disembunyikan'], true);
+    }
+
     public function scopeTidakDisuspend($query)
+    {
+        return $this->scopeAktifModerasi($query);
+    }
+
+    public function scopeAktifModerasi($query)
     {
         return $query->where(function ($q) {
             $q->whereNull('status_moderasi')
-                ->orWhere('status_moderasi', '!=', 'disuspend');
+                ->orWhereNotIn('status_moderasi', ['disuspend', 'disembunyikan']);
         });
     }
 

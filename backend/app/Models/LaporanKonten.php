@@ -25,6 +25,7 @@ class LaporanKonten extends Model
 
     public const STATUS_MENUNGGU = 'menunggu';
     public const STATUS_DISUSPEND = 'disuspend';
+    public const STATUS_DITINDAK = 'ditindak';
     public const STATUS_DITINJAU = 'ditinjau';
     public const STATUS_SELESAI = 'selesai';
     public const STATUS_DITOLAK = 'ditolak';
@@ -58,6 +59,7 @@ class LaporanKonten extends Model
             get: fn () => match ($this->status_laporan) {
                 self::STATUS_MENUNGGU  => 'Menunggu',
                 self::STATUS_DISUSPEND => 'Disuspend',
+                self::STATUS_DITINDAK  => 'Ditindak',
                 self::STATUS_DITINJAU  => 'Ditinjau',
                 self::STATUS_SELESAI   => 'Selesai',
                 self::STATUS_DITOLAK   => 'Ditolak',
@@ -353,6 +355,114 @@ class LaporanKonten extends Model
                 'id_pengguna'     => $idPenggunaAdmin,
                 'jenis_aktivitas' => 'moderasi',
                 'keterangan'      => 'Suspend konten',
+                'waktu_aktivitas' => now(),
+            ]);
+
+            return [
+                'status'        => 'ok',
+                'laporan'       => $laporan->fresh(['organisasiTerlapor:id_organisasi,nama_organisasi,jenis_organisasi']),
+                'konten'        => $kontenRingkas,
+                'notifikasi'    => $notifikasi,
+                'log_aktivitas' => $logAktivitas,
+            ];
+        });
+    }
+
+/**
+  * ORMV-1-39: Konfirmasi pelanggaran dan sembunyikan konten dalam satu transaksi database.
+  */
+    public static function sembunyikanKonten(int $idLaporan, int $idPenggunaAdmin): array
+    {
+        return DB::transaction(function () use ($idLaporan, $idPenggunaAdmin) {
+            $laporan = self::where('id_laporan', $idLaporan)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $laporan) {
+                return ['status' => 'not_found'];
+            }
+
+            $idOrganisasiPemilik = (int) $laporan->id_organisasi_terlapor;
+            $idEvent = null;
+            $idPortofolio = null;
+            $kontenRingkas = null;
+
+            if ($laporan->jenis_konten === self::JENIS_EVENT) {
+                $event = $laporan->id_event
+                    ? Event::where('id', $laporan->id_event)->lockForUpdate()->first()
+                    : null;
+
+                if (! $event) {
+                    return ['status' => 'konten_not_found'];
+                }
+
+                if ($event->isDisembunyikan() || $laporan->status_laporan === self::STATUS_DITINDAK) {
+                    return ['status' => 'already_hidden'];
+                }
+
+                // 1. UPDATE event SET status_moderasi = 'disembunyikan'
+                $event->update([
+                    'status_moderasi' => 'disembunyikan',
+                ]);
+
+                $idOrganisasiPemilik = (int) $event->id_organisasi;
+                $idEvent = (int) $event->id;
+                $kontenRingkas = [
+                    'jenis_konten'    => self::JENIS_EVENT,
+                    'id'              => $event->id,
+                    'judul'           => $event->judul,
+                    'status_moderasi' => $event->status_moderasi,
+                ];
+            } elseif ($laporan->jenis_konten === self::JENIS_PORTOFOLIO) {
+                $portofolio = $laporan->id_portofolio
+                    ? Portofolio::where('id_portofolio', $laporan->id_portofolio)->lockForUpdate()->first()
+                    : null;
+
+                if (! $portofolio) {
+                    return ['status' => 'konten_not_found'];
+                }
+
+                if ($portofolio->isDisembunyikan() || $laporan->status_laporan === self::STATUS_DITINDAK) {
+                    return ['status' => 'already_hidden'];
+                }
+
+                // 1. UPDATE portofolio SET status_moderasi = 'disembunyikan'
+                $portofolio->update([
+                    'status_moderasi' => 'disembunyikan',
+                ]);
+
+                $idOrganisasiPemilik = (int) $portofolio->id_organisasi;
+                $idPortofolio = (int) $portofolio->id_portofolio;
+                $kontenRingkas = [
+                    'jenis_konten'    => self::JENIS_PORTOFOLIO,
+                    'id'              => $portofolio->id_portofolio,
+                    'judul'           => $portofolio->judul,
+                    'status_moderasi' => $portofolio->status_moderasi,
+                ];
+            } else {
+                return ['status' => 'konten_not_found'];
+            }
+
+            // 2. UPDATE laporan_konten SET status_laporan = 'ditindak'
+            $laporan->update([
+                'status_laporan' => self::STATUS_DITINDAK,
+            ]);
+
+            // 3. INSERT INTO notifikasi
+            $notifikasi = Notifikasi::create([
+                'id_organisasi' => $idOrganisasiPemilik,
+                'id_event'      => $idEvent,
+                'id_portofolio' => $idPortofolio,
+                'jenis'         => 'moderasi',
+                'pesan'         => 'Konten disembunyikan karena melanggar',
+                'sudah_baca'    => false,
+            ]);
+
+            // 4. INSERT INTO log_aktivitas
+            $logAktivitas = LogAktivitas::create([
+                'id_pengguna'     => $idPenggunaAdmin,
+                'jenis_aktivitas' => 'moderasi',
+                'keterangan'      => 'Konfirmasi pelanggaran',
                 'waktu_aktivitas' => now(),
             ]);
 

@@ -185,9 +185,11 @@ class EventService
         }
 
         // ORMV-1-38: Konten disuspend terkunci dari perubahan oleh pemilik
-        if ($event->isDisuspend()) {
+        if ($event->isTerkunciModerasi()) {
             return [
-                'error'  => 'Event sedang disuspend dan tidak dapat diubah',
+                'error'  => $event->isDisembunyikan()
+                    ? 'Event telah disembunyikan karena pelanggaran dan tidak dapat diubah'
+                    : 'Event sedang disuspend dan tidak dapat diubah',
                 'status' => 403,
             ];
         }
@@ -371,9 +373,11 @@ class EventService
         }
 
         // ORMV-1-38: Konten disuspend terkunci dari penghapusan oleh pemilik
-        if ($event->isDisuspend()) {
+        if ($event->isTerkunciModerasi()) {
             return [
-                'error'  => 'Event sedang disuspend dan tidak dapat dihapus',
+                'error'  => $event->isDisembunyikan()
+                    ? 'Event telah disembunyikan karena pelanggaran dan tidak dapat dihapus'
+                    : 'Event sedang disuspend dan tidak dapat dihapus',
                 'status' => 403,
             ];
         }
@@ -649,7 +653,7 @@ class EventService
         }
 
         // ORMV-1-38: Konten disuspend tidak ditampilkan kepada pengguna lain
-        if ($event->isDisuspend()) {
+        if ($event->isTerkunciModerasi()) {
             return false;
         }
 
@@ -916,7 +920,7 @@ class EventService
         }
 
         // ORMV-1-38: Konten disuspend tidak ditampilkan kepada pengguna lain (kecuali admin)
-        if ($event->isDisuspend() && ! $this->isAdmin($pengguna)) {
+        if ($event->isTerkunciModerasi() && ! $this->isAdmin($pengguna)) {
             return [
                 'error'  => 'Event tidak ditemukan',
                 'status' => 404,

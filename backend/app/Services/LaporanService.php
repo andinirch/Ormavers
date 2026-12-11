@@ -366,4 +366,89 @@ class LaporanService
             ],
         ];
     }
+
+    /**
+     * ORMV-1-39: Data dialog konfirmasi pelanggaran sebelum konten disembunyikan.
+     */
+    public function konfirmasiPelanggaran(int $idLaporan): array
+    {
+        $laporan = LaporanKonten::getDetailLaporan($idLaporan);
+
+        if (! $laporan) {
+            return [
+                'error'  => 'Laporan konten tidak ditemukan',
+                'status' => 404,
+            ];
+        }
+
+        $konten = LaporanKonten::getKonten(
+            $laporan->jenis_konten,
+            $laporan->id_event,
+            $laporan->id_portofolio
+        );
+
+        if ($konten === null) {
+            return [
+                'error'  => 'Konten sudah dihapus sehingga tidak dapat ditindak',
+                'status' => 404,
+            ];
+        }
+
+        if (($konten['status_moderasi'] ?? 'aktif') === 'disembunyikan'
+            || $laporan->status_laporan === LaporanKonten::STATUS_DITINDAK) {
+            return [
+                'error'  => 'Pelanggaran pada konten ini sudah dikonfirmasi dan konten telah disembunyikan',
+                'status' => 422,
+            ];
+        }
+
+        return [
+            'data' => [
+                'id_laporan'          => $laporan->id_laporan,
+                'jenis_konten'        => $laporan->jenis_konten,
+                'judul_konten'        => $konten['judul'],
+                'status_moderasi'     => $konten['status_moderasi'],
+                'status_laporan'      => $laporan->status_laporan,
+                'organisasi_terlapor' => $laporan->organisasiTerlapor,
+                'pesan_konfirmasi'    => 'Apakah Anda yakin ingin mengonfirmasi pelanggaran pada konten ini? Konten akan disembunyikan secara permanen dari pengguna lain serta tidak dapat diubah atau dihapus oleh pemiliknya.',
+            ],
+        ];
+    }
+
+    /**
+     * ORMV-1-39: Konfirmasi pelanggaran dan sembunyikan konten oleh Administrator.
+     */
+    public function sembunyikanKonten(int $idLaporan, Pengguna $admin): array
+    {
+        $hasil = LaporanKonten::sembunyikanKonten($idLaporan, (int) $admin->id_pengguna);
+
+        if ($hasil['status'] === 'not_found') {
+            return [
+                'error'  => 'Laporan konten tidak ditemukan',
+                'status' => 404,
+            ];
+        }
+
+        if ($hasil['status'] === 'konten_not_found') {
+            return [
+                'error'  => 'Konten target tidak ditemukan atau sudah dihapus',
+                'status' => 404,
+            ];
+        }
+
+        if ($hasil['status'] === 'already_hidden') {
+            return [
+                'error'  => 'Pelanggaran pada konten ini sudah dikonfirmasi dan konten telah disembunyikan',
+                'status' => 422,
+            ];
+        }
+
+        return [
+            'data' => [
+                'laporan'    => $hasil['laporan'],
+                'konten'     => $hasil['konten'],
+                'notifikasi' => $hasil['notifikasi'],
+            ],
+        ];
+    }
 }

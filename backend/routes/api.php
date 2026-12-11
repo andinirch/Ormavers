@@ -157,6 +157,10 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:administrator'])
             ->whereNumber('id');
         Route::post('/laporan/{id}/suspend', [LaporanController::class, 'suspend'])
             ->whereNumber('id');
+        Route::get('/laporan/{id}/konfirmasi-pelanggaran', [LaporanController::class, 'konfirmasiPelanggaran'])
+            ->whereNumber('id');
+        Route::post('/laporan/{id}/sembunyikan', [LaporanController::class, 'sembunyikan'])
+            ->whereNumber('id');
     });
 
 // Akun Organisasi BEM — Verifikasi HMJ/UKM
