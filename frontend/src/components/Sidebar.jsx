@@ -3,15 +3,20 @@ import OrmaLogo from './OrmaLogo.jsx'
 import AdminIcon from './admin/AdminIcon.jsx'
 import LogoutButton from './LogoutButton.jsx'
 
-function Sidebar({ groups, open = false, onClose, logoTo = '/', ariaLabel = 'Navigasi', showBrand = true, variant = '' }) {
+function Sidebar({ groups, open = false, onClose, logoTo = '/', ariaLabel = 'Navigasi', showBrand = true, variant = '', userCard = null }) {
   return (
     <>
       <aside className={`app-sidebar sidebar admin-sidebar${variant ? ` app-sidebar--${variant}` : ''}${open ? ' is-open' : ''}`}>
-        {showBrand && <OrmaLogo to={logoTo} onClick={onClose} variant="sidebar" className="app-sidebar__brand" />}
+        {userCard || (showBrand && <OrmaLogo to={logoTo} onClick={onClose} variant="sidebar" className="app-sidebar__brand" />)}
         <nav className="app-sidebar__nav sidebar__nav" aria-label={ariaLabel}>
           {groups.map((group, groupIndex) => (
             <div className="app-sidebar__group sidebar__group" key={group.label || groupIndex}>
-              {group.items.map((item) => (
+              {group.items.map((item) => item.disabled ? (
+                <span key={item.label} className="app-sidebar__link sidebar__item is-disabled" title="Segera hadir" aria-disabled="true">
+                  <AdminIcon name={item.icon} />
+                  <span>{item.label}</span>
+                </span>
+              ) : (
                 <NavLink
                   key={item.to}
                   to={item.to}

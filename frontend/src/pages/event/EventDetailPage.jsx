@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import ImageWithFallback from '../../components/ImageWithFallback.jsx'
+import { useAuth } from '../../context/AuthContext.jsx'
 import { assetUrl } from '../../api/api.js'
 import { createEventSharelink, getEventByShareToken, getExploredEvent } from '../../api/eventExploration.js'
 import '../../styles/event-exploration.css'
@@ -38,7 +39,75 @@ function ErrorState({ notFound, retry, backTo, backLabel }) {
   )
 }
 function ShareModal({ onClose }) { const [copied, setCopied] = useState(false); const url = window.location.href; const copy = async () => { try { await navigator.clipboard.writeText(url) } catch { void 0 } setCopied(true); setTimeout(() => setCopied(false), 2000) }; return <div className="exploration-modal-backdrop" role="presentation" onClick={onClose}><div className="exploration-share-modal" role="dialog" aria-modal="true" aria-labelledby="share-title" onClick={(eventClick) => eventClick.stopPropagation()}><h2 id="share-title">Bagikan Event</h2><div className="exploration-share-input"><input value={url} readOnly aria-label="Tautan event" /><button onClick={copy}>{copied ? 'Tersalin!' : 'Salin tautan'}</button></div><p className="exploration-share-helper"><AdminIcon name="info" size={12} /> Tautan hanya dapat dibuka oleh pengguna yang sudah login dan terverifikasi.</p><div className="exploration-share-footer"><button className="exploration-share-close" onClick={onClose}>Tutup</button></div></div></div> }
-function DetailContent({ event, onShare }) {
+function ReportModal({ onClose }) {
+  const [reason, setReason] = useState('')
+  const [description, setDescription] = useState('')
+  const [evidence, setEvidence] = useState(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    if (!reason || !description.trim()) {
+      setError('Alasan pelaporan dan keterangan wajib diisi.')
+      return
+    }
+    setError('')
+    setNotice('Laporan siap dikirim setelah endpoint backend tersedia.')
+  }
+
+  const handleDrop = (event) => {
+    event.preventDefault()
+    const file = event.dataTransfer.files?.[0]
+    if (file) setEvidence(file)
+  }
+
+  return (
+    <div className="exploration-modal-backdrop" role="presentation" onClick={onClose}>
+      <div className="exploration-report-modal" role="dialog" aria-modal="true" aria-labelledby="report-title" onClick={(eventClick) => eventClick.stopPropagation()}>
+        <div className="exploration-report-modal__header">
+          <div>
+            <h2 id="report-title">Laporkan Konten</h2>
+            <p>Laporkan konten yang dianggap melanggar atau tidak sesuai.</p>
+          </div>
+          <button type="button" className="exploration-report-modal__close" onClick={onClose} aria-label="Tutup form laporan">&times;</button>
+        </div>
+        <form onSubmit={handleSubmit}>
+          <label className="exploration-report-field">
+            <span>Alasan Pelaporan</span>
+            <select value={reason} onChange={(event) => setReason(event.target.value)}>
+              <option value="">Pilih alasan pelaporan</option>
+            </select>
+          </label>
+          <label className="exploration-report-field">
+            <span>Keterangan <em className="exploration-report-required">*</em></span>
+            <textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Jelaskan detail pelanggaran atau alasan pelaporan" rows={5} />
+          </label>
+          <div className="exploration-report-field">
+            <span>Bukti Tangkapan Layar <small>(Opsional)</small></span>
+            <label className={`exploration-report-upload${evidence ? ' has-file' : ''}`} htmlFor="report-evidence" onDragOver={(event) => event.preventDefault()} onDrop={handleDrop}>
+                <span className="exploration-report-upload__icon" aria-hidden="true"><AdminIcon name="upload-cloud" size={24} /></span>
+              <span className="exploration-report-upload__copy">
+                <strong>{evidence ? evidence.name : 'Klik atau seret file ke sini'}</strong>
+                <small>{evidence ? 'File berhasil dipilih' : 'JPG/JPEG atau PNG, maks. 2 MB'}</small>
+              </span>
+            </label>
+            <input id="report-evidence" className="exploration-report-upload__input" type="file" accept="image/*" onChange={(event) => setEvidence(event.target.files?.[0] || null)} />
+            {evidence && <button type="button" className="exploration-report-file-remove" onClick={() => setEvidence(null)}>Hapus file</button>}
+          </div>
+          {error && <p className="exploration-report-message is-error" role="alert">{error}</p>}
+          {notice && <p className="exploration-report-message is-notice" role="status">{notice}</p>}
+          <div className="exploration-report-modal__actions">
+            <button type="button" className="exploration-outline-button" onClick={onClose}>Batal</button>
+            <button type="submit" className="exploration-primary-button">Kirim Laporan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+function DetailContent({ event, onShare, canReport, onReport }) {
   const [zoomOpen, setZoomOpen] = useState(false)
   const [posterDirection, setPosterDirection] = useState(null)
   const [statusText, statusClass] = eventStatus(event); const posters = event.galeri_poster || event.posters || event.images || event.gallery || event.foto || (event.poster_utama ? [event.poster_utama] : []); const [active, setActive] = useState(0); const current = posters[active]; const collaborators = event.kolaborator || event.collaborators || event.partners || []; const registrationPeriod = event.periode_mulai && event.periode_selesai ? `${formatDateTime(event.periode_mulai)} – ${formatDateTime(event.periode_selesai)}` : formatDate(event.periode_mulai || event.periode_selesai)
@@ -65,10 +134,14 @@ function DetailContent({ event, onShare }) {
                   }} aria-label={`Poster ${index + 1}`} />)}</div><button disabled={active === posters.length - 1} onClick={() => {
           setPosterDirection('next')
           setActive((index) => index + 1)
-        }}>Berikutnya ›</button></div>}</div></div><aside className="exploration-detail-sidebar"><h1>{event.judul}</h1><p className="exploration-organizer">Diselenggarakan oleh <strong>{event.organisasi?.nama_organisasi || '-'}</strong></p><div className="exploration-pills"><span className="detail-pill">{event.nama_kategori || event.kategori?.nama_kategori || event.tag || 'Lainnya'}</span><span className="detail-pill">{event.jangkauan_publikasi?.replaceAll('_', '-') || '-'}</span><span className={`detail-pill detail-pill--status ${statusClass}`}>● {statusText === 'Dibuka' ? 'Pendaftaran: Dibuka' : statusText}</span></div><div className="exploration-info-box"><p><LineIcon type="calendar" /><span><strong>Tanggal:</strong> {formatDateTime(event.tanggal_event)}</span></p><p><LineIcon type="clock" /><span><strong>Periode pendaftaran:</strong> {registrationPeriod}</span></p><p><LineIcon type="link" /><span><strong>Tautan pendaftaran:</strong> <a href={event.tautan_pendaftaran} target="_blank" rel="noreferrer">Buka tautan</a></span></p></div><section className={`detail-collaborators${collaborators.length ? '' : ' is-empty'}`}>{collaborators.length > 0 && <><h3>Kolaborator:</h3><div className="exploration-collaborators">{collaborators.map((item) => <span key={item.id_organisasi || item.id || item.nama_organisasi}>{item.nama_organisasi || item.name}</span>)}</div></>}</section><div className="exploration-detail-actions"><button className="exploration-report-button"><LineIcon type="flag" /> Laporkan</button><button className="exploration-primary-button" onClick={onShare}><LineIcon type="share" /> Bagikan</button></div></aside><article className="exploration-description"><h2>Deskripsi</h2><p>{event.deskripsi || 'Deskripsi event belum tersedia.'}</p></article></div></>
+        }}>Berikutnya ›</button></div>}</div></div><aside className="exploration-detail-sidebar"><h1>{event.judul}</h1><p className="exploration-organizer">Diselenggarakan oleh <strong>{event.organisasi?.nama_organisasi || '-'}</strong></p><div className="exploration-pills"><span className="detail-pill">{event.nama_kategori || event.kategori?.nama_kategori || event.tag || 'Lainnya'}</span><span className="detail-pill">{event.jangkauan_publikasi?.replaceAll('_', '-') || '-'}</span><span className={`detail-pill detail-pill--status ${statusClass}`}>● {statusText === 'Dibuka' ? 'Pendaftaran: Dibuka' : statusText}</span></div><div className="exploration-info-box"><p><LineIcon type="calendar" /><span><strong>Tanggal:</strong> {formatDateTime(event.tanggal_event)}</span></p><p><LineIcon type="clock" /><span><strong>Periode pendaftaran:</strong> {registrationPeriod}</span></p><p><LineIcon type="link" /><span><strong>Tautan pendaftaran:</strong> <a href={event.tautan_pendaftaran} target="_blank" rel="noreferrer">Buka tautan</a></span></p></div><section className={`detail-collaborators${collaborators.length ? '' : ' is-empty'}`}>{collaborators.length > 0 && <><h3>Kolaborator:</h3><div className="exploration-collaborators">{collaborators.map((item) => <span key={item.id_organisasi || item.id || item.nama_organisasi}>{item.nama_organisasi || item.name}</span>)}</div></>}</section><div className="exploration-detail-actions">{canReport && <button className="exploration-report-button" type="button" onClick={onReport}><LineIcon type="flag" /> Laporkan</button>}<button className="exploration-primary-button" onClick={onShare}><LineIcon type="share" /> Bagikan</button></div></aside><article className="exploration-description"><h2>Deskripsi</h2><p>{event.deskripsi || 'Deskripsi event belum tersedia.'}</p></article></div></>
 }
 export default function EventDetailPage({ shareToken = null }) {
   const { id } = useParams()
+  const { user, roles } = useAuth()
+  const roleNames = roles.map((role) => typeof role === 'string' ? role : role?.name).filter(Boolean)
+  const canReport = user?.peran === 'akun_organisasi'
+    && (roleNames.includes('akun_bem') || roleNames.includes('akun_hmj_ukm'))
   const [searchParams] = useSearchParams()
   const fromSource = searchParams.get('from')
   const backTo = fromSource === 'kelola-event' ? '/verifikasi/kelola-event' : (window.location.pathname.startsWith('/admin') ? '/admin/jelajah-event' : '/jelajah-event')
@@ -77,6 +150,7 @@ export default function EventDetailPage({ shareToken = null }) {
   const [event, setEvent] = useState(null)
   const [state, setState] = useState('loading')
   const [shareOpen, setShareOpen] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
   const load = async () => {
     setState('loading')
     try {
@@ -118,8 +192,11 @@ export default function EventDetailPage({ shareToken = null }) {
           }
           setShareOpen(true)
         }}
+        canReport={canReport}
+        onReport={() => setReportOpen(true)}
       />
       {shareOpen && <ShareModal event={event} onClose={() => setShareOpen(false)} />}
+      {reportOpen && <ReportModal onClose={() => setReportOpen(false)} />}
     </main>
   )
 }
