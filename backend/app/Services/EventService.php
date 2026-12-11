@@ -6,11 +6,11 @@ use App\Models\Ajakan;
 use App\Models\Event;
 use App\Models\EventPoster;
 use App\Models\Keanggotaan;
-use App\Models\Portofolio;
-use Carbon\Carbon;
 use App\Models\Notifikasi;
 use App\Models\Organisasi;
 use App\Models\Pengguna;
+use App\Models\Portofolio;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -30,6 +30,17 @@ class EventService
         }
 
         return $organisasi;
+    }
+
+    /**
+     * Cek apakah pengguna adalah Administrator atau Super Admin.
+     */
+    protected function isAdmin(Pengguna $pengguna): bool
+    {
+        return $pengguna->peran === 'administrator'
+            || $pengguna->peran === 'super_admin'
+            || $pengguna->hasRole('super_admin')
+            || $pengguna->hasRole('administrator');
     }
 
     /**
@@ -169,6 +180,14 @@ class EventService
         if ($event->id_organisasi !== $organisasi->id_organisasi) {
             return [
                 'error'  => 'Anda tidak memiliki hak untuk mengedit event ini',
+                'status' => 403,
+            ];
+        }
+
+        // ORMV-1-38: Konten disuspend terkunci dari perubahan oleh pemilik
+        if ($event->isDisuspend()) {
+            return [
+                'error'  => 'Event sedang disuspend dan tidak dapat diubah',
                 'status' => 403,
             ];
         }
@@ -351,6 +370,14 @@ class EventService
             ];
         }
 
+        // ORMV-1-38: Konten disuspend terkunci dari penghapusan oleh pemilik
+        if ($event->isDisuspend()) {
+            return [
+                'error'  => 'Event sedang disuspend dan tidak dapat dihapus',
+                'status' => 403,
+            ];
+        }
+
         return DB::transaction(function () use ($organisasi, $event) {
             $judulEvent = $event->judul;
 
@@ -431,6 +458,7 @@ class EventService
                 'e.periode_selesai',
                 'e.jangkauan_publikasi',
                 'e.token_sharelink',
+                'e.status_moderasi',
                 'e.dibuat_pada',
                 DB::raw("'pembuat' as peran_organisasi"),
             ])
@@ -456,6 +484,7 @@ class EventService
                 'e.periode_selesai',
                 'e.jangkauan_publikasi',
                 'e.token_sharelink',
+                'e.status_moderasi',
                 'e.dibuat_pada',
                 DB::raw("'kolaborator' as peran_organisasi"),
             ])
@@ -528,6 +557,7 @@ class EventService
                 'status_pendaftaran'  => $statusPendaftaran,
                 'jangkauan_publikasi' => $ev->jangkauan_publikasi,
                 'token_sharelink'     => $ev->token_sharelink,
+                'status_moderasi'     => $ev->status_moderasi ?? 'aktif',
                 'peran_organisasi'    => $ev->peran_organisasi,
                 'poster_utama'        => $posterUtama ? [
                     'id'             => $posterUtama->id,
@@ -609,14 +639,18 @@ class EventService
     }
 
     /**
-     * Cek hak akses pengguna terhadap event berdasarkan jangkauan publikasi & relasi.
+     * Cek hak akses pengguna terhadap event berdasarkan jangkauan publikasi, status moderasi, & relasi.
      */
     public function cekAksesPengguna(Pengguna $pengguna, Event $event): bool
     {
         // 1. Super Admin dan Administrator memiliki hak akses penuh ke seluruh event
-        if ($pengguna->peran === 'administrator' || $pengguna->peran === 'super_admin'
-            || $pengguna->hasRole('super_admin') || $pengguna->hasRole('administrator')) {
+        if ($this->isAdmin($pengguna)) {
             return true;
+        }
+
+        // ORMV-1-38: Konten disuspend tidak ditampilkan kepada pengguna lain
+        if ($event->isDisuspend()) {
+            return false;
         }
 
         // 2. Multi Universitas: dapat diakses seluruh pengguna terverifikasi aktif
@@ -717,6 +751,11 @@ class EventService
             'ajakan.organisasiTujuan:id_organisasi,nama_organisasi,logo,id_universitas',
         ]);
 
+        // ORMV-1-38: Sembunyikan event disuspend untuk non-admin
+        if (! $this->isAdmin($pengguna)) {
+            $query->tidakDisuspend();
+        }
+
         if (! empty($filters['q'])) {
             $keyword = trim($filters['q']);
             $query->where(function ($q) use ($keyword) {
@@ -725,10 +764,12 @@ class EventService
                     ->orWhere('tag', 'like', "%{$keyword}%");
             });
         }
-$kategoriLainnyaId = DB::table('kategori_event')
-    ->whereRaw('LOWER(nama_kategori) = ?', ['lainnya'])
-    ->value('id');
-$applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
+
+        $kategoriLainnyaId = DB::table('kategori_event')
+            ->whereRaw('LOWER(nama_kategori) = ?', ['lainnya'])
+            ->value('id');
+
+        $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
             $q->where(function ($sub) use ($kategoriLainnyaId) {
                 if ($kategoriLainnyaId !== null) {
                     $sub->where('id_kategori', $kategoriLainnyaId)
@@ -770,11 +811,12 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
                 });
             }
         }
-        if (!empty($filters['tanggal_mulai'])) {
+
+        if (! empty($filters['tanggal_mulai'])) {
             $query->whereDate('tanggal_event', '>=', $filters['tanggal_mulai']);
         }
 
-        if (!empty($filters['tanggal_selesai'])) {
+        if (! empty($filters['tanggal_selesai'])) {
             $query->whereDate('tanggal_event', '<=', $filters['tanggal_selesai']);
         }
 
@@ -824,6 +866,7 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
                 'jangkauan_publikasi' => $ev->jangkauan_publikasi,
                 'tautan_pendaftaran'  => $ev->tautan_pendaftaran,
                 'token_sharelink'     => $ev->token_sharelink,
+                'status_moderasi'     => $ev->status_moderasi ?? 'aktif',
                 'organisasi'          => [
                     'id_organisasi'   => $ev->organisasi?->id_organisasi,
                     'nama_organisasi' => $ev->organisasi?->nama_organisasi,
@@ -866,6 +909,14 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
         ])->find($idEvent);
 
         if (! $event) {
+            return [
+                'error'  => 'Event tidak ditemukan',
+                'status' => 404,
+            ];
+        }
+
+        // ORMV-1-38: Konten disuspend tidak ditampilkan kepada pengguna lain (kecuali admin)
+        if ($event->isDisuspend() && ! $this->isAdmin($pengguna)) {
             return [
                 'error'  => 'Event tidak ditemukan',
                 'status' => 404,
@@ -919,6 +970,7 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
             'status_pendaftaran'  => $event->status_pendaftaran,
             'jangkauan_publikasi' => $event->jangkauan_publikasi,
             'token_sharelink'     => $event->token_sharelink,
+            'status_moderasi'     => $event->status_moderasi ?? 'aktif',
             'id_kategori'         => $event->id_kategori,
             'nama_kategori'       => $event->kategori?->nama_kategori,
             'kategori'            => $event->kategori ? [
@@ -996,7 +1048,7 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
             ];
         }
 
-        // Penerima yang login dan terverifikasi berhak melihat event via sharelink
+        // Penerima yang login dan terverifikasi berhak melihat event via sharelink (selama tidak disuspend)
         return $this->getDetailTerlihat($pengguna, $event->id, false);
     }
 

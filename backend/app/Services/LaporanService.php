@@ -223,6 +223,10 @@ class LaporanService
                 ? ($laporan->id_event !== null && $laporan->event !== null)
                 : ($laporan->id_portofolio !== null && $laporan->portofolio !== null);
 
+            $statusModerasi = $laporan->jenis_konten === LaporanKonten::JENIS_EVENT
+                ? ($laporan->event?->status_moderasi)
+                : ($laporan->portofolio?->status_moderasi);
+
             return [
                 'id_laporan'            => $laporan->id_laporan,
                 'jenis_konten'          => $laporan->jenis_konten,
@@ -230,6 +234,7 @@ class LaporanService
                 'id_portofolio'         => $laporan->id_portofolio,
                 'judul_konten'          => $judulKonten ?? 'Konten telah dihapus',
                 'konten_tersedia'       => $kontenTersedia,
+                'status_moderasi'       => $kontenTersedia ? ($statusModerasi ?? 'aktif') : null,
                 'organisasi_terlapor'   => $laporan->organisasiTerlapor,
                 'status_laporan'        => $laporan->status_laporan,
                 'status_label'          => $laporan->status_label,
@@ -273,6 +278,91 @@ class LaporanService
                 'konten_dihapus'  => $kontenDihapus,
                 'pesan_konten'    => $kontenDihapus ? 'Konten telah dihapus' : null,
                 'detail_pelapor'  => $laporan->detailLaporan,
+            ],
+        ];
+    }
+
+    /**
+     * ORMV-1-38: Data dialog konfirmasi sebelum Administrator menyuspend konten.
+     */
+    public function konfirmasiSuspend(int $idLaporan): array
+    {
+        $laporan = LaporanKonten::getDetailLaporan($idLaporan);
+
+        if (! $laporan) {
+            return [
+                'error'  => 'Laporan konten tidak ditemukan',
+                'status' => 404,
+            ];
+        }
+
+        $konten = LaporanKonten::getKonten(
+            $laporan->jenis_konten,
+            $laporan->id_event,
+            $laporan->id_portofolio
+        );
+
+        if ($konten === null) {
+            return [
+                'error'  => 'Konten sudah dihapus sehingga tidak dapat disuspend',
+                'status' => 404,
+            ];
+        }
+
+        if (($konten['status_moderasi'] ?? 'aktif') === LaporanKonten::STATUS_DISUSPEND
+            || $laporan->status_laporan === LaporanKonten::STATUS_DISUSPEND) {
+            return [
+                'error'  => 'Konten sudah berstatus disuspend',
+                'status' => 422,
+            ];
+        }
+
+        return [
+            'data' => [
+                'id_laporan'          => $laporan->id_laporan,
+                'jenis_konten'        => $laporan->jenis_konten,
+                'judul_konten'        => $konten['judul'],
+                'status_moderasi'     => $konten['status_moderasi'],
+                'status_laporan'      => $laporan->status_laporan,
+                'organisasi_terlapor' => $laporan->organisasiTerlapor,
+                'pesan_konfirmasi'    => 'Apakah Anda yakin ingin menyuspend konten ini? Konten akan disembunyikan dari pengguna lain serta tidak dapat diubah atau dihapus oleh pemiliknya.',
+            ],
+        ];
+    }
+
+    /**
+     * ORMV-1-38: Eksekusi suspend konten yang dilaporkan oleh Administrator.
+     */
+    public function suspendKonten(int $idLaporan, Pengguna $admin): array
+    {
+        $hasil = LaporanKonten::suspendKonten($idLaporan, (int) $admin->id_pengguna);
+
+        if ($hasil['status'] === 'not_found') {
+            return [
+                'error'  => 'Laporan konten tidak ditemukan',
+                'status' => 404,
+            ];
+        }
+
+        if ($hasil['status'] === 'konten_not_found') {
+            return [
+                'error'  => 'Konten target tidak ditemukan atau sudah dihapus',
+                'status' => 404,
+            ];
+        }
+
+        if ($hasil['status'] === 'already_suspended') {
+            return [
+                'error'  => 'Konten sudah berstatus disuspend',
+                'status' => 422,
+            ];
+        }
+
+        return [
+            'data' => [
+                'laporan'    => $hasil['laporan'],
+                'konten'     => $hasil['konten'],
+                'notifikasi' => $hasil['notifikasi'],
             ],
         ];
     }

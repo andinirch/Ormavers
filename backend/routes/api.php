@@ -148,6 +148,15 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:administrator'])
         Route::get('/laporan', [LaporanController::class, 'index']);
         Route::get('/laporan/{id}', [LaporanController::class, 'show'])
             ->whereNumber('id');
+
+        // Tinjau Laporan Konten (ORMV-1-37) & Suspend Konten (ORMV-1-38)
+        Route::get('/laporan', [LaporanController::class, 'index']);
+        Route::get('/laporan/{id}', [LaporanController::class, 'show'])
+            ->whereNumber('id');
+        Route::get('/laporan/{id}/konfirmasi-suspend', [LaporanController::class, 'konfirmasiSuspend'])
+            ->whereNumber('id');
+        Route::post('/laporan/{id}/suspend', [LaporanController::class, 'suspend'])
+            ->whereNumber('id');
     });
 
 // Akun Organisasi BEM — Verifikasi HMJ/UKM
