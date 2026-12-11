@@ -21,6 +21,7 @@ class Notifikasi extends Model
         'id_organisasi',
         'jenis',
         'id_event',
+        'id_portofolio',
         'id_ajakan',
         'pesan',
         'sudah_baca',
@@ -64,6 +65,7 @@ class Notifikasi extends Model
                     'perubahan_event'    => $this->id_event ? "/events/{$this->id_event}" : '/organisasi/event',
                     'penghapusan_event'  => '/organisasi/event',
                     'pengingat_event'    => $this->id_event ? "/events/{$this->id_event}" : '/organisasi/event',
+                    'moderasi'           => $this->id_event ? "/organisasi/event/{$this->id_event}" : '/organisasi/portofolio',
                     default              => $this->id_event ? "/events/{$this->id_event}" : '/organisasi/event',
                 };
             }
@@ -83,6 +85,7 @@ class Notifikasi extends Model
                     'perubahan_event'    => 'detail_event',
                     'penghapusan_event'  => 'kelola_event',
                     'pengingat_event'    => 'detail_event',
+                    'moderasi'           => $this->id_event ? 'kelola_event' : 'kelola_portofolio',
                     default              => 'kelola_event',
                 };
             }
@@ -97,6 +100,11 @@ class Notifikasi extends Model
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class, 'id_event', 'id');
+    }
+
+    public function portofolio(): BelongsTo
+    {
+        return $this->belongsTo(Portofolio::class, 'id_portofolio', 'id_portofolio');
     }
 
     public function ajakan(): BelongsTo

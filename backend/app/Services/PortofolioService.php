@@ -145,6 +145,14 @@ class PortofolioService
             ];
         }
 
+        // ORMV-1-38: Konten disuspend terkunci dari perubahan oleh pemilik
+        if ($portofolio->isDisuspend()) {
+            return [
+                'error'  => 'Portofolio sedang disuspend dan tidak dapat diubah',
+                'status' => 403,
+            ];
+        }
+
         $dokumentasi = $data['dokumentasi'] ?? $portofolio->dokumentasi;
         if ($dokumentasiFile instanceof UploadedFile) {
             $path = $dokumentasiFile->store('portofolio', 'public');
@@ -191,6 +199,14 @@ class PortofolioService
             return [
                 'error'  => 'Portofolio tidak ditemukan',
                 'status' => 404,
+            ];
+        }
+
+        // ORMV-1-38: Konten disuspend terkunci dari penghapusan oleh pemilik
+        if ($portofolio->isDisuspend()) {
+            return [
+                'error'  => 'Portofolio sedang disuspend dan tidak dapat dihapus',
+                'status' => 403,
             ];
         }
 

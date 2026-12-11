@@ -34,6 +34,7 @@ class PencarianProfilOrganisasiService
             $query->where('id_bidang', $filters['id_bidang']);
         }
 
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Organisasi> $organisasiList */
         $organisasiList = $query->orderBy('nama_organisasi', 'asc')->get();
 
         $daftarOrganisasi = $organisasiList->map(function (Organisasi $org) {
@@ -70,7 +71,8 @@ class PencarianProfilOrganisasiService
             'bidang',
             'tambahBidangKustom',
             'portofolio' => function ($query) {
-                $query->orderBy('tahun', 'desc')
+                $query->tidakDisuspend()
+                      ->orderBy('tahun', 'desc')
                       ->orderBy('id_portofolio', 'desc');
             },
             'kontak',

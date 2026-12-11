@@ -36,6 +36,7 @@ class Event extends Model
         'periode_selesai',
         'jangkauan_publikasi',
         'token_sharelink',
+        'status_moderasi',
     ];
 
     protected $appends = [
@@ -82,6 +83,19 @@ class Event extends Model
         }
 
         return $this->kolaborator()->exists();
+    }
+
+    public function isDisuspend(): bool
+    {
+        return ($this->status_moderasi ?? 'aktif') === 'disuspend';
+    }
+
+    public function scopeTidakDisuspend($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('status_moderasi')
+                ->orWhere('status_moderasi', '!=', 'disuspend');
+        });
     }
 
     /**
