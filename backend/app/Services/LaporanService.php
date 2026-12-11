@@ -451,4 +451,93 @@ class LaporanService
             ],
         ];
     }
+
+    /**
+     * ORMV-1-40: Data dialog konfirmasi sebelum Administrator menolak laporan.
+     */
+    public function konfirmasiTolak(int $idLaporan): array
+    {
+        $laporan = LaporanKonten::getDetailLaporan($idLaporan);
+
+        if (! $laporan) {
+            return [
+                'error'  => 'Laporan konten tidak ditemukan',
+                'status' => 404,
+            ];
+        }
+
+        if ($laporan->status_laporan === LaporanKonten::STATUS_DITOLAK) {
+            return [
+                'error'  => 'Laporan ini sudah ditolak sebelumnya',
+                'status' => 422,
+            ];
+        }
+
+        if (! in_array($laporan->status_laporan, [LaporanKonten::STATUS_MENUNGGU, LaporanKonten::STATUS_DISUSPEND], true)) {
+            return [
+                'error'  => 'Laporan dengan status saat ini tidak dapat ditolak',
+                'status' => 422,
+            ];
+        }
+
+        $konten = LaporanKonten::getKonten(
+            $laporan->jenis_konten,
+            $laporan->id_event,
+            $laporan->id_portofolio
+        );
+
+        $sedangDisuspend = $konten !== null && ($konten['status_moderasi'] ?? 'aktif') === LaporanKonten::STATUS_DISUSPEND;
+
+        return [
+            'data' => [
+                'id_laporan'          => $laporan->id_laporan,
+                'jenis_konten'        => $laporan->jenis_konten,
+                'judul_konten'        => $konten['judul'] ?? 'Konten telah dihapus',
+                'status_moderasi'     => $konten['status_moderasi'] ?? null,
+                'status_laporan'      => $laporan->status_laporan,
+                'sedang_disuspend'    => $sedangDisuspend,
+                'organisasi_terlapor' => $laporan->organisasiTerlapor,
+                'pesan_konfirmasi'    => $sedangDisuspend
+                    ? 'Apakah Anda yakin ingin menolak laporan ini? Status laporan akan diubah menjadi Ditolak dan konten yang disuspend akan ditampilkan kembali secara normal.'
+                    : 'Apakah Anda yakin ingin menolak laporan ini? Status laporan akan diubah menjadi Ditolak dan kasus akan ditutup.',
+            ],
+        ];
+    }
+
+    /**
+     * ORMV-1-40: Tolak laporan konten dan pulihkan konten jika sebelumnya disuspend.
+     */
+    public function tolakLaporan(int $idLaporan, Pengguna $admin): array
+    {
+        $hasil = LaporanKonten::tolakLaporan($idLaporan, (int) $admin->id_pengguna);
+
+        if ($hasil['status'] === 'not_found') {
+            return [
+                'error'  => 'Laporan konten tidak ditemukan',
+                'status' => 404,
+            ];
+        }
+
+        if ($hasil['status'] === 'already_rejected') {
+            return [
+                'error'  => 'Laporan ini sudah ditolak sebelumnya',
+                'status' => 422,
+            ];
+        }
+
+        if ($hasil['status'] === 'invalid_status') {
+            return [
+                'error'  => 'Laporan dengan status saat ini tidak dapat ditolak',
+                'status' => 422,
+            ];
+        }
+
+        return [
+            'data' => [
+                'laporan'           => $hasil['laporan'],
+                'konten'            => $hasil['konten'],
+                'konten_dipulihkan' => $hasil['konten_dipulihkan'],
+            ],
+        ];
+    }
 }

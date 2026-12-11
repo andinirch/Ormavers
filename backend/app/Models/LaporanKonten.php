@@ -475,4 +475,95 @@ class LaporanKonten extends Model
             ];
         });
     }
+
+    /**
+     * ORMV-1-40: Tolak laporan konten dan pulihkan status konten jika sebelumnya disuspend.
+     */
+    public static function tolakLaporan(int $idLaporan, int $idPenggunaAdmin): array
+    {
+        return DB::transaction(function () use ($idLaporan, $idPenggunaAdmin) {
+            $laporan = self::where('id_laporan', $idLaporan)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $laporan) {
+                return ['status' => 'not_found'];
+            }
+
+            if ($laporan->status_laporan === self::STATUS_DITOLAK) {
+                return ['status' => 'already_rejected'];
+            }
+
+            if (! in_array($laporan->status_laporan, [self::STATUS_MENUNGGU, self::STATUS_DISUSPEND], true)) {
+                return ['status' => 'invalid_status'];
+            }
+
+            // 1. UPDATE laporan_konten SET status_laporan = 'ditolak'
+            $laporan->update([
+                'status_laporan' => self::STATUS_DITOLAK,
+            ]);
+
+            // 2. SELECT status_moderasi & [alt: Konten sedang disuspend] -> UPDATE SET status_moderasi = 'aktif'
+            $kontenRingkas = null;
+            $kontenDipulihkan = false;
+
+            if ($laporan->jenis_konten === self::JENIS_EVENT && $laporan->id_event) {
+                $event = Event::where('id', $laporan->id_event)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($event) {
+                    if ($event->isDisuspend()) {
+                        $event->update([
+                            'status_moderasi' => 'aktif',
+                        ]);
+                        $kontenDipulihkan = true;
+                    }
+
+                    $kontenRingkas = [
+                        'jenis_konten'    => self::JENIS_EVENT,
+                        'id'              => $event->id,
+                        'judul'           => $event->judul,
+                        'status_moderasi' => $event->status_moderasi ?? 'aktif',
+                    ];
+                }
+            } elseif ($laporan->jenis_konten === self::JENIS_PORTOFOLIO && $laporan->id_portofolio) {
+                $portofolio = Portofolio::where('id_portofolio', $laporan->id_portofolio)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($portofolio) {
+                    if ($portofolio->isDisuspend()) {
+                        $portofolio->update([
+                            'status_moderasi' => 'aktif',
+                        ]);
+                        $kontenDipulihkan = true;
+                    }
+
+                    $kontenRingkas = [
+                        'jenis_konten'    => self::JENIS_PORTOFOLIO,
+                        'id'              => $portofolio->id_portofolio,
+                        'judul'           => $portofolio->judul,
+                        'status_moderasi' => $portofolio->status_moderasi ?? 'aktif',
+                    ];
+                }
+            }
+
+            // 3. INSERT INTO log_aktivitas
+            $logAktivitas = LogAktivitas::create([
+                'id_pengguna'     => $idPenggunaAdmin,
+                'jenis_aktivitas' => 'moderasi',
+                'keterangan'      => 'Tolak laporan',
+                'waktu_aktivitas' => now(),
+            ]);
+
+            return [
+                'status'            => 'ok',
+                'laporan'           => $laporan->fresh(['organisasiTerlapor:id_organisasi,nama_organisasi,jenis_organisasi']),
+                'konten'            => $kontenRingkas,
+                'konten_dipulihkan' => $kontenDipulihkan,
+                'log_aktivitas'     => $logAktivitas,
+            ];
+        });
+    }
 }
