@@ -210,4 +210,50 @@ class LaporanController extends Controller
             'data'    => $result['data'],
         ]);
     }
+
+    /**
+     * Konfirmasi tolak laporan konten (Administrator).
+     *
+     * Mengambil ringkasan kasus laporan berstatus menunggu atau disuspend sebelum Administrator mengonfirmasi penolakan laporan.
+     */
+    public function konfirmasiTolak(int $id): JsonResponse
+    {
+        $result = $this->laporanService->konfirmasiTolak($id);
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'],
+            ], $result['status']);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Dialog konfirmasi tolak laporan berhasil diambil',
+            'data'    => $result['data'],
+        ]);
+    }
+
+    /**
+     * Tolak laporan konten (Administrator).
+     *
+     * Mengubah status laporan menjadi ditolak, memulihkan status konten menjadi aktif jika sebelumnya disuspend, dan mencatat log aktivitas.
+     */
+    public function tolak(Request $request, int $id): JsonResponse
+    {
+        $result = $this->laporanService->tolakLaporan($id, $request->user());
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'],
+            ], $result['status']);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Laporan berhasil ditolak',
+            'data'    => $result['data'],
+        ]);
+    }
 }
