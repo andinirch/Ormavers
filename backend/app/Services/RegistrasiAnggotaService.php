@@ -26,7 +26,7 @@ class RegistrasiAnggotaService
      *
      * @throws ValidationException
      */
-    public function register(array $data, UploadedFile $fotoKtm): array
+    public function saveRegistration(array $data, UploadedFile $fotoKtm): array
     {
         $uploadedPath = null;
 

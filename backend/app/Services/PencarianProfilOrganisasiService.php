@@ -13,7 +13,7 @@ class PencarianProfilOrganisasiService
      * @param array $filters  keyword, id_universitas, jenis_organisasi, id_bidang
      * @return array
      */
-    public function cariOrganisasi(array $filters): array
+    public function searchAndFilter(array $filters): array
     {
         $query = Organisasi::with(['universitas', 'bidang', 'tambahBidangKustom'])
             ->where('status_organisasi', 'aktif');
@@ -34,6 +34,7 @@ class PencarianProfilOrganisasiService
             $query->where('id_bidang', $filters['id_bidang']);
         }
 
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Organisasi> $organisasiList */
         $organisasiList = $query->orderBy('nama_organisasi', 'asc')->get();
 
         $daftarOrganisasi = $organisasiList->map(function (Organisasi $org) {
@@ -70,7 +71,8 @@ class PencarianProfilOrganisasiService
             'bidang',
             'tambahBidangKustom',
             'portofolio' => function ($query) {
-                $query->orderBy('tahun', 'desc')
+                $query->tidakDisuspend()
+                      ->orderBy('tahun', 'desc')
                       ->orderBy('id_portofolio', 'desc');
             },
             'kontak',
@@ -117,6 +119,7 @@ class PencarianProfilOrganisasiService
                     'tahun'         => $porto->tahun,
                     'deskripsi'     => $porto->deskripsi,
                     'dokumentasi'   => $porto->dokumentasi,
+                    'youtube_url'   => $porto->youtube_url,
                 ];
             })->values()->all(),
             'kontak' => $organisasi->kontak->map(function ($kontak) {

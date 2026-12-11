@@ -15,7 +15,7 @@ class ProfilService
     /**
      * Ambil data profil pengguna.
      */
-    public function getProfil(Pengguna $pengguna): array
+    public function getProfileData(Pengguna $pengguna): array
     {
         $pengguna->loadMissing(['roles', 'keanggotaan.organisasi', 'profilAnggota']);
 
@@ -61,7 +61,7 @@ class ProfilService
     /**
      * Perbarui data nama dan nomor whatsapp pengguna.
      */
-    public function updateProfil(Pengguna $pengguna, array $data): array
+    public function saveProfileChanges(Pengguna $pengguna, array $data): array
     {
         $pengguna->update([
             'nama' => $data['nama'],
@@ -72,7 +72,7 @@ class ProfilService
             ['nomor_whatsapp' => $data['nomor_whatsapp'] ?? null]
         );
 
-        return $this->getProfil($pengguna->fresh());
+        return $this->getProfileData($pengguna->fresh());
     }
 
     /**
@@ -80,7 +80,7 @@ class ProfilService
      *
      * @throws ValidationException
      */
-    public function updatePassword(Pengguna $pengguna, array $data): void
+    public function saveNewPassword(Pengguna $pengguna, array $data): void
     {
         if (! Hash::check($data['password_lama'], $pengguna->kata_sandi)) {
             throw ValidationException::withMessages([
@@ -102,7 +102,7 @@ class ProfilService
     /**
      * Unggah foto profil pengguna ke disk public dan hapus foto lama.
      */
-    public function uploadFoto(Pengguna $pengguna, UploadedFile $file): array
+    public function saveProfilePhoto(Pengguna $pengguna, UploadedFile $file): array
     {
         $profil = $pengguna->profilAnggota;
 

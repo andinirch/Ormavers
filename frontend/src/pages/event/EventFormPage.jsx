@@ -63,6 +63,11 @@ function EventFormPage() {
             judul: detail.judul ?? '',
             deskripsi: detail.deskripsi ?? '',
             tanggal_event: toDateTimeInput(detail.waktu_event || detail.tanggal_event),
+            start_time: detail.start_time ? String(detail.start_time).slice(0, 5) : '',
+            end_time: detail.end_time ? String(detail.end_time).slice(0, 5) : '',
+            location_name: detail.location_name ?? '',
+            latitude: detail.latitude != null ? String(detail.latitude) : '',
+            longitude: detail.longitude != null ? String(detail.longitude) : '',
             id_kategori: detail.id_kategori != null
               ? String(detail.id_kategori)
               : (detail.tag && lainnya ? String(lainnya.id) : ''),

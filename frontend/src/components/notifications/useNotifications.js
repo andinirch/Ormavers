@@ -1,11 +1,31 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
+import api from '../../api/api.js'
 import { getNotifications, getUnreadNotificationCount, markAllNotificationsRead, markNotificationRead } from '../../api/notifications.js'
+import { getIncomingInvitations } from '../../api/eventInvitation.js'
+import { getExploredEvent } from '../../api/eventExploration.js'
 
-const titles = { ajakan: 'Ajakan kolaborasi baru', undangan: 'Undangan event', jawaban: 'Undangan diterima', perubahan_event: 'Event diperbarui', penghapusan_event: 'Event dihapus', pengingat_event: 'Pengingat event H-7' }
-const icons = { ajakan: 'users', undangan: 'mail', jawaban: 'check-circle', perubahan_event: 'calendar', penghapusan_event: 'trash', pengingat_event: 'clock' }
+const POLL_INTERVAL_MS = 12000
+const MAX_POPUPS = 3
+
+const titles = {
+  ajakan: 'Ajakan kolaborasi baru',
+  undangan: 'Undangan event',
+  jawaban: 'Jawaban undangan',
+  perubahan_event: 'Event diperbarui',
+  penghapusan_event: 'Event dihapus',
+  pengingat_event: 'Pengingat event H-7',
+}
+const icons = {
+  ajakan: 'users',
+  undangan: 'mail',
+  jawaban: 'check-circle',
+  perubahan_event: 'calendar',
+  penghapusan_event: 'trash',
+  pengingat_event: 'clock',
+}
 
 function relativeTime(value) {
   const date = new Date(value)
@@ -32,17 +52,92 @@ function resolveTargetUrl(item) {
   return target
 }
 
+function cleanOrgLabel(name = '') {
+  return String(name).replace(/^Organisasi\s+/i, '').trim()
+}
+
+function extractOrgNameFromMessage(pesan = '') {
+  const text = String(pesan).trim()
+  const inviteMatch = text.match(/Organisasi\s+(.+?)\s+mengajak/i)
+  if (inviteMatch?.[1]) return cleanOrgLabel(inviteMatch[1])
+  const answerMatch = text.match(/^(?:Organisasi\s+)?(.+?)\s+(?:menolak|menerima)\s+/i)
+  if (answerMatch?.[1]) return cleanOrgLabel(answerMatch[1])
+  return ''
+}
+
+function pickEmbeddedOrg(item) {
+  if (item.jenis === 'jawaban') {
+    return (
+      item.ajakan?.organisasi_penerima ||
+      item.organisasi_penerima ||
+      item.pengirim ||
+      item.actor_organisasi ||
+      item.organisasi ||
+      null
+    )
+  }
+  if (item.jenis === 'ajakan' || item.jenis === 'undangan') {
+    return (
+      item.ajakan?.organisasi_pengirim ||
+      item.organisasi_pengirim ||
+      item.pengirim ||
+      item.actor_organisasi ||
+      item.organisasi ||
+      item.event?.organisasi ||
+      null
+    )
+  }
+  return (
+    item.event?.organisasi ||
+    item.organisasi_pengirim ||
+    item.pengirim ||
+    item.organisasi ||
+    null
+  )
+}
+
 function normalize(item) {
+  const embeddedOrg = pickEmbeddedOrg(item)
   return {
     id: item.id ?? item.id_notifikasi,
+    jenis: item.jenis,
+    eventId: item.id_event ?? item.event?.id ?? item.ajakan?.id_event ?? null,
+    idAjakan: item.id_ajakan ?? item.ajakan?.id ?? null,
     icon: icons[item.jenis] || 'bell',
     title: titles[item.jenis] || 'Pembaruan event',
     text: item.pesan || '',
+    eventTitle: item.event?.judul || item.ajakan?.event?.judul || '',
+    embeddedOrgName: cleanOrgLabel(embeddedOrg?.nama_organisasi || embeddedOrg?.name || ''),
+    embeddedOrgType: embeddedOrg?.jenis_organisasi || '',
+    embeddedOrgLogo: embeddedOrg?.logo || embeddedOrg?.logo_url || '',
     time: relativeTime(item.dibuat_pada),
     read: Boolean(item.sudah_baca),
     group: group(item.dibuat_pada),
     targetUrl: resolveTargetUrl(item),
   }
+}
+
+async function lookupOrgByName(name) {
+  const cleaned = cleanOrgLabel(name)
+  if (!cleaned) return null
+  for (const endpoint of ['/organisasi', '/public/organisasi']) {
+    try {
+      const res = await api.get(endpoint, { params: { search: cleaned, per_page: 5 } })
+      const raw = res?.data?.data?.data || res?.data?.data || res?.data || []
+      const list = Array.isArray(raw) ? raw : []
+      const exact =
+        list.find((org) => cleanOrgLabel(org?.nama_organisasi).toLowerCase() === cleaned.toLowerCase()) ||
+        list[0]
+      if (exact) return exact
+    } catch {
+      // Lanjut ke fallback berikutnya
+    }
+  }
+  return null
+}
+
+export function pushFloatingPopup(detail) {
+  window.dispatchEvent(new CustomEvent('ormavers:push-popup', { detail }))
 }
 
 export default function useNotifications() {
@@ -53,54 +148,222 @@ export default function useNotifications() {
   const [unreadFromApi, setUnreadFromApi] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const roleNames = roles.map((role) => typeof role === 'string' ? role : role?.name).filter(Boolean)
+  const [popups, setPopups] = useState([])
+
+  const seenIdsRef = useRef(null)
+  const loadingRef = useRef(false)
+  const orgCacheRef = useRef(new Map())
+  const eventOrgCacheRef = useRef(new Map())
+
+  const roleNames = roles.map((role) => (typeof role === 'string' ? role : role?.name)).filter(Boolean)
   const organizationRole = user?.peran === 'akun_organisasi' || roleNames.includes('akun_bem') || roleNames.includes('akun_hmj_ukm')
   const supported = organizationRole && (pathname.startsWith('/verifikasi') || pathname.startsWith('/jelajah-event')) && !pathname.includes('/administrator') && !pathname.includes('/admin')
 
-  const load = useCallback(async () => {
+  const enqueuePopup = useCallback((popupItem) => {
+    setPopups((current) => {
+      const popupId = popupItem.popupId || `notif-${popupItem.id || Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+      if (current.some((entry) => entry.popupId === popupId)) return current
+      const next = [{ ...popupItem, popupId }, ...current]
+      return next.slice(0, MAX_POPUPS)
+    })
+  }, [])
+
+  const dismissPopup = useCallback((popupId) => {
+    setPopups((current) => current.filter((item) => item.popupId !== popupId))
+  }, [])
+
+  const load = useCallback(async ({ silent = false } = {}) => {
     if (!supported) {
       setItems([])
       setUnreadFromApi(0)
       setError('')
+      seenIdsRef.current = null
       return
     }
-    setLoading(true)
+    if (loadingRef.current) return
+    loadingRef.current = true
+    if (!silent) setLoading(true)
     setError('')
     try {
       const result = await getNotifications()
       const payload = result?.data || result?.notifikasi || {}
       const list = Array.isArray(payload) ? payload : payload.notifikasi || []
-      setItems(list.map(normalize))
-      try { const c = await getUnreadNotificationCount(); setUnreadFromApi(Number(c?.unread_count ?? c?.data?.unread_count ?? 0) || 0) } catch { setUnreadFromApi(list.filter((item) => !item.sudah_baca).length) }
+      const normalized = list.map(normalize)
+      setItems(normalized)
+
+      try {
+        const c = await getUnreadNotificationCount()
+        setUnreadFromApi(Number(c?.unread_count ?? c?.data?.unread_count ?? 0) || 0)
+      } catch {
+        setUnreadFromApi(list.filter((item) => !item.sudah_baca).length)
+      }
+
+      if (seenIdsRef.current === null) {
+        seenIdsRef.current = new Set(normalized.map((item) => item.id))
+      } else {
+        const freshUnread = normalized.filter((item) => !item.read && !seenIdsRef.current.has(item.id))
+        normalized.forEach((item) => seenIdsRef.current.add(item.id))
+
+        if (freshUnread.length > 0) {
+          let incomingMap = new Map()
+          const hasInvitationNotif = freshUnread.some((item) => item.jenis === 'ajakan' || item.jenis === 'undangan')
+          if (hasInvitationNotif) {
+            try {
+              const incomingRes = await getIncomingInvitations({ status: 'menunggu' })
+              const incomingList = Array.isArray(incomingRes?.data) ? incomingRes.data : []
+              incomingMap = new Map(incomingList.map((entry) => [String(entry.id), entry]))
+            } catch {
+              incomingMap = new Map()
+            }
+          }
+
+          const batch = freshUnread.slice(0, MAX_POPUPS).reverse()
+          for (const item of batch) {
+            const matched = item.idAjakan ? incomingMap.get(String(item.idAjakan)) : null
+            const sender = matched?.organisasi_pengirim
+
+            let orgName =
+              cleanOrgLabel(sender?.nama_organisasi) ||
+              item.embeddedOrgName ||
+              extractOrgNameFromMessage(item.text)
+            let orgType = sender?.jenis_organisasi || item.embeddedOrgType || ''
+            let orgLogo = sender?.logo || item.embeddedOrgLogo || ''
+            let eventTitle = matched?.event?.judul || item.eventTitle || ''
+
+            // Ambil organisasi penyelenggara dari detail event jika logo belum tersedia (mis. perubahan_event / pengingat_event)
+            if (!orgLogo && item.eventId) {
+              const evKey = String(item.eventId)
+              let evData = eventOrgCacheRef.current.get(evKey)
+              if (evData === undefined) {
+                try {
+                  const evRes = await getExploredEvent(item.eventId)
+                  evData = evRes?.data?.data || evRes?.data || null
+                } catch {
+                  evData = null
+                }
+                eventOrgCacheRef.current.set(evKey, evData)
+              }
+              if (evData) {
+                if (!eventTitle && evData.judul) eventTitle = evData.judul
+                if (evData.organisasi) {
+                  if (!orgName) orgName = cleanOrgLabel(evData.organisasi.nama_organisasi)
+                  if (!orgType) orgType = evData.organisasi.jenis_organisasi || ''
+                  if (!orgLogo) orgLogo = evData.organisasi.logo || ''
+                }
+              }
+            }
+
+            // Ambil logo organisasi dari direktori jika nama organisasi sudah diketahui (mis. jawaban undangan)
+            if (!orgLogo && orgName) {
+              const orgKey = orgName.toLowerCase()
+              let orgData = orgCacheRef.current.get(orgKey)
+              if (orgData === undefined) {
+                orgData = await lookupOrgByName(orgName)
+                orgCacheRef.current.set(orgKey, orgData)
+              }
+              if (orgData) {
+                orgName = cleanOrgLabel(orgData.nama_organisasi) || orgName
+                if (!orgType) orgType = orgData.jenis_organisasi || ''
+                if (!orgLogo) orgLogo = orgData.logo || ''
+              }
+            }
+
+            const finalOrgName = orgName || item.title
+            const finalEventTitle = eventTitle || item.text
+            const subtext =
+              finalOrgName !== item.title && finalEventTitle !== item.title
+                ? item.title
+                : ''
+
+            enqueuePopup({
+              ...item,
+              popupId: `notif-${item.id}`,
+              orgName: finalOrgName,
+              orgType,
+              orgLogo,
+              eventTitle: finalEventTitle,
+              subtext,
+            })
+          }
+        }
+      }
     } catch (requestError) {
-      setItems([])
-      setUnreadFromApi(0)
-      setError(requestError.response?.data?.message || 'Notifikasi gagal dimuat. Periksa endpoint backend.')
+      if (!silent) {
+        setItems([])
+        setUnreadFromApi(0)
+        setError(requestError.response?.data?.message || 'Notifikasi gagal dimuat. Periksa endpoint backend.')
+      }
     } finally {
-      setLoading(false)
+      loadingRef.current = false
+      if (!silent) setLoading(false)
     }
-  }, [supported])
+  }, [supported, enqueuePopup])
 
- // Muat ulang saat route berubah, supaya notifikasi baru terlihat setelah pindah halaman
-useEffect(() => { load() }, [load, pathname])
+  // Muat ulang saat route berubah
+  useEffect(() => {
+    load()
+  }, [load, pathname])
 
-// Muat ulang saat tab kembali aktif dan secara berkala
-useEffect(() => {
-  if (!supported) return undefined
-  const onFocus = () => load()
-  const timer = setInterval(load, 30000)
-  window.addEventListener('focus', onFocus)
-  return () => {
-    clearInterval(timer)
-    window.removeEventListener('focus', onFocus)
-  }
-}, [supported, load])
+  // Auto-polling 12 detik, pause saat document.hidden, refetch saat kembali aktif
+  useEffect(() => {
+    if (!supported) return undefined
+
+    let timer = null
+    const startPolling = () => {
+      clearInterval(timer)
+      if (!document.hidden) {
+        timer = setInterval(() => {
+          if (!document.hidden) load({ silent: true })
+        }, POLL_INTERVAL_MS)
+      }
+    }
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        clearInterval(timer)
+      } else {
+        load({ silent: true })
+        startPolling()
+      }
+    }
+
+    const onFocus = () => {
+      if (!document.hidden) load({ silent: true })
+    }
+
+    const onExternalRefresh = () => load({ silent: true })
+
+    startPolling()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('focus', onFocus)
+    window.addEventListener('ormavers:notifications-refresh', onExternalRefresh)
+
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('ormavers:notifications-refresh', onExternalRefresh)
+    }
+  }, [supported, load])
+
+  // Dengarkan custom event global untuk memunculkan floating popup (mis. penolakan ajakan)
+  useEffect(() => {
+    const onPushPopup = (event) => {
+      if (event.detail) enqueuePopup(event.detail)
+    }
+    window.addEventListener('ormavers:push-popup', onPushPopup)
+    return () => window.removeEventListener('ormavers:push-popup', onPushPopup)
+  }, [enqueuePopup])
 
   const markRead = async (item) => {
-    if (!item.read) {
-      setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, read: true } : entry))
+    if (!item.read && item.id) {
+      setItems((current) => current.map((entry) => (entry.id === item.id ? { ...entry, read: true } : entry)))
       setUnreadFromApi((count) => Math.max(0, count - 1))
-      try { await markNotificationRead(item.id) } catch { load() }
+      try {
+        await markNotificationRead(item.id)
+      } catch {
+        load({ silent: true })
+      }
     }
     if (item.targetUrl) navigate(item.targetUrl)
   }
@@ -108,8 +371,22 @@ useEffect(() => {
   const markAllRead = async () => {
     setItems((current) => current.map((item) => ({ ...item, read: true })))
     setUnreadFromApi(0)
-    try { await markAllNotificationsRead() } catch { load() }
+    try {
+      await markAllNotificationsRead()
+    } catch {
+      load({ silent: true })
+    }
   }
 
-  return { items, unread: unreadFromApi, loading, error, markRead, markAllRead, refresh: load }
+  return {
+    items,
+    unread: unreadFromApi,
+    loading,
+    error,
+    popups,
+    dismissPopup,
+    markRead,
+    markAllRead,
+    refresh: load,
+  }
 }

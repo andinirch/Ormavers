@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Swal from 'sweetalert2'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
@@ -7,13 +7,17 @@ import ImageWithFallback from '../../components/ImageWithFallback.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import InviteOrganizationsModal from '../../components/event/InviteOrganizationsModal.jsx'
 import ConfirmDeleteEventModal from '../../components/event/ConfirmDeleteEventModal.jsx'
+import EventLocationPicker from '../../components/event/EventLocationPicker.jsx'
 import { assetUrl } from '../../api/api.js'
 import { deleteEvent, getEventDetail } from '../../api/eventManagement.js'
 import { cancelCollaboration, cancelInvitation, getEventInvitations } from '../../api/eventInvitation.js'
 import { createEventSharelink } from '../../api/eventExploration.js'
 import { getMyRegistrationStatus } from '../../services/registrationStatusApi.js'
+import { pushFloatingPopup } from '../../components/notifications/useNotifications.js'
 import '../../styles/event-management.css'
 import '../../styles/event-detail-management.css'
+
+const POLL_INTERVAL_MS = 12000
 
 const STATUS_LABEL = {
   menunggu: 'Menunggu',
@@ -37,6 +41,16 @@ function formatDateTime(value) {
   const time = String(value).split(/[ T]/)[1]
   if (!time) return base
   return `${base}, ${time.slice(0, 5).replace(':', '.')} WIB`
+}
+
+function formatEventSchedule(event) {
+  const baseDate = formatDate(event?.waktu_event || event?.tanggal_event)
+  if (!event?.start_time && !event?.end_time) return formatDateTime(event?.waktu_event || event?.tanggal_event)
+  const start = event?.start_time ? String(event.start_time).slice(0, 5).replace(':', '.') : ''
+  const end = event?.end_time ? String(event.end_time).slice(0, 5).replace(':', '.') : ''
+  if (start && end) return `${baseDate}, ${start} – ${end} WIB`
+  if (start) return `${baseDate}, ${start} WIB`
+  return `${baseDate}, s/d ${end} WIB`
 }
 
 function posterUrl(poster) {
@@ -90,6 +104,8 @@ function OrganizationEventDetailPage() {
   const [activePosterIndex, setActivePosterIndex] = useState(0)
   const [posterDirection, setPosterDirection] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const prevStatusesRef = useRef(null)
+  const pollingRef = useRef(false)
 
   useEffect(() => {
     let active = true
@@ -116,7 +132,9 @@ function OrganizationEventDetailPage() {
       }
       setEvent(detail)
       setActivePosterIndex(0)
-      setItems(Array.isArray(invitationsResult?.data) ? invitationsResult.data : [])
+      const list = Array.isArray(invitationsResult?.data) ? invitationsResult.data : []
+      setItems(list)
+      prevStatusesRef.current = new Map(list.map((entry) => [entry.id, entry.status]))
     } catch (requestError) {
       setError(
         requestError.response?.status === 403
@@ -128,9 +146,69 @@ function OrganizationEventDetailPage() {
     }
   }
 
+  const pollInvitations = useCallback(async () => {
+    if (!eventId || pollingRef.current) return
+    pollingRef.current = true
+    try {
+      const invitationsResult = await getEventInvitations(eventId)
+      const list = Array.isArray(invitationsResult?.data) ? invitationsResult.data : []
+      setItems(list)
+      if (prevStatusesRef.current !== null) {
+        list.forEach((entry) => {
+          const prevStatus = prevStatusesRef.current.get(entry.id)
+          if (entry.status === 'ditolak' && prevStatus !== 'ditolak') {
+            const org = entry.tujuan || entry.organisasi_tujuan || {}
+            pushFloatingPopup({
+              popupId: `rejected-${entry.id}`,
+              variant: 'rejected',
+              orgName: org.nama_organisasi || 'Organisasi Mitra',
+              orgType: org.jenis_organisasi || '',
+              orgLogo: org.logo || '',
+              eventTitle: event?.judul || entry.event?.judul || 'Ajakan Event Ditolak',
+              subtext: entry.alasan_penolakan ? `Ditolak: ${entry.alasan_penolakan}` : 'Ajakan kolaborasi/undangan ditolak',
+              targetUrl: `/verifikasi/kelola-event/${eventId}`,
+            })
+          }
+        })
+      }
+      prevStatusesRef.current = new Map(list.map((entry) => [entry.id, entry.status]))
+    } catch {
+      void 0
+    } finally {
+      pollingRef.current = false
+    }
+  }, [eventId, event?.judul])
+
   useEffect(() => {
+    prevStatusesRef.current = null
     load()
   }, [eventId])
+
+  useEffect(() => {
+    if (!eventId) return undefined
+    let timer = null
+    const startPolling = () => {
+      clearInterval(timer)
+      if (!document.hidden) {
+        timer = setInterval(() => {
+          if (!document.hidden) pollInvitations()
+        }, POLL_INTERVAL_MS)
+      }
+    }
+    const onVisibilityChange = () => {
+      if (document.hidden) clearInterval(timer)
+      else {
+        pollInvitations()
+        startPolling()
+      }
+    }
+    startPolling()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [eventId, pollInvitations])
 
   const counts = useMemo(
     () =>
@@ -369,9 +447,17 @@ function OrganizationEventDetailPage() {
             <p>
               <AdminIcon name="calendar" size={16} />
               <span>
-                <strong>Tanggal:</strong> {formatDateTime(event.waktu_event || event.tanggal_event)}
+                <strong>Tanggal &amp; Jam:</strong> {formatEventSchedule(event)}
               </span>
             </p>
+            {event.location_name && (
+              <p>
+                <AdminIcon name="compass" size={16} />
+                <span>
+                  <strong>Tempat:</strong> {event.location_name}
+                </span>
+              </p>
+            )}
             <p>
               <AdminIcon name="clock" size={16} />
               <span>
@@ -391,6 +477,15 @@ function OrganizationEventDetailPage() {
               </p>
             )}
           </div>
+
+          {event.latitude != null && event.longitude != null && (
+            <EventLocationPicker
+              readOnly
+              latitude={event.latitude}
+              longitude={event.longitude}
+              locationName={event.location_name}
+            />
+          )}
 
           <div className="event-detail-management-actions">
             <Link className="event-card__btn is-neutral" to={`/verifikasi/kelola-event/${event.id}/edit`}>

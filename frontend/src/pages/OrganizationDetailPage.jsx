@@ -16,6 +16,52 @@ const CONTACT_LINKS = [
 
 const ORGANIZATION_PREFIXES = ['HMJ', 'UKM', 'BEM']
 
+function extractYouTubeId(url) {
+  if (!url) return null
+  const match = String(url).trim().match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i)
+  return match?.[1] ?? null
+}
+
+function DetailPortfolioYouTube({ url, title }) {
+  const [embedOpen, setEmbedOpen] = useState(false)
+  if (!url) return null
+  const videoId = extractYouTubeId(url)
+  return (
+    <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+      {videoId && !embedOpen && (
+        <button
+          type="button"
+          onClick={() => setEmbedOpen(true)}
+          aria-label={`Putar video YouTube ${title || ''}`}
+          style={{ position: 'relative', display: 'block', width: '100%', maxWidth: 260, aspectRatio: '16/9', border: 0, padding: 0, borderRadius: 10, overflow: 'hidden', background: '#0f172a', cursor: 'pointer' }}
+        >
+          <img src={`https://img.youtube.com/vi/${videoId}/hqdefault.jpg`} alt={`Thumbnail YouTube ${title || ''}`} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.92 }} />
+          <span aria-hidden="true" style={{ position: 'absolute', inset: 0, margin: 'auto', width: 44, height: 44, borderRadius: '50%', background: 'rgba(220,38,38,0.92)', color: '#fff', display: 'grid', placeItems: 'center', fontSize: 16 }}>▶</span>
+        </button>
+      )}
+      {videoId && embedOpen && (
+        <div style={{ width: '100%', maxWidth: 360, aspectRatio: '16/9', borderRadius: 10, overflow: 'hidden', background: '#0f172a' }}>
+          <iframe
+            src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
+            title={title || 'Video YouTube Portofolio'}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            style={{ width: '100%', height: '100%', border: 0, display: 'block' }}
+          />
+        </div>
+      )}
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 8, background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', fontSize: '0.78rem', fontWeight: 700, textDecoration: 'none' }}
+      >
+        <AdminIcon name="link" size={13} /> Tonton di YouTube
+      </a>
+    </div>
+  )
+}
+
 function getInitials(name = '') {
   const words = name.split(/\s+/).filter(Boolean)
   const meaningful = words.length > 1 && ORGANIZATION_PREFIXES.includes(words[0].toUpperCase()) ? words.slice(1) : words
@@ -189,6 +235,7 @@ function OrganizationDetailPage() {
                             </span>
                             <h4>{item.judul}</h4>
                             <DetailPortfolioDescription text={item.deskripsi} />
+                            <DetailPortfolioYouTube url={item.youtube_url} title={item.judul} />
                           </div>
                         </article>
                       ))}

@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Swal from 'sweetalert2'
 import AdminIcon from '../admin/AdminIcon.jsx'
 import RejectInvitationModal from './RejectInvitationModal.jsx'
 import { assetUrl } from '../../api/api.js'
 import { answerInvitation, getIncomingInvitationDetail, getIncomingInvitations } from '../../api/eventInvitation.js'
+
+const POLL_INTERVAL_MS = 12000
 
 function errorMessage(error, fallback) {
   const errors = error.response?.data?.errors
@@ -252,23 +254,57 @@ function AjakanUndanganPanel() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [detailId, setDetailId] = useState(null)
+  const loadingRef = useRef(false)
 
-  const load = async () => {
-    setLoading(true)
+  const load = useCallback(async ({ silent = false } = {}) => {
+    if (loadingRef.current) return
+    loadingRef.current = true
+    if (!silent) setLoading(true)
     setError('')
     try {
       const result = await getIncomingInvitations({ status: 'menunggu' })
       setItems(Array.isArray(result?.data) ? result.data : [])
     } catch (requestError) {
-      setError(errorMessage(requestError, 'Ajakan/undangan gagal dimuat.'))
+      if (!silent) setError(errorMessage(requestError, 'Ajakan/undangan gagal dimuat.'))
     } finally {
-      setLoading(false)
+      loadingRef.current = false
+      if (!silent) setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
     queueMicrotask(() => { load() })
-  }, [])
+  }, [load])
+
+  useEffect(() => {
+    let timer = null
+    const startPolling = () => {
+      clearInterval(timer)
+      if (!document.hidden) {
+        timer = setInterval(() => {
+          if (!document.hidden) load({ silent: true })
+        }, POLL_INTERVAL_MS)
+      }
+    }
+    const onVisibilityChange = () => {
+      if (document.hidden) clearInterval(timer)
+      else {
+        load({ silent: true })
+        startPolling()
+      }
+    }
+    const onFocus = () => {
+      if (!document.hidden) load({ silent: true })
+    }
+    startPolling()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('focus', onFocus)
+    }
+  }, [load])
 
   return (
     <aside className="event-management-side card" aria-label="Ajakan dan undangan">
@@ -288,7 +324,7 @@ function AjakanUndanganPanel() {
         <button
           type="button"
           className="ajakan-refresh"
-          onClick={load}
+          onClick={() => load()}
           disabled={loading}
           aria-label="Muat ulang ajakan dan undangan"
           title="Muat ulang"
@@ -341,7 +377,11 @@ function AjakanUndanganPanel() {
       <AjakanDetailModal
         idAjakan={detailId}
         onClose={() => setDetailId(null)}
-        onDone={async () => { setDetailId(null); await load() }}
+        onDone={async () => {
+          setDetailId(null)
+          await load({ silent: true })
+          window.dispatchEvent(new CustomEvent('ormavers:notifications-refresh'))
+        }}
       />
     </aside>
   )

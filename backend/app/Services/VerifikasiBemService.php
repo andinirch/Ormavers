@@ -20,7 +20,7 @@ class VerifikasiBemService
      *
      * @return array
      */
-    public function daftarPendaftaran(): array
+    public function getPendingRegistrations(): array
     {
         return PendaftaranOrganisasi::where('status_pendaftaran', 'menunggu')
             ->whereHas('organisasi', function ($q) {
@@ -47,7 +47,7 @@ class VerifikasiBemService
      *
      * @return array
      */
-    public function detailPendaftaran(int $id): array
+    public function getRegistrationDetails(int $id): array
     {
         $pendaftaran = PendaftaranOrganisasi::with(['organisasi.universitas', 'organisasi.akun.profilAnggota', 'files'])
             ->where('id_pendaftaran_organisasi', $id)
@@ -148,7 +148,7 @@ class VerifikasiBemService
      *
      * @return array
      */
-    public function setujui(int $id, int $idPelaku): array
+    public function approveRegistration(int $id, int $idPelaku): array
     {
         $pendaftaran = PendaftaranOrganisasi::with('organisasi')
             ->where('id_pendaftaran_organisasi', $id)
@@ -222,7 +222,7 @@ class VerifikasiBemService
      *
      * @return array
      */
-    public function tolak(int $id, string $alasan, int $idPelaku, array $dokumenDitolak = []): array
+    public function rejectRegistration(int $id, string $alasan, int $idPelaku, array $dokumenDitolak = []): array
     {
         $pendaftaran = PendaftaranOrganisasi::with('organisasi')
             ->where('id_pendaftaran_organisasi', $id)

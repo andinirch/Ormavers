@@ -8,6 +8,7 @@ import AdminIcon from '../admin/AdminIcon.jsx'
 import EventOrganizationPicker from './EventOrganizationPicker.jsx'
 import DateTimeField from './DateTimeField.jsx'
 import EventSentInvitations from './EventSentInvitations.jsx'
+import EventLocationPicker from './EventLocationPicker.jsx'
 import { assetUrl } from '../../api/api.js'
 
 const MAX_POSTERS = 3
@@ -24,12 +25,22 @@ const EMPTY_VALUES = {
   judul: '',
   deskripsi: '',
   tanggal_event: '',
+  start_time: '',
+  end_time: '',
+  location_name: '',
+  latitude: '',
+  longitude: '',
   id_kategori: '',
   tag: '',
   tautan_pendaftaran: '',
   periode_mulai: '',
   periode_selesai: '',
   jangkauan_publikasi: 'internal',
+}
+
+function sliceTime(value) {
+  if (!value) return ''
+  return String(value).trim().slice(0, 5)
 }
 
 function normalizeDateTime(value) {
@@ -61,7 +72,14 @@ function EventForm({ organisasiPembuat = null,
 }) {
   const isEdit = mode === 'edit'
   const [values, setValues] = useState(() => {
-    if (isEdit) return { ...EMPTY_VALUES, ...(initialValues ?? {}) }
+    if (isEdit) {
+      const merged = { ...EMPTY_VALUES, ...(initialValues ?? {}) }
+      return {
+        ...merged,
+        start_time: sliceTime(merged.start_time),
+        end_time: sliceTime(merged.end_time),
+      }
+    }
     try {
       const saved = sessionStorage.getItem("ormavers:draft-event-baru")
       return { ...EMPTY_VALUES, ...(saved ? JSON.parse(saved) : {}) }
@@ -167,6 +185,9 @@ function EventForm({ organisasiPembuat = null,
     if (values.periode_selesai && values.tanggal_event && values.periode_selesai > values.tanggal_event) {
       next.periode_selesai = 'Periode selesai harus sebelum atau sama dengan tanggal event.'
     }
+    if (values.start_time && values.end_time && sliceTime(values.end_time) < sliceTime(values.start_time)) {
+      next.end_time = 'Jam selesai event harus sama dengan atau setelah jam mulai.'
+    }
     if (totalPosters === 0) next.poster = 'Minimal unggah 1 poster.'
     return next
   }
@@ -181,6 +202,11 @@ function EventForm({ organisasiPembuat = null,
     formData.append('judul', values.judul.trim())
     formData.append('deskripsi', values.deskripsi.trim())
     if (values.tanggal_event !== initialTanggal.current) formData.append('tanggal_event', normalizeDateTime(values.tanggal_event))
+    formData.append('start_time', sliceTime(values.start_time))
+    formData.append('end_time', sliceTime(values.end_time))
+    formData.append('location_name', (values.location_name ?? '').trim())
+    formData.append('latitude', values.latitude !== '' && values.latitude != null ? String(values.latitude) : '')
+    formData.append('longitude', values.longitude !== '' && values.longitude != null ? String(values.longitude) : '')
     formData.append('tautan_pendaftaran', values.tautan_pendaftaran.trim())
     if (values.periode_mulai && values.periode_mulai !== initialPeriodeMulai.current) formData.append('periode_mulai', normalizeDateTime(values.periode_mulai))
     if (values.periode_selesai && values.periode_selesai !== initialPeriodeSelesai.current) formData.append('periode_selesai', normalizeDateTime(values.periode_selesai))
@@ -243,6 +269,56 @@ function EventForm({ organisasiPembuat = null,
             </FormField>
 
             <TextInput id="ev-tautan" name="tautan_pendaftaran" type="url" label="Tautan pendaftaran" value={values.tautan_pendaftaran} onChange={update} placeholder="https://forms.gle/contoh-link" required error={errors.tautan_pendaftaran} />
+          </div>
+
+          <div className="event-form__row">
+            <FormField id="ev-start-time" label="Jam mulai event" error={errors.start_time}>
+              <input
+                id="ev-start-time"
+                name="start_time"
+                type="time"
+                className="form-input"
+                value={values.start_time}
+                onChange={update}
+              />
+            </FormField>
+
+            <FormField id="ev-end-time" label="Jam selesai event" error={errors.end_time}>
+              <input
+                id="ev-end-time"
+                name="end_time"
+                type="time"
+                className="form-input"
+                value={values.end_time}
+                onChange={update}
+              />
+            </FormField>
+          </div>
+
+          <div className="event-form__group" style={{ marginTop: 8 }}>
+            <h2>Lokasi &amp; Titik GPS Event</h2>
+            <TextInput
+              id="ev-location-name"
+              name="location_name"
+              label="Nama tempat / gedung"
+              value={values.location_name}
+              onChange={update}
+              placeholder="Contoh: Auditorium Kampus 3 UMM, Malang"
+              error={errors.location_name}
+            />
+            <EventLocationPicker
+              latitude={values.latitude}
+              longitude={values.longitude}
+              locationName={values.location_name}
+              onChange={({ latitude, longitude, suggestedName }) => {
+                setValues((current) => ({
+                  ...current,
+                  latitude,
+                  longitude,
+                  location_name: current.location_name || suggestedName || '',
+                }))
+              }}
+            />
           </div>
         </div>
 
@@ -339,7 +415,7 @@ function EventForm({ organisasiPembuat = null,
 
         <EventOrganizationPicker selected={participants} onChange={setParticipants} organisasiPembuat={organisasiPembuat} terundang={terundang} terundangNama={terundangNama} />
 
-        {eventId && <EventSentInvitations eventId={eventId} />}
+        {eventId && <EventSentInvitations eventId={eventId} eventTitle={values.judul} />}
 
         {error && <FormMessage variant="error">{error}</FormMessage>}
 

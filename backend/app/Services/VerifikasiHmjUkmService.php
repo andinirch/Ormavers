@@ -34,7 +34,7 @@ class VerifikasiHmjUkmService
      *
      * @return array
      */
-    public function daftarPendaftaran(Pengguna $userBem): array
+    public function getPendingRegistrations(Pengguna $userBem): array
     {
         $bem = $this->getBemAktif($userBem);
         if (! $bem) {
@@ -72,7 +72,7 @@ class VerifikasiHmjUkmService
      *
      * @return array
      */
-    public function detailPendaftaran(int $id, Pengguna $userBem): array
+    public function getRegistrationDetails(int $id, Pengguna $userBem): array
     {
         $bem = $this->getBemAktif($userBem);
         if (! $bem) {
@@ -202,7 +202,7 @@ class VerifikasiHmjUkmService
      *
      * @return array
      */
-    public function setujui(int $id, Pengguna $userBem, int $idPelaku): array
+    public function approveRegistration(int $id, Pengguna $userBem, int $idPelaku): array
     {
         $bem = $this->getBemAktif($userBem);
         if (! $bem) {
@@ -292,7 +292,7 @@ class VerifikasiHmjUkmService
      *
      * @return array
      */
-    public function tolak(int $id, string $alasan, Pengguna $userBem, int $idPelaku, array $dokumenDitolak = []): array
+    public function rejectRegistration(int $id, string $alasan, Pengguna $userBem, int $idPelaku, array $dokumenDitolak = []): array
     {
         $bem = $this->getBemAktif($userBem);
         if (! $bem) {

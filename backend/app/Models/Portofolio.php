@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Portofolio extends Model
 {
@@ -23,6 +24,8 @@ class Portofolio extends Model
         'tahun',
         'deskripsi',
         'dokumentasi',
+        'youtube_url',
+        'status_moderasi',
     ];
 
     protected function casts(): array
@@ -33,6 +36,34 @@ class Portofolio extends Model
         ];
     }
 
+    public function isDisuspend(): bool
+    {
+        return ($this->status_moderasi ?? 'aktif') === 'disuspend';
+    }
+
+    public function isDisembunyikan(): bool
+    {
+        return ($this->status_moderasi ?? 'aktif') === 'disembunyikan';
+    }
+
+    public function isTerkunciModerasi(): bool
+    {
+        return in_array($this->status_moderasi ?? 'aktif', ['disuspend', 'disembunyikan'], true);
+    }
+
+    public function scopeTidakDisuspend($query)
+    {
+        return $this->scopeAktifModerasi($query);
+    }
+
+    public function scopeAktifModerasi($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('status_moderasi')
+                ->orWhereNotIn('status_moderasi', ['disuspend', 'disembunyikan']);
+        });
+    }
+
     public function organisasi(): BelongsTo
     {
         return $this->belongsTo(Organisasi::class, 'id_organisasi', 'id_organisasi');
@@ -41,5 +72,10 @@ class Portofolio extends Model
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class, 'id_event', 'id');
+    }
+
+    public function laporanKonten(): HasMany
+    {
+        return $this->hasMany(LaporanKonten::class, 'id_portofolio', 'id_portofolio');
     }
 }

@@ -25,7 +25,7 @@ class NotifikasiService
     /**
      * ORMV-1-34: Dapatkan daftar notifikasi organisasi terurut dari yang paling baru.
      */
-    public function getDaftarNotifikasi(Pengguna $pengguna, array $filters = []): array
+    public function getByOrganisasi(Pengguna $pengguna, array $filters = []): array
     {
         $organisasi = $this->getOrganisasiAktif($pengguna);
         if (! $organisasi) {
@@ -62,7 +62,7 @@ class NotifikasiService
             ->orderBy('id', 'desc')
             ->get();
 
-        $unreadCount = $this->hitungUnread($organisasi->id_organisasi);
+        $unreadCount = $this->countBelumDibaca($organisasi->id_organisasi);
 
         if ($notifikasiList->isEmpty()) {
             return [
@@ -96,7 +96,7 @@ class NotifikasiService
             ];
         }
 
-        $unreadCount = $this->hitungUnread($organisasi->id_organisasi);
+        $unreadCount = $this->countBelumDibaca($organisasi->id_organisasi);
 
         return [
             'data' => [
@@ -141,7 +141,7 @@ class NotifikasiService
             ]);
         }
 
-        $unreadCount = $this->hitungUnread($organisasi->id_organisasi);
+        $unreadCount = $this->countBelumDibaca($organisasi->id_organisasi);
 
         return [
             'data' => [
@@ -186,7 +186,7 @@ class NotifikasiService
     /**
      * Hitung total notifikasi belum dibaca untuk organisasi.
      */
-    public function hitungUnread(int $idOrganisasi): int
+    public function countBelumDibaca(int $idOrganisasi): int
     {
         return Notifikasi::where('id_organisasi', $idOrganisasi)
             ->where(function ($q) {

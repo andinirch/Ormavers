@@ -5,36 +5,25 @@ namespace App\Http\Controllers;
 use App\Http\Requests\TambahAdministratorRequest;
 use App\Http\Requests\UbahStatusAdministratorRequest;
 use App\Services\AdministratorService;
+use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use OpenApi\Attributes as OA;
 
+#[Group('Super Admin & Admin Panel')]
 class AdministratorController extends Controller
 {
     public function __construct(
         protected AdministratorService $administratorService,
     ) {}
 
-    #[OA\Get(
-        path: '/api/superadmin/administrators',
-        operationId: 'indexAdministrators',
-        summary: 'Daftar administrator',
-        description: 'Mengambil daftar seluruh administrator.',
-        tags: ['Super Admin & Admin Panel'],
-        security: [['bearerAuth' => []]],
-        responses: [
-            new OA\Response(response: 200, description: 'Daftar Administrator berhasil diambil', content: new OA\JsonContent(properties: [
-                new OA\Property(property: 'success', type: 'boolean', example: true),
-                new OA\Property(property: 'message', type: 'string'),
-                new OA\Property(property: 'data', type: 'object'),
-            ])),
-            new OA\Response(response: 401, description: 'Unauthenticated'),
-            new OA\Response(response: 403, description: 'Forbidden'),
-        ]
-    )]
+    /**
+     * Daftar administrator.
+     *
+     * Mengambil daftar seluruh administrator.
+     */
     public function index(): JsonResponse
     {
-        $administrators = $this->administratorService->daftarAdministrator();
+        $administrators = $this->administratorService->getAdministratorList();
 
         return response()->json([
             'success' => true,
@@ -56,38 +45,14 @@ class AdministratorController extends Controller
         ]);
     }
 
-    #[OA\Post(
-        path: '/api/superadmin/administrators',
-        operationId: 'storeAdministrator',
-        summary: 'Tambah administrator',
-        description: 'Menambahkan akun administrator baru.',
-        tags: ['Super Admin & Admin Panel'],
-        security: [['bearerAuth' => []]],
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\JsonContent(
-                required: ['nama', 'username', 'password'],
-                properties: [
-                    new OA\Property(property: 'nama', type: 'string'),
-                    new OA\Property(property: 'username', type: 'string'),
-                    new OA\Property(property: 'password', type: 'string', format: 'password'),
-                ]
-            )
-        ),
-        responses: [
-            new OA\Response(response: 201, description: 'Akun Administrator Berhasil Ditambahkan', content: new OA\JsonContent(properties: [
-                new OA\Property(property: 'success', type: 'boolean', example: true),
-                new OA\Property(property: 'message', type: 'string'),
-                new OA\Property(property: 'data', type: 'object'),
-            ])),
-            new OA\Response(response: 401, description: 'Unauthenticated'),
-            new OA\Response(response: 403, description: 'Forbidden'),
-            new OA\Response(response: 422, description: 'Validation error'),
-        ]
-    )]
-    public function store(TambahAdministratorRequest $request): JsonResponse
+    /**
+     * Tambah administrator.
+     *
+     * Menambahkan akun administrator baru.
+     */
+    public function createAdministrator(TambahAdministratorRequest $request): JsonResponse
     {
-        $administrator = $this->administratorService->tambahAdministrator(
+        $administrator = $this->administratorService->saveAdministrator(
             $request->validated(),
             $request->user()->id_pengguna,
         );
@@ -101,30 +66,14 @@ class AdministratorController extends Controller
         ], 201);
     }
 
-    #[OA\Patch(
-        path: '/api/superadmin/administrators/{id}/nonaktif',
-        operationId: 'nonaktifkanAdministrator',
-        summary: 'Nonaktifkan administrator',
-        description: 'Menonaktifkan akun administrator berdasarkan ID.',
-        tags: ['Super Admin & Admin Panel'],
-        security: [['bearerAuth' => []]],
-        parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
-        ],
-        responses: [
-            new OA\Response(response: 200, description: 'Akun Administrator Berhasil Dinonaktifkan', content: new OA\JsonContent(properties: [
-                new OA\Property(property: 'success', type: 'boolean', example: true),
-                new OA\Property(property: 'message', type: 'string'),
-                new OA\Property(property: 'data', type: 'object'),
-            ])),
-            new OA\Response(response: 401, description: 'Unauthenticated'),
-            new OA\Response(response: 403, description: 'Forbidden'),
-            new OA\Response(response: 404, description: 'Administrator tidak ditemukan'),
-        ]
-    )]
-    public function nonaktifkan(int $id, Request $request): JsonResponse
+    /**
+     * Nonaktifkan administrator.
+     *
+     * Menonaktifkan akun administrator berdasarkan ID.
+     */
+    public function deactivateAdministrator(int $id, Request $request): JsonResponse
     {
-        $result = $this->administratorService->nonaktifkanAdministrator(
+        $result = $this->administratorService->updateAdministratorStatus(
             $id,
             $request->user()->id_pengguna,
         );
@@ -145,37 +94,11 @@ class AdministratorController extends Controller
         ]);
     }
 
-    #[OA\Patch(
-        path: '/api/superadmin/administrators/{id}/status',
-        operationId: 'ubahStatusAdministrator',
-        summary: 'Ubah status administrator',
-        description: 'Mengubah status akun administrator (aktif/nonaktif).',
-        tags: ['Super Admin & Admin Panel'],
-        security: [['bearerAuth' => []]],
-        parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
-        ],
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\JsonContent(
-                required: ['status_akun'],
-                properties: [
-                    new OA\Property(property: 'status_akun', type: 'string', enum: ['aktif', 'nonaktif']),
-                ]
-            )
-        ),
-        responses: [
-            new OA\Response(response: 200, description: 'Status akun administrator berhasil diubah', content: new OA\JsonContent(properties: [
-                new OA\Property(property: 'success', type: 'boolean', example: true),
-                new OA\Property(property: 'message', type: 'string'),
-                new OA\Property(property: 'data', type: 'object'),
-            ])),
-            new OA\Response(response: 401, description: 'Unauthenticated'),
-            new OA\Response(response: 403, description: 'Forbidden'),
-            new OA\Response(response: 404, description: 'Administrator tidak ditemukan'),
-            new OA\Response(response: 422, description: 'Validation error'),
-        ]
-    )]
+    /**
+     * Ubah status administrator.
+     *
+     * Mengubah status akun administrator (aktif/nonaktif).
+     */
     public function ubahStatus(
         int $id,
         UbahStatusAdministratorRequest $request

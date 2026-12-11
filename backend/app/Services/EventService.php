@@ -6,11 +6,11 @@ use App\Models\Ajakan;
 use App\Models\Event;
 use App\Models\EventPoster;
 use App\Models\Keanggotaan;
-use App\Models\Portofolio;
-use Carbon\Carbon;
 use App\Models\Notifikasi;
 use App\Models\Organisasi;
 use App\Models\Pengguna;
+use App\Models\Portofolio;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -30,6 +30,17 @@ class EventService
         }
 
         return $organisasi;
+    }
+
+    /**
+     * Cek apakah pengguna adalah Administrator atau Super Admin.
+     */
+    protected function isAdmin(Pengguna $pengguna): bool
+    {
+        return $pengguna->peran === 'administrator'
+            || $pengguna->peran === 'super_admin'
+            || $pengguna->hasRole('super_admin')
+            || $pengguna->hasRole('administrator');
     }
 
     /**
@@ -66,6 +77,11 @@ class EventService
                 'judul'               => $data['judul'],
                 'deskripsi'           => $data['deskripsi'],
                 'tanggal_event'       => $data['tanggal_event'],
+                'start_time'          => $data['start_time'] ?? null,
+                'end_time'            => $data['end_time'] ?? null,
+                'location_name'       => $data['location_name'] ?? null,
+                'latitude'            => isset($data['latitude']) && $data['latitude'] !== '' ? (float) $data['latitude'] : null,
+                'longitude'           => isset($data['longitude']) && $data['longitude'] !== '' ? (float) $data['longitude'] : null,
                 'tag'                 => $data['tag'] ?? null,
                 'tautan_pendaftaran'  => $data['tautan_pendaftaran'],
                 'periode_mulai'       => $data['periode_mulai'],
@@ -168,6 +184,16 @@ class EventService
             ];
         }
 
+        // ORMV-1-38: Konten disuspend terkunci dari perubahan oleh pemilik
+        if ($event->isTerkunciModerasi()) {
+            return [
+                'error'  => $event->isDisembunyikan()
+                    ? 'Event telah disembunyikan karena pelanggaran dan tidak dapat diubah'
+                    : 'Event sedang disuspend dan tidak dapat diubah',
+                'status' => 403,
+            ];
+        }
+
         return DB::transaction(function () use ($organisasi, $event, $data, $posters) {
             // Update data event dasar
             if (! empty($data['tag'] ?? null)) {
@@ -178,7 +204,8 @@ class EventService
 
             $updateFields = [];
             foreach ([
-                'judul', 'deskripsi', 'tanggal_event', 'id_kategori',
+                'judul', 'deskripsi', 'tanggal_event', 'start_time', 'end_time',
+                'location_name', 'latitude', 'longitude', 'id_kategori',
                 'tag', 'tautan_pendaftaran', 'periode_mulai',
                 'periode_selesai', 'jangkauan_publikasi',
             ] as $field) {
@@ -345,6 +372,16 @@ class EventService
             ];
         }
 
+        // ORMV-1-38: Konten disuspend terkunci dari penghapusan oleh pemilik
+        if ($event->isTerkunciModerasi()) {
+            return [
+                'error'  => $event->isDisembunyikan()
+                    ? 'Event telah disembunyikan karena pelanggaran dan tidak dapat dihapus'
+                    : 'Event sedang disuspend dan tidak dapat dihapus',
+                'status' => 403,
+            ];
+        }
+
         return DB::transaction(function () use ($organisasi, $event) {
             $judulEvent = $event->judul;
 
@@ -413,6 +450,11 @@ class EventService
                 'e.judul',
                 'e.deskripsi',
                 'e.tanggal_event',
+                'e.start_time',
+                'e.end_time',
+                'e.location_name',
+                'e.latitude',
+                'e.longitude',
                 'e.id_kategori',
                 'e.tag',
                 'e.tautan_pendaftaran',
@@ -420,6 +462,7 @@ class EventService
                 'e.periode_selesai',
                 'e.jangkauan_publikasi',
                 'e.token_sharelink',
+                'e.status_moderasi',
                 'e.dibuat_pada',
                 DB::raw("'pembuat' as peran_organisasi"),
             ])
@@ -433,6 +476,11 @@ class EventService
                 'e.judul',
                 'e.deskripsi',
                 'e.tanggal_event',
+                'e.start_time',
+                'e.end_time',
+                'e.location_name',
+                'e.latitude',
+                'e.longitude',
                 'e.id_kategori',
                 'e.tag',
                 'e.tautan_pendaftaran',
@@ -440,6 +488,7 @@ class EventService
                 'e.periode_selesai',
                 'e.jangkauan_publikasi',
                 'e.token_sharelink',
+                'e.status_moderasi',
                 'e.dibuat_pada',
                 DB::raw("'kolaborator' as peran_organisasi"),
             ])
@@ -498,6 +547,11 @@ class EventService
                 'judul'               => $ev->judul,
                 'deskripsi'           => $ev->deskripsi,
                 'tanggal_event'       => $ev->tanggal_event,
+                'start_time'          => $ev->start_time,
+                'end_time'            => $ev->end_time,
+                'location_name'       => $ev->location_name,
+                'latitude'            => $ev->latitude !== null ? (float) $ev->latitude : null,
+                'longitude'           => $ev->longitude !== null ? (float) $ev->longitude : null,
                 'id_kategori'         => $ev->id_kategori,
                 'nama_kategori'       => $kategori,
                 'tag'                 => $ev->tag,
@@ -507,6 +561,7 @@ class EventService
                 'status_pendaftaran'  => $statusPendaftaran,
                 'jangkauan_publikasi' => $ev->jangkauan_publikasi,
                 'token_sharelink'     => $ev->token_sharelink,
+                'status_moderasi'     => $ev->status_moderasi ?? 'aktif',
                 'peran_organisasi'    => $ev->peran_organisasi,
                 'poster_utama'        => $posterUtama ? [
                     'id'             => $posterUtama->id,
@@ -525,7 +580,7 @@ class EventService
     /**
      * Ambil rincian lengkap satu event (untuk edit formulir atau detail).
      */
-    public function getDetailEvent(Pengguna $pengguna, int $idEvent): array
+    public function getDetail(Pengguna $pengguna, int $idEvent): array
     {
         $organisasi = $this->getOrganisasiAktif($pengguna);
         if (! $organisasi) {
@@ -588,14 +643,18 @@ class EventService
     }
 
     /**
-     * Cek hak akses pengguna terhadap event berdasarkan jangkauan publikasi & relasi.
+     * Cek hak akses pengguna terhadap event berdasarkan jangkauan publikasi, status moderasi, & relasi.
      */
     public function cekAksesPengguna(Pengguna $pengguna, Event $event): bool
     {
         // 1. Super Admin dan Administrator memiliki hak akses penuh ke seluruh event
-        if ($pengguna->peran === 'administrator' || $pengguna->peran === 'super_admin'
-            || $pengguna->hasRole('super_admin') || $pengguna->hasRole('administrator')) {
+        if ($this->isAdmin($pengguna)) {
             return true;
+        }
+
+        // ORMV-1-38: Konten disuspend tidak ditampilkan kepada pengguna lain
+        if ($event->isTerkunciModerasi()) {
+            return false;
         }
 
         // 2. Multi Universitas: dapat diakses seluruh pengguna terverifikasi aktif
@@ -696,6 +755,11 @@ class EventService
             'ajakan.organisasiTujuan:id_organisasi,nama_organisasi,logo,id_universitas',
         ]);
 
+        // ORMV-1-38: Sembunyikan event disuspend untuk non-admin
+        if (! $this->isAdmin($pengguna)) {
+            $query->tidakDisuspend();
+        }
+
         if (! empty($filters['q'])) {
             $keyword = trim($filters['q']);
             $query->where(function ($q) use ($keyword) {
@@ -704,10 +768,12 @@ class EventService
                     ->orWhere('tag', 'like', "%{$keyword}%");
             });
         }
-$kategoriLainnyaId = DB::table('kategori_event')
-    ->whereRaw('LOWER(nama_kategori) = ?', ['lainnya'])
-    ->value('id');
-$applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
+
+        $kategoriLainnyaId = DB::table('kategori_event')
+            ->whereRaw('LOWER(nama_kategori) = ?', ['lainnya'])
+            ->value('id');
+
+        $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
             $q->where(function ($sub) use ($kategoriLainnyaId) {
                 if ($kategoriLainnyaId !== null) {
                     $sub->where('id_kategori', $kategoriLainnyaId)
@@ -749,11 +815,12 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
                 });
             }
         }
-        if (!empty($filters['tanggal_mulai'])) {
+
+        if (! empty($filters['tanggal_mulai'])) {
             $query->whereDate('tanggal_event', '>=', $filters['tanggal_mulai']);
         }
 
-        if (!empty($filters['tanggal_selesai'])) {
+        if (! empty($filters['tanggal_selesai'])) {
             $query->whereDate('tanggal_event', '<=', $filters['tanggal_selesai']);
         }
 
@@ -803,6 +870,7 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
                 'jangkauan_publikasi' => $ev->jangkauan_publikasi,
                 'tautan_pendaftaran'  => $ev->tautan_pendaftaran,
                 'token_sharelink'     => $ev->token_sharelink,
+                'status_moderasi'     => $ev->status_moderasi ?? 'aktif',
                 'organisasi'          => [
                     'id_organisasi'   => $ev->organisasi?->id_organisasi,
                     'nama_organisasi' => $ev->organisasi?->nama_organisasi,
@@ -833,7 +901,7 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
     /**
      * ORMV-1-32: Lihat Detail Event Lengkap Publik
      */
-    public function getDetailEventPublik(Pengguna $pengguna, int $idEvent, bool $enforceAkses = true): array
+    public function getDetailTerlihat(Pengguna $pengguna, int $idEvent, bool $enforceAkses = true): array
     {
         $event = Event::with([
             'organisasi:id_organisasi,nama_organisasi,logo,id_universitas',
@@ -845,6 +913,14 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
         ])->find($idEvent);
 
         if (! $event) {
+            return [
+                'error'  => 'Event tidak ditemukan',
+                'status' => 404,
+            ];
+        }
+
+        // ORMV-1-38: Konten disuspend tidak ditampilkan kepada pengguna lain (kecuali admin)
+        if ($event->isTerkunciModerasi() && ! $this->isAdmin($pengguna)) {
             return [
                 'error'  => 'Event tidak ditemukan',
                 'status' => 404,
@@ -886,6 +962,11 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
             'judul'               => $event->judul,
             'deskripsi'           => $event->deskripsi,
             'tanggal_event'       => $event->tanggal_event ? Carbon::parse($event->tanggal_event)->format('Y-m-d') : null,
+            'start_time'          => $event->start_time,
+            'end_time'            => $event->end_time,
+            'location_name'       => $event->location_name,
+            'latitude'            => $event->latitude !== null ? (float) $event->latitude : null,
+            'longitude'           => $event->longitude !== null ? (float) $event->longitude : null,
             'tag'                 => $event->tag,
             'tautan_pendaftaran'  => $event->tautan_pendaftaran,
             'periode_mulai'       => $event->periode_mulai ? Carbon::parse($event->periode_mulai)->format('Y-m-d H:i:s') : null,
@@ -893,6 +974,7 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
             'status_pendaftaran'  => $event->status_pendaftaran,
             'jangkauan_publikasi' => $event->jangkauan_publikasi,
             'token_sharelink'     => $event->token_sharelink,
+            'status_moderasi'     => $event->status_moderasi ?? 'aktif',
             'id_kategori'         => $event->id_kategori,
             'nama_kategori'       => $event->kategori?->nama_kategori,
             'kategori'            => $event->kategori ? [
@@ -924,7 +1006,7 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
     /**
      * ORMV-1-33: Bagikan Event (Dapatkan Token & Sharelink)
      */
-    public function bagikanEvent(Pengguna $pengguna, int $idEvent): array
+    public function getSharelink(Pengguna $pengguna, int $idEvent): array
     {
         $event = Event::find($idEvent);
         if (! $event) {
@@ -960,7 +1042,7 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
     /**
      * ORMV-1-33: Buka Event melalui Sharelink
      */
-    public function bukaSharelink(Pengguna $pengguna, string $token): array
+    public function getByToken(Pengguna $pengguna, string $token): array
     {
         $event = Event::where('token_sharelink', $token)->first();
         if (! $event) {
@@ -970,14 +1052,14 @@ $applyKategoriLainnya = function ($q) use ($kategoriLainnyaId) {
             ];
         }
 
-        // Penerima yang login dan terverifikasi berhak melihat event via sharelink
-        return $this->getDetailEventPublik($pengguna, $event->id, false);
+        // Penerima yang login dan terverifikasi berhak melihat event via sharelink (selama tidak disuspend)
+        return $this->getDetailTerlihat($pengguna, $event->id, false);
     }
 
     /**
      * ORMV-1-27: Ambil Daftar Event Selesai Organisasi (Pembuat / Kolaborator Diterima)
      */
-    public function getEventSelesaiUntukPortofolio(Pengguna $pengguna): array
+    public function getEventSelesai(Pengguna $pengguna): array
     {
         $organisasi = $this->getOrganisasiAktif($pengguna);
         if (! $organisasi) {

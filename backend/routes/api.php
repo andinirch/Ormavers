@@ -3,7 +3,7 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdministratorController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\OrgMemberRequestController;
+use App\Http\Controllers\VerifikasiAnggotaController;
 use App\Http\Controllers\PublicOrganisasiController;
 use App\Http\Controllers\RegistrasiAnggotaController;
 use App\Http\Controllers\RegistrasiBemController;
@@ -20,6 +20,7 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\AjakanController;
 use App\Http\Controllers\IdentitasOrganisasiController;
 use App\Http\Controllers\KontakController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\DirektoriOrganisasiController;
 use App\Http\Controllers\PencarianProfilOrganisasiController;
@@ -36,6 +37,9 @@ Route::get('/master/bidang-organisasi', [MasterDataController::class, 'bidangOrg
     ->middleware('throttle:300,1');
 
 Route::get('/master/kategori-event', [MasterDataController::class, 'kategoriEvent'])
+    ->middleware('throttle:300,1');
+
+Route::get('/master/alasan-pelaporan', [MasterDataController::class, 'alasanPelaporan'])
     ->middleware('throttle:300,1');
 
 Route::get('/universitas', [UniversitasController::class, 'index'])
@@ -55,20 +59,20 @@ Route::get('/public/universitas/{id_universitas}/organisasi-lengkap', [PublicOrg
 Route::post('/auth/login', [AuthController::class, 'login'])
     ->middleware('throttle:login');
 
-Route::post('/register/bem', [RegistrasiBemController::class, 'register'])
+Route::post('/register/bem', [RegistrasiBemController::class, 'submitRegistration'])
     ->middleware('throttle:registrasi-bem');
 
-Route::post('/register/hmj-ukm', [RegistrasiHmjUkmController::class, 'register'])
+Route::post('/register/hmj-ukm', [RegistrasiHmjUkmController::class, 'registerHMJUKM'])
     ->middleware('throttle:registrasi-hmj-ukm');
 
-Route::post('/register/anggota', [RegistrasiAnggotaController::class, 'register'])
+Route::post('/register/anggota', [RegistrasiAnggotaController::class, 'submitRegistration'])
     ->middleware('throttle:registrasi-anggota');
 
 // Status Registrasi & Logout Registrasi
 Route::middleware(['auth:sanctum', 'akses.status.registrasi'])->group(function () {
-    Route::get('/registration/status', [StatusRegistrasiController::class, 'status'])
+    Route::get('/registration/status', [StatusRegistrasiController::class, 'getRegistrationStatus'])
         ->middleware('throttle:30,1');
-    Route::post('/registration/resubmit-sk', [StatusRegistrasiController::class, 'resubmitSk']);
+    Route::post('/registration/resubmit-sk', [StatusRegistrasiController::class, 'submitNewDocument']);
     Route::post('/registration/anggota/ajukan-ulang', [RegistrasiAnggotaController::class, 'ajukanUlang']);
 });
 
@@ -79,19 +83,19 @@ Route::middleware(['auth:sanctum', 'akun.aktif'])->group(function () {
 
     // Profil Saya (Semua peran)
     Route::get('/profil', [\App\Http\Controllers\ProfilController::class, 'show']);
-    Route::put('/profil', [\App\Http\Controllers\ProfilController::class, 'update']);
+    Route::put('/profil', [\App\Http\Controllers\ProfilController::class, 'submitProfileUpdate']);
     Route::put('/profil/kata-sandi', [\App\Http\Controllers\ProfilController::class, 'updatePassword']);
-    Route::post('/profil/foto', [\App\Http\Controllers\ProfilController::class, 'uploadFoto']);
+    Route::post('/profil/foto', [\App\Http\Controllers\ProfilController::class, 'submitProfilePhoto']);
 
     // Direktori Organisasi (ORMV-1-18)
     Route::prefix('direktori')->group(function () {
         Route::get('/universitas', [DirektoriOrganisasiController::class, 'universitas']);
-        Route::get('/universitas/{id_universitas}/organisasi', [DirektoriOrganisasiController::class, 'organisasi'])
+        Route::get('/universitas/{id_universitas}/organisasi', [DirektoriOrganisasiController::class, 'showByUniversitas'])
             ->whereNumber('id_universitas');
     });
 
     // Cari & Filter Organisasi (ORMV-1-19) dan Lihat Profil Organisasi (ORMV-1-20)
-    Route::get('/organisasi/cari', [PencarianProfilOrganisasiController::class, 'cari']);
+    Route::get('/organisasi/cari', [PencarianProfilOrganisasiController::class, 'searchAndFilter']);
     Route::get('/organisasi/{id_organisasi}', [PencarianProfilOrganisasiController::class, 'show'])
         ->whereNumber('id_organisasi');
 
@@ -99,9 +103,9 @@ Route::middleware(['auth:sanctum', 'akun.aktif'])->group(function () {
     Route::get('/events', [JelajahEventController::class, 'index']);
     Route::get('/events/{id}', [JelajahEventController::class, 'show'])
         ->whereNumber('id');
-    Route::post('/events/{id}/bagikan', [JelajahEventController::class, 'bagikan'])
+    Route::post('/events/{id}/bagikan', [JelajahEventController::class, 'share'])
         ->whereNumber('id');
-    Route::get('/events/share/{token}', [JelajahEventController::class, 'bukaSharelink']);
+    Route::get('/events/share/{token}', [JelajahEventController::class, 'openShare']);
 });
 
 // Super Admin
@@ -114,8 +118,8 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'role:super_admin'])
             ->whereNumber('id');
 
         Route::get('/administrators', [AdministratorController::class, 'index']);
-        Route::post('/administrators', [AdministratorController::class, 'store']);
-        Route::patch('/administrators/{id}/nonaktif', [AdministratorController::class, 'nonaktifkan'])
+        Route::post('/administrators', [AdministratorController::class, 'createAdministrator']);
+        Route::patch('/administrators/{id}/nonaktif', [AdministratorController::class, 'deactivateAdministrator'])
             ->whereNumber('id');
             Route::patch('/administrators/{id}/status', [AdministratorController::class, 'ubahStatus'])
     ->whereNumber('id');
@@ -125,19 +129,45 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'role:super_admin'])
 Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:administrator'])
     ->prefix('admin')
     ->group(function () {
-        Route::get('/registrations/bem', [VerifikasiBemController::class, 'index']);
-        Route::get('/registrations/bem/{id}', [VerifikasiBemController::class, 'show'])
+        Route::get('/registrations/bem', [VerifikasiBemController::class, 'getPendingBEMRegistrations']);
+        Route::get('/registrations/bem/{id}', [VerifikasiBemController::class, 'getRegistrationDetails'])
             ->whereNumber('id');
         Route::get('/registrations/bem/{id}/dokumen/{jenis}', [VerifikasiBemController::class, 'dokumen'])
             ->whereNumber('id');
-        Route::post('/registrations/bem/{id}/approve', [VerifikasiBemController::class, 'approve'])
+        Route::post('/registrations/bem/{id}/approve', [VerifikasiBemController::class, 'approveBEM'])
             ->whereNumber('id');
-        Route::post('/registrations/bem/{id}/reject', [VerifikasiBemController::class, 'reject'])
+        Route::post('/registrations/bem/{id}/reject', [VerifikasiBemController::class, 'rejectBEM'])
             ->whereNumber('id');
 
         // Moderasi Jelajah Event & Detail Event untuk Administrator (ORMV-1-30 & ORMV-1-32)
         Route::get('/events', [JelajahEventController::class, 'index']);
         Route::get('/events/{id}', [JelajahEventController::class, 'show'])
+            ->whereNumber('id');
+        
+        // Tinjau Laporan Konten (ORMV-1-37)
+        Route::get('/laporan', [LaporanController::class, 'index']);
+        Route::get('/laporan/{id}', [LaporanController::class, 'show'])
+            ->whereNumber('id');
+
+        // Tinjau Laporan Konten (ORMV-1-37), Suspend (ORMV-1-38), Konfirmasi Pelanggaran (ORMV-1-39), Tolak (ORMV-1-40), & Hapus Konten (ORMV-1-41)
+        Route::get('/laporan', [LaporanController::class, 'index']);
+        Route::get('/laporan/{id}', [LaporanController::class, 'show'])
+            ->whereNumber('id');
+        Route::get('/laporan/{id}/konfirmasi-suspend', [LaporanController::class, 'konfirmasiSuspend'])
+            ->whereNumber('id');
+        Route::post('/laporan/{id}/suspend', [LaporanController::class, 'suspend'])
+            ->whereNumber('id');
+        Route::get('/laporan/{id}/konfirmasi-pelanggaran', [LaporanController::class, 'konfirmasiPelanggaran'])
+            ->whereNumber('id');
+        Route::post('/laporan/{id}/sembunyikan', [LaporanController::class, 'sembunyikan'])
+            ->whereNumber('id');
+        Route::get('/laporan/{id}/konfirmasi-tolak', [LaporanController::class, 'konfirmasiTolak'])
+            ->whereNumber('id');
+        Route::post('/laporan/{id}/tolak', [LaporanController::class, 'tolak'])
+            ->whereNumber('id');
+        Route::get('/laporan/{id}/konfirmasi-hapus', [LaporanController::class, 'konfirmasiHapus'])
+            ->whereNumber('id');
+        Route::delete('/laporan/{id}/hapus', [LaporanController::class, 'hapus'])
             ->whereNumber('id');
     });
 
@@ -145,14 +175,14 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:administrator'])
 Route::middleware(['auth:sanctum', 'akun.aktif', 'role:akun_bem'])
     ->prefix('org/registrations/hmj-ukm')
     ->group(function () {
-        Route::get('/', [VerifikasiHmjUkmController::class, 'index']);
-        Route::get('/{id}', [VerifikasiHmjUkmController::class, 'show'])
+        Route::get('/', [VerifikasiHmjUkmController::class, 'getPendingRegistrations']);
+        Route::get('/{id}', [VerifikasiHmjUkmController::class, 'getRegistrationDetails'])
             ->whereNumber('id');
         Route::get('/{id}/dokumen/{jenis}', [VerifikasiHmjUkmController::class, 'dokumen'])
             ->whereNumber('id');
-        Route::post('/{id}/approve', [VerifikasiHmjUkmController::class, 'approve'])
+        Route::post('/{id}/approve', [VerifikasiHmjUkmController::class, 'approveHMJUKM'])
             ->whereNumber('id');
-        Route::post('/{id}/reject', [VerifikasiHmjUkmController::class, 'reject'])
+        Route::post('/{id}/reject', [VerifikasiHmjUkmController::class, 'rejectHMJUKM'])
             ->whereNumber('id');
     });
 
@@ -160,14 +190,14 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'role:akun_bem'])
 Route::middleware(['auth:sanctum', 'akun.aktif', 'role:akun_bem|akun_hmj_ukm'])
     ->prefix('org/member-requests')
     ->group(function () {
-        Route::get('/', [OrgMemberRequestController::class, 'index']);
-        Route::get('/{id}', [OrgMemberRequestController::class, 'show'])
+        Route::get('/', [VerifikasiAnggotaController::class, 'getMemberRequests']);
+        Route::get('/{id}', [VerifikasiAnggotaController::class, 'getMemberDetails'])
             ->whereNumber('id');
-        Route::get('/{id}/dokumen/ktm', [OrgMemberRequestController::class, 'dokumenKtm'])
+        Route::get('/{id}/dokumen/ktm', [VerifikasiAnggotaController::class, 'dokumenKtm'])
             ->whereNumber('id');
-        Route::post('/{id}/approve', [OrgMemberRequestController::class, 'approve'])
+        Route::post('/{id}/approve', [VerifikasiAnggotaController::class, 'approveMember'])
             ->whereNumber('id');
-        Route::post('/{id}/reject', [OrgMemberRequestController::class, 'reject'])
+        Route::post('/{id}/reject', [VerifikasiAnggotaController::class, 'rejectMember'])
             ->whereNumber('id');
     });
 
@@ -176,7 +206,7 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:akun_organisasi'])
     ->prefix('organisasi')
     ->group(function () {
         Route::get('/identitas', [IdentitasOrganisasiController::class, 'show']);
-        Route::match(['post', 'put'], '/identitas', [IdentitasOrganisasiController::class, 'update']);
+        Route::match(['post', 'put'], '/identitas', [IdentitasOrganisasiController::class, 'updateIdentitas']);
 
         Route::get('/deskripsi', [ProfilOrganisasiController::class, 'showDeskripsi']);
         Route::match(['put', 'patch'], '/deskripsi', [ProfilOrganisasiController::class, 'updateDeskripsi']);
@@ -208,7 +238,7 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:akun_organisasi'])
             ->whereNumber('id');
 
         // Ajakan Kolaborasi & Undangan Event (ORMV-1-22, ORMV-1-23)
-        Route::get('/event/{id}/organisasi-tersedia', [AjakanController::class, 'organisasiTersedia'])
+        Route::get('/event/{id}/organisasi-tersedia', [AjakanController::class, 'pilihOrganisasi'])
             ->whereNumber('id');
         Route::post('/event/{id}/ajak-kolaborasi', [AjakanController::class, 'ajakKolaborasi'])
             ->whereNumber('id');
@@ -224,8 +254,8 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:akun_organisasi'])
             ->whereNumber('id');
 
         // Kartu Ajakan & Undangan Masuk, Lihat Detail, dan Jawab (ORMV-1-28, ORMV-1-29)
-        Route::get('/ajakan-masuk', [AjakanController::class, 'indexAjakanMasuk']);
-        Route::get('/ajakan-masuk/{id_ajakan}', [AjakanController::class, 'showAjakanMasuk'])
+        Route::get('/ajakan-masuk', [AjakanController::class, 'index']);
+        Route::get('/ajakan-masuk/{id_ajakan}', [AjakanController::class, 'show'])
             ->whereNumber('id_ajakan');
         Route::post('/ajakan-masuk/{id_ajakan}/jawab', [AjakanController::class, 'jawab'])
             ->whereNumber('id_ajakan');
@@ -245,8 +275,12 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:akun_organisasi'])
         Route::get('/notifikasi', [NotifikasiController::class, 'index']);
         Route::get('/notifikasi/unread-count', [NotifikasiController::class, 'unreadCount']);
         Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'markAllAsRead']);
-        Route::match(['post', 'patch', 'put'], '/notifikasi/{id}/baca', [NotifikasiController::class, 'markAsRead'])
+        Route::match(['post', 'patch', 'put'], '/notifikasi/{id}/baca', [NotifikasiController::class, 'open'])
             ->whereNumber('id');
+
+        // Lapor Konten (ORMV-1-36)
+        Route::get('/laporan/form', [LaporanController::class, 'formLaporan']);
+        Route::post('/laporan', [LaporanController::class, 'kirimLaporan']);
     });
 
 // Admin Panel — Manajemen Role & Permission & Ringkasan
@@ -281,9 +315,9 @@ Route::middleware(['auth:sanctum', 'akun.aktif'])
             ->middleware('permission:delete roles')
             ->whereNumber('id');
 
-        Route::get('/activities', [\App\Http\Controllers\LogAktivitasAdminController::class, 'index'])
+        Route::get('/activities', [\App\Http\Controllers\LogAktivitasController::class, 'index'])
             ->middleware('role:super_admin');
-        Route::get('/activities/filter-options', [\App\Http\Controllers\LogAktivitasAdminController::class, 'filterOptions'])
+        Route::get('/activities/filter-options', [\App\Http\Controllers\LogAktivitasController::class, 'getActivityLogFilterOptions'])
             ->middleware('role:super_admin');
     });
 

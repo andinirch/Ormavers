@@ -53,6 +53,7 @@ class PortofolioService
             'tahun'         => (int) $data['tahun'],
             'deskripsi'     => $data['deskripsi'],
             'dokumentasi'   => $dokumentasi,
+            'youtube_url'   => $data['youtube_url'] ?? null,
         ]);
 
         $daftarPortofolio = Portofolio::where('id_organisasi', $organisasi->id_organisasi)
@@ -144,6 +145,16 @@ class PortofolioService
             ];
         }
 
+        // ORMV-1-38: Konten disuspend terkunci dari perubahan oleh pemilik
+        if ($portofolio->isTerkunciModerasi()) {
+            return [
+                'error'  => $portofolio->isDisembunyikan()
+                    ? 'Portofolio telah disembunyikan karena pelanggaran dan tidak dapat diubah'
+                    : 'Portofolio sedang disuspend dan tidak dapat diubah',
+                'status' => 403,
+            ];
+        }
+
         $dokumentasi = $data['dokumentasi'] ?? $portofolio->dokumentasi;
         if ($dokumentasiFile instanceof UploadedFile) {
             $path = $dokumentasiFile->store('portofolio', 'public');
@@ -155,6 +166,7 @@ class PortofolioService
             'tahun'       => (int) $data['tahun'],
             'deskripsi'   => $data['deskripsi'],
             'dokumentasi' => $dokumentasi,
+            'youtube_url' => $data['youtube_url'] ?? null,
         ]);
 
         $daftarPortofolio = Portofolio::where('id_organisasi', $organisasi->id_organisasi)
@@ -189,6 +201,16 @@ class PortofolioService
             return [
                 'error'  => 'Portofolio tidak ditemukan',
                 'status' => 404,
+            ];
+        }
+
+        // ORMV-1-38: Konten disuspend terkunci dari penghapusan oleh pemilik
+        if ($portofolio->isTerkunciModerasi()) {
+            return [
+                'error'  => $portofolio->isDisembunyikan()
+                    ? 'Portofolio telah disembunyikan karena pelanggaran dan tidak dapat dihapus'
+                    : 'Portofolio sedang disuspend dan tidak dapat dihapus',
+                'status' => 403,
             ];
         }
 

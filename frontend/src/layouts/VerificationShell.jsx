@@ -11,6 +11,7 @@ import OrmaLogo from '../components/OrmaLogo.jsx'
 import Sidebar from '../components/Sidebar.jsx'
 import AdminIcon from '../components/admin/AdminIcon.jsx'
 import NotificationPanel from '../components/notifications/NotificationPanel.jsx'
+import FloatingNotificationPopup from '../components/notifications/FloatingNotificationPopup.jsx'
 import useNotifications from '../components/notifications/useNotifications.js'
 
 const navigationByRole = {
@@ -168,6 +169,7 @@ function VerificationShell() {
       <Footer variant="content" />
     </main>
     {canSeeNotifications && <NotificationPanel open={notifOpen} onClose={() => setNotifOpen(false)} items={notifications.items} unread={notifications.unread} loading={notifications.loading} error={notifications.error} onReadAll={notifications.markAllRead} onItemClick={(item) => { notifications.markRead(item); setNotifOpen(false) }} returnFocusRef={bellRef} />}
+    {canSeeNotifications && <FloatingNotificationPopup items={notifications.popups} onDismiss={notifications.dismissPopup} onItemClick={(item) => { notifications.dismissPopup(item.popupId); notifications.markRead(item) }} />}
   </div>
 }
 

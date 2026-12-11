@@ -25,12 +25,18 @@ class Event extends Model
         'judul',
         'deskripsi',
         'tanggal_event',
+        'start_time',
+        'end_time',
+        'location_name',
+        'latitude',
+        'longitude',
         'tag',
         'tautan_pendaftaran',
         'periode_mulai',
         'periode_selesai',
         'jangkauan_publikasi',
         'token_sharelink',
+        'status_moderasi',
     ];
 
     protected $appends = [
@@ -44,6 +50,8 @@ class Event extends Model
             'tanggal_event'   => 'datetime',
             'periode_mulai'   => 'datetime',
             'periode_selesai' => 'datetime',
+            'latitude'        => 'float',
+            'longitude'       => 'float',
         ];
     }
 
@@ -75,6 +83,34 @@ class Event extends Model
         }
 
         return $this->kolaborator()->exists();
+    }
+
+    public function isDisuspend(): bool
+    {
+        return ($this->status_moderasi ?? 'aktif') === 'disuspend';
+    }
+
+    public function isDisembunyikan(): bool
+    {
+        return ($this->status_moderasi ?? 'aktif') === 'disembunyikan';
+    }
+
+    public function isTerkunciModerasi(): bool
+    {
+        return in_array($this->status_moderasi ?? 'aktif', ['disuspend', 'disembunyikan'], true);
+    }
+
+    public function scopeTidakDisuspend($query)
+    {
+        return $this->scopeAktifModerasi($query);
+    }
+
+    public function scopeAktifModerasi($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('status_moderasi')
+                ->orWhereNotIn('status_moderasi', ['disuspend', 'disembunyikan']);
+        });
     }
 
     /**
@@ -136,5 +172,10 @@ class Event extends Model
     public function notifikasi(): HasMany
     {
         return $this->hasMany(Notifikasi::class, 'id_event', 'id');
+    }
+
+    public function laporanKonten(): HasMany
+    {
+        return $this->hasMany(LaporanKonten::class, 'id_event', 'id');
     }
 }

@@ -7,7 +7,9 @@ import ImageWithFallback from '../../components/ImageWithFallback.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { assetUrl } from '../../api/api.js'
 import { createEventSharelink, getEventByShareToken, getExploredEvent } from '../../api/eventExploration.js'
+import EventLocationPicker from '../../components/event/EventLocationPicker.jsx'
 import '../../styles/event-exploration.css'
+import '../../styles/event-management.css'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 const formatDate = (value) => { if (!value) return '-'; const [date] = String(value).split(/[ T]/); const [year, month, day] = date.split('-').map(Number); return year && month && day ? `${day} ${MONTHS[month - 1]} ${year}` : value }
@@ -17,6 +19,15 @@ const formatDateTime = (value) => {
   const time = String(value).split(/[ T]/)[1]
   if (!time) return base
   return `${base}, ${time.slice(0, 5).replace(':', '.')} WIB`
+}
+const formatEventSchedule = (event) => {
+  const baseDate = formatDate(event?.tanggal_event)
+  if (!event?.start_time && !event?.end_time) return formatDateTime(event?.tanggal_event)
+  const start = event?.start_time ? String(event.start_time).slice(0, 5).replace(':', '.') : ''
+  const end = event?.end_time ? String(event.end_time).slice(0, 5).replace(':', '.') : ''
+  if (start && end) return `${baseDate}, ${start} – ${end} WIB`
+  if (start) return `${baseDate}, ${start} WIB`
+  return `${baseDate}, s/d ${end} WIB`
 }
 function posterUrl(poster) { const raw = poster?.url || poster?.path_file || poster?.poster || poster?.image || poster?.thumbnail || poster?.cover_image || poster?.banner || poster?.foto || poster; if (!raw) return ''; if (/^(https?:|data:|blob:)/i.test(String(raw))) return assetUrl(String(raw)); return assetUrl(String(raw).startsWith('/storage/') ? String(raw) : `/storage/${String(raw).replace(/^\/+/, '')}`) }
 const normalize = (result) => result?.data?.data || result?.data || null
@@ -110,32 +121,175 @@ function ReportModal({ onClose }) {
 function DetailContent({ event, onShare, canReport, onReport }) {
   const [zoomOpen, setZoomOpen] = useState(false)
   const [posterDirection, setPosterDirection] = useState(null)
-  const [statusText, statusClass] = eventStatus(event); const posters = event.galeri_poster || event.posters || event.images || event.gallery || event.foto || (event.poster_utama ? [event.poster_utama] : []); const [active, setActive] = useState(0); const current = posters[active]; const collaborators = event.kolaborator || event.collaborators || event.partners || []; const registrationPeriod = event.periode_mulai && event.periode_selesai ? `${formatDateTime(event.periode_mulai)} – ${formatDateTime(event.periode_selesai)}` : formatDate(event.periode_mulai || event.periode_selesai)
-  return <><div className="exploration-detail-layout"><div className="exploration-detail-left"><div className="exploration-gallery"><button key={active} type="button" className={`exploration-gallery__main exploration-gallery__zoom${posterDirection ? ` is-slide-${posterDirection}` : ''}`} onClick={() => current && setZoomOpen(true)} aria-label="Perbesar poster" style={{ cursor: current ? "zoom-in" : "default", border: 0, padding: 0 }}>{current ? <ImageWithFallback src={posterUrl(current)} alt={event.judul} fallback={<PosterFallback />} /> : <PosterFallback />}</button>{zoomOpen && (
-  <div className="poster-lightbox" onClick={() => setZoomOpen(false)} role="dialog" aria-modal="true">
-    <div className="poster-lightbox__content" onClick={(e) => e.stopPropagation()}>
-      <button
-        type="button"
-        className="poster-lightbox__close"
-        onClick={() => setZoomOpen(false)}
-        aria-label="Tutup preview poster"
-      >
-        <AdminIcon name="close" size={22} />
-      </button>
-      <img src={posterUrl(current)} alt={event.judul} />
+  const [statusText, statusClass] = eventStatus(event)
+  const posters = event.galeri_poster || event.posters || event.images || event.gallery || event.foto || (event.poster_utama ? [event.poster_utama] : [])
+  const [active, setActive] = useState(0)
+  const current = posters[active]
+  const collaborators = event.kolaborator || event.collaborators || event.partners || []
+  const registrationPeriod =
+    event.periode_mulai && event.periode_selesai
+      ? `${formatDateTime(event.periode_mulai)} – ${formatDateTime(event.periode_selesai)}`
+      : formatDate(event.periode_mulai || event.periode_selesai)
+
+  return (
+    <div className="exploration-detail-layout">
+      <div className="exploration-detail-left">
+        <div className="exploration-gallery">
+          <button
+            key={active}
+            type="button"
+            className={`exploration-gallery__main exploration-gallery__zoom${posterDirection ? ` is-slide-${posterDirection}` : ''}`}
+            onClick={() => current && setZoomOpen(true)}
+            aria-label="Perbesar poster"
+            style={{ cursor: current ? 'zoom-in' : 'default', border: 0, padding: 0 }}
+          >
+            {current ? <ImageWithFallback src={posterUrl(current)} alt={event.judul} fallback={<PosterFallback />} /> : <PosterFallback />}
+          </button>
+
+          {zoomOpen && (
+            <div className="poster-lightbox" onClick={() => setZoomOpen(false)} role="dialog" aria-modal="true">
+              <div className="poster-lightbox__content" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className="poster-lightbox__close"
+                  onClick={() => setZoomOpen(false)}
+                  aria-label="Tutup preview poster"
+                >
+                  <AdminIcon name="close" size={22} />
+                </button>
+                <img src={posterUrl(current)} alt={event.judul} />
+              </div>
+            </div>
+          )}
+
+          {posters.length > 1 && (
+            <div className="exploration-gallery__controls">
+              <button
+                type="button"
+                disabled={active === 0}
+                onClick={() => {
+                  setPosterDirection('prev')
+                  setActive((index) => index - 1)
+                }}
+              >
+                ‹ Sebelumnya
+              </button>
+              <div className="exploration-gallery__dots">
+                {posters.map((poster, index) => (
+                  <button
+                    key={poster.id || index}
+                    type="button"
+                    className={index === active ? 'is-current' : ''}
+                    onClick={() => {
+                      setPosterDirection(null)
+                      setActive(index)
+                    }}
+                    aria-label={`Poster ${index + 1}`}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={active === posters.length - 1}
+                onClick={() => {
+                  setPosterDirection('next')
+                  setActive((index) => index + 1)
+                }}
+              >
+                Berikutnya ›
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="exploration-detail-actions">
+                    {canReport && (
+            <button type="button" className="exploration-report-button" onClick={onReport}>
+              <LineIcon type="flag" /> Laporkan
+            </button>
+          )}
+          <button type="button" className="exploration-primary-button" onClick={onShare}>
+            <LineIcon type="share" /> Bagikan
+          </button>
+        </div>
+      </div>
+
+      <aside className="exploration-detail-sidebar">
+        <h1>{event.judul}</h1>
+        <p className="exploration-organizer">
+          Diselenggarakan oleh <strong>{event.organisasi?.nama_organisasi || '-'}</strong>
+        </p>
+        <div className="exploration-pills">
+          <span className="detail-pill">{event.nama_kategori || event.kategori?.nama_kategori || event.tag || 'Lainnya'}</span>
+          <span className="detail-pill">{event.jangkauan_publikasi?.replaceAll('_', '-') || '-'}</span>
+          <span className={`detail-pill detail-pill--status ${statusClass}`}>
+            ● {statusText === 'Dibuka' ? 'Pendaftaran: Dibuka' : statusText}
+          </span>
+        </div>
+
+        <div className="exploration-info-box">
+          <p>
+            <LineIcon type="calendar" />
+            <span>
+              <strong>Tanggal &amp; Jam:</strong> {formatEventSchedule(event)}
+            </span>
+          </p>
+          {event.location_name && (
+            <p>
+              <AdminIcon name="compass" size={16} />
+              <span>
+                <strong>Tempat:</strong> {event.location_name}
+              </span>
+            </p>
+          )}
+          <p>
+            <LineIcon type="clock" />
+            <span>
+              <strong>Periode pendaftaran:</strong> {registrationPeriod}
+            </span>
+          </p>
+          <p>
+            <LineIcon type="link" />
+            <span>
+              <strong>Tautan pendaftaran:</strong>{' '}
+              <a href={event.tautan_pendaftaran} target="_blank" rel="noreferrer">
+                Buka tautan
+              </a>
+            </span>
+          </p>
+        </div>
+
+        {collaborators.length > 0 && (
+          <section className="detail-collaborators">
+            <h3>Kolaborator:</h3>
+            <div className="exploration-collaborators">
+              {collaborators.map((item) => (
+                <span key={item.id_organisasi || item.id || item.nama_organisasi}>
+                  {item.nama_organisasi || item.name}
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {event.latitude != null && event.longitude != null && (
+          <EventLocationPicker
+            readOnly
+            latitude={event.latitude}
+            longitude={event.longitude}
+            locationName={event.location_name}
+          />
+        )}
+      </aside>
+
+      <article className="exploration-description">
+        <h2>Deskripsi</h2>
+        <p>{event.deskripsi || 'Deskripsi event belum tersedia.'}</p>
+      </article>
     </div>
-  </div>
-)}{posters.length > 1 && <div className="exploration-gallery__controls"><button disabled={active === 0} onClick={() => {
-          setPosterDirection('prev')
-          setActive((index) => index - 1)
-        }}>‹ Sebelumnya</button><div className="exploration-gallery__dots">{posters.map((poster, index) => <button key={poster.id || index} className={index === active ? 'is-current' : ''} onClick={() => {
-                    setPosterDirection(null)
-                    setActive(index)
-                  }} aria-label={`Poster ${index + 1}`} />)}</div><button disabled={active === posters.length - 1} onClick={() => {
-          setPosterDirection('next')
-          setActive((index) => index + 1)
-        }}>Berikutnya ›</button></div>}</div></div><aside className="exploration-detail-sidebar"><h1>{event.judul}</h1><p className="exploration-organizer">Diselenggarakan oleh <strong>{event.organisasi?.nama_organisasi || '-'}</strong></p><div className="exploration-pills"><span className="detail-pill">{event.nama_kategori || event.kategori?.nama_kategori || event.tag || 'Lainnya'}</span><span className="detail-pill">{event.jangkauan_publikasi?.replaceAll('_', '-') || '-'}</span><span className={`detail-pill detail-pill--status ${statusClass}`}>● {statusText === 'Dibuka' ? 'Pendaftaran: Dibuka' : statusText}</span></div><div className="exploration-info-box"><p><LineIcon type="calendar" /><span><strong>Tanggal:</strong> {formatDateTime(event.tanggal_event)}</span></p><p><LineIcon type="clock" /><span><strong>Periode pendaftaran:</strong> {registrationPeriod}</span></p><p><LineIcon type="link" /><span><strong>Tautan pendaftaran:</strong> <a href={event.tautan_pendaftaran} target="_blank" rel="noreferrer">Buka tautan</a></span></p></div><section className={`detail-collaborators${collaborators.length ? '' : ' is-empty'}`}>{collaborators.length > 0 && <><h3>Kolaborator:</h3><div className="exploration-collaborators">{collaborators.map((item) => <span key={item.id_organisasi || item.id || item.nama_organisasi}>{item.nama_organisasi || item.name}</span>)}</div></>}</section><div className="exploration-detail-actions">{canReport && <button className="exploration-report-button" type="button" onClick={onReport}><LineIcon type="flag" /> Laporkan</button>}<button className="exploration-primary-button" onClick={onShare}><LineIcon type="share" /> Bagikan</button></div></aside><article className="exploration-description"><h2>Deskripsi</h2><p>{event.deskripsi || 'Deskripsi event belum tersedia.'}</p></article></div></>
+  )
 }
+
 export default function EventDetailPage({ shareToken = null }) {
   const { id } = useParams()
   const { user, roles } = useAuth()
