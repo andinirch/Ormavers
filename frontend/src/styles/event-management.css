@@ -1959,6 +1959,7 @@
 }
 
 /* OpenStreetMap / Leaflet Location Picker & Preview */
+/* OpenStreetMap / Leaflet Location Picker & Preview */
 .event-osm-picker {
   display: flex;
   flex-direction: column;
@@ -2015,16 +2016,11 @@
 
 .event-osm-map {
   width: 100%;
-  height: 260px;
+  height: 310px;
   border-radius: 12px;
-  border: 1px solid #dbe4f0;
+  border: 1px solid #cbd5e1;
   overflow: hidden;
   z-index: 1;
-}
-
-.event-osm-map--locked {
-  height: 210px;
-  cursor: pointer;
 }
 
 .event-osm-coords {
@@ -2047,38 +2043,76 @@
   padding: 2px 6px;
 }
 
+/* Kartu Lokasi Detail Event (Tata Letak 2 Kolom Proporsional) */
 .event-osm-preview {
-  margin-top: 14px;
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(300px, 1.35fr);
+  gap: 18px;
+  align-items: stretch;
+  padding: 16px;
+  background: #f8faff;
+  border: 1px solid #dbe4f0;
+  border-radius: 14px;
+}
+
+.event-osm-preview__info {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.event-osm-preview__map-link {
-  display: block;
-  text-decoration: none;
-  border-radius: 12px;
-}
-
-.event-osm-preview__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
+}
+
+.event-osm-preview__eyebrow {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .event-osm-preview__place {
-  font-size: 13px;
-  font-weight: 600;
-  color: #1e293b;
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #0f172a;
+}
+
+.event-osm-preview__coords {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-osm-preview__hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #64748b;
+}
+
+.event-osm-preview__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
 }
 
 .event-osm-gmaps-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
+  padding: 9px 14px;
   border-radius: 9px;
   background: #2563eb;
   color: #ffffff;
@@ -2092,45 +2126,55 @@
   background: #1d4ed8;
 }
 
-.event-form__rangeseg {
-  flex: 0 1 auto;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  overflow: hidden;
-  color: #94a3b8;
-  background: transparent;
-  border: 0;
+.event-osm-recenter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 13px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
   font-family: var(--font-ui);
   font-size: 13px;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.event-form__range.is-filled .event-form__rangeseg {
-  color: #0f172a;
+.event-osm-recenter-btn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
 }
 
-.event-form__rangeseg:focus-visible {
-  outline: 2px solid #dbeafe;
-  border-radius: 6px;
+.event-osm-preview__map-wrap {
+  min-width: 0;
+  display: flex;
 }
 
-.event-form__rangesep {
-  flex: 0 0 auto;
-  padding: 0 2px;
-  color: #94a3b8;
-  font-size: 12px;
+.event-osm-map--preview {
+  width: 100%;
+  height: 300px;
+  min-height: 300px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  cursor: grab;
 }
 
-.event-form__range .admin-icon {
-  flex: 0 0 auto;
-  margin-left: auto;
-  color: #64748b;
+.event-osm-map--preview:active {
+  cursor: grabbing;
 }
 
+@media (max-width: 768px) {
+  .event-osm-preview {
+    grid-template-columns: 1fr;
+  }
+
+  .event-osm-map--preview {
+    height: 240px;
+    min-height: 240px;
+  }
+}
 /* ---------- Jangkauan publikasi (pill horizontal) ---------- */
 .event-form__jangkauan {
   display: grid;

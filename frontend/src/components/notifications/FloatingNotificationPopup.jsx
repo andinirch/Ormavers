@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import AdminIcon from '../admin/AdminIcon.jsx'
 import { assetUrl } from '../../api/api.js'
 
+const POPUP_DURATION_MS = 10000
+
 function resolveOrgLogo(logo) {
   if (!logo) return ''
   const raw = String(logo).trim()
@@ -35,7 +37,7 @@ function PopupCard({ item, onDismiss, onItemClick }) {
     clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => {
       onDismiss?.(item.popupId)
-    }, 7000)
+    }, POPUP_DURATION_MS)
   }
 
   useEffect(() => {
@@ -85,6 +87,8 @@ function PopupCard({ item, onDismiss, onItemClick }) {
       >
         <AdminIcon name="close" size={14} />
       </button>
+
+      <span className="floating-notif-card__progress" aria-hidden="true" />
     </div>
   )
 }

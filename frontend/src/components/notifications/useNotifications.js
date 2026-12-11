@@ -2,8 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
+import api from '../../api/api.js'
 import { getNotifications, getUnreadNotificationCount, markAllNotificationsRead, markNotificationRead } from '../../api/notifications.js'
 import { getIncomingInvitations } from '../../api/eventInvitation.js'
+import { getExploredEvent } from '../../api/eventExploration.js'
 
 const POLL_INTERVAL_MS = 12000
 const MAX_POPUPS = 3
@@ -50,28 +52,88 @@ function resolveTargetUrl(item) {
   return target
 }
 
+function cleanOrgLabel(name = '') {
+  return String(name).replace(/^Organisasi\s+/i, '').trim()
+}
+
 function extractOrgNameFromMessage(pesan = '') {
-  const match = String(pesan).match(/Organisasi\s+(.+?)\s+mengajak/i)
-  if (match?.[1]) return match[1].trim()
-  const rejectedMatch = String(pesan).match(/^(.+?)\s+(?:menolak|menerima)\s+/i)
-  if (rejectedMatch?.[1]) return rejectedMatch[1].trim()
+  const text = String(pesan).trim()
+  const inviteMatch = text.match(/Organisasi\s+(.+?)\s+mengajak/i)
+  if (inviteMatch?.[1]) return cleanOrgLabel(inviteMatch[1])
+  const answerMatch = text.match(/^(?:Organisasi\s+)?(.+?)\s+(?:menolak|menerima)\s+/i)
+  if (answerMatch?.[1]) return cleanOrgLabel(answerMatch[1])
   return ''
 }
 
+function pickEmbeddedOrg(item) {
+  if (item.jenis === 'jawaban') {
+    return (
+      item.ajakan?.organisasi_penerima ||
+      item.organisasi_penerima ||
+      item.pengirim ||
+      item.actor_organisasi ||
+      item.organisasi ||
+      null
+    )
+  }
+  if (item.jenis === 'ajakan' || item.jenis === 'undangan') {
+    return (
+      item.ajakan?.organisasi_pengirim ||
+      item.organisasi_pengirim ||
+      item.pengirim ||
+      item.actor_organisasi ||
+      item.organisasi ||
+      item.event?.organisasi ||
+      null
+    )
+  }
+  return (
+    item.event?.organisasi ||
+    item.organisasi_pengirim ||
+    item.pengirim ||
+    item.organisasi ||
+    null
+  )
+}
+
 function normalize(item) {
+  const embeddedOrg = pickEmbeddedOrg(item)
   return {
     id: item.id ?? item.id_notifikasi,
     jenis: item.jenis,
+    eventId: item.id_event ?? item.event?.id ?? item.ajakan?.id_event ?? null,
     idAjakan: item.id_ajakan ?? item.ajakan?.id ?? null,
     icon: icons[item.jenis] || 'bell',
     title: titles[item.jenis] || 'Pembaruan event',
     text: item.pesan || '',
-    eventTitle: item.event?.judul || '',
+    eventTitle: item.event?.judul || item.ajakan?.event?.judul || '',
+    embeddedOrgName: cleanOrgLabel(embeddedOrg?.nama_organisasi || embeddedOrg?.name || ''),
+    embeddedOrgType: embeddedOrg?.jenis_organisasi || '',
+    embeddedOrgLogo: embeddedOrg?.logo || embeddedOrg?.logo_url || '',
     time: relativeTime(item.dibuat_pada),
     read: Boolean(item.sudah_baca),
     group: group(item.dibuat_pada),
     targetUrl: resolveTargetUrl(item),
   }
+}
+
+async function lookupOrgByName(name) {
+  const cleaned = cleanOrgLabel(name)
+  if (!cleaned) return null
+  for (const endpoint of ['/organisasi', '/public/organisasi']) {
+    try {
+      const res = await api.get(endpoint, { params: { search: cleaned, per_page: 5 } })
+      const raw = res?.data?.data?.data || res?.data?.data || res?.data || []
+      const list = Array.isArray(raw) ? raw : []
+      const exact =
+        list.find((org) => cleanOrgLabel(org?.nama_organisasi).toLowerCase() === cleaned.toLowerCase()) ||
+        list[0]
+      if (exact) return exact
+    } catch {
+      // Lanjut ke fallback berikutnya
+    }
+  }
+  return null
 }
 
 export function pushFloatingPopup(detail) {
@@ -90,6 +152,8 @@ export default function useNotifications() {
 
   const seenIdsRef = useRef(null)
   const loadingRef = useRef(false)
+  const orgCacheRef = useRef(new Map())
+  const eventOrgCacheRef = useRef(new Map())
 
   const roleNames = roles.map((role) => (typeof role === 'string' ? role : role?.name)).filter(Boolean)
   const organizationRole = user?.peran === 'akun_organisasi' || roleNames.includes('akun_bem') || roleNames.includes('akun_hmj_ukm')
@@ -153,24 +217,74 @@ export default function useNotifications() {
             }
           }
 
-          freshUnread.slice(0, MAX_POPUPS).reverse().forEach((item) => {
+          const batch = freshUnread.slice(0, MAX_POPUPS).reverse()
+          for (const item of batch) {
             const matched = item.idAjakan ? incomingMap.get(String(item.idAjakan)) : null
             const sender = matched?.organisasi_pengirim
-            const orgName = sender?.nama_organisasi || extractOrgNameFromMessage(item.text) || item.title
-            const orgType = sender?.jenis_organisasi || ''
-            const orgLogo = sender?.logo || ''
-            const eventTitle = matched?.event?.judul || item.eventTitle || item.text
+
+            let orgName =
+              cleanOrgLabel(sender?.nama_organisasi) ||
+              item.embeddedOrgName ||
+              extractOrgNameFromMessage(item.text)
+            let orgType = sender?.jenis_organisasi || item.embeddedOrgType || ''
+            let orgLogo = sender?.logo || item.embeddedOrgLogo || ''
+            let eventTitle = matched?.event?.judul || item.eventTitle || ''
+
+            // Ambil organisasi penyelenggara dari detail event jika logo belum tersedia (mis. perubahan_event / pengingat_event)
+            if (!orgLogo && item.eventId) {
+              const evKey = String(item.eventId)
+              let evData = eventOrgCacheRef.current.get(evKey)
+              if (evData === undefined) {
+                try {
+                  const evRes = await getExploredEvent(item.eventId)
+                  evData = evRes?.data?.data || evRes?.data || null
+                } catch {
+                  evData = null
+                }
+                eventOrgCacheRef.current.set(evKey, evData)
+              }
+              if (evData) {
+                if (!eventTitle && evData.judul) eventTitle = evData.judul
+                if (evData.organisasi) {
+                  if (!orgName) orgName = cleanOrgLabel(evData.organisasi.nama_organisasi)
+                  if (!orgType) orgType = evData.organisasi.jenis_organisasi || ''
+                  if (!orgLogo) orgLogo = evData.organisasi.logo || ''
+                }
+              }
+            }
+
+            // Ambil logo organisasi dari direktori jika nama organisasi sudah diketahui (mis. jawaban undangan)
+            if (!orgLogo && orgName) {
+              const orgKey = orgName.toLowerCase()
+              let orgData = orgCacheRef.current.get(orgKey)
+              if (orgData === undefined) {
+                orgData = await lookupOrgByName(orgName)
+                orgCacheRef.current.set(orgKey, orgData)
+              }
+              if (orgData) {
+                orgName = cleanOrgLabel(orgData.nama_organisasi) || orgName
+                if (!orgType) orgType = orgData.jenis_organisasi || ''
+                if (!orgLogo) orgLogo = orgData.logo || ''
+              }
+            }
+
+            const finalOrgName = orgName || item.title
+            const finalEventTitle = eventTitle || item.text
+            const subtext =
+              finalOrgName !== item.title && finalEventTitle !== item.title
+                ? item.title
+                : ''
 
             enqueuePopup({
               ...item,
               popupId: `notif-${item.id}`,
-              orgName,
+              orgName: finalOrgName,
               orgType,
               orgLogo,
-              eventTitle,
-              subtext: item.eventTitle ? item.title : '',
+              eventTitle: finalEventTitle,
+              subtext,
             })
-          })
+          }
         }
       }
     } catch (requestError) {

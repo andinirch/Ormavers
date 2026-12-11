@@ -37,7 +37,13 @@ export default function EventLocationPicker({
   const [results, setResults] = useState([])
   const [locating, setLocating] = useState(false)
 
-  const hasCoords = latitude !== '' && latitude != null && longitude !== '' && longitude != null && !Number.isNaN(Number(latitude)) && !Number.isNaN(Number(longitude))
+  const hasCoords =
+    latitude !== '' &&
+    latitude != null &&
+    longitude !== '' &&
+    longitude != null &&
+    !Number.isNaN(Number(latitude)) &&
+    !Number.isNaN(Number(longitude))
   const latNum = hasCoords ? Number(latitude) : DEFAULT_CENTER[0]
   const lngNum = hasCoords ? Number(longitude) : DEFAULT_CENTER[1]
   const googleMapsUrl = hasCoords
@@ -50,13 +56,13 @@ export default function EventLocationPicker({
     const map = L.map(mapContainerRef.current, {
       center: [latNum, lngNum],
       zoom: hasCoords ? 16 : 13,
-      dragging: !readOnly,
-      touchZoom: !readOnly,
+      dragging: true,
+      touchZoom: true,
       scrollWheelZoom: !readOnly,
-      doubleClickZoom: !readOnly,
-      boxZoom: !readOnly,
-      keyboard: !readOnly,
-      zoomControl: !readOnly,
+      doubleClickZoom: true,
+      boxZoom: true,
+      keyboard: true,
+      zoomControl: true,
     })
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -71,6 +77,10 @@ export default function EventLocationPicker({
         icon: pinIcon,
         draggable: !readOnly,
       }).addTo(map)
+
+      if (readOnly && locationName) {
+        marker.bindPopup(locationName)
+      }
 
       if (!readOnly) {
         marker.on('dragend', () => {
@@ -129,6 +139,9 @@ export default function EventLocationPicker({
           icon: createPinIcon(),
           draggable: !readOnly,
         }).addTo(map)
+        if (readOnly && locationName) {
+          marker.bindPopup(locationName)
+        }
         if (!readOnly) {
           marker.on('dragend', () => {
             const pos = marker.getLatLng()
@@ -141,13 +154,21 @@ export default function EventLocationPicker({
         markerRef.current = marker
       } else {
         markerRef.current.setLatLng(target)
+        if (readOnly && locationName) {
+          markerRef.current.bindPopup(locationName)
+        }
       }
       map.setView(target, Math.max(map.getZoom(), 15))
     } else if (markerRef.current) {
       markerRef.current.remove()
       markerRef.current = null
     }
-  }, [hasCoords, latNum, lngNum, readOnly])
+  }, [hasCoords, latNum, lngNum, locationName, readOnly])
+
+  const recenterMap = () => {
+    if (!mapRef.current || !hasCoords) return
+    mapRef.current.setView([latNum, lngNum], 16, { animate: true })
+  }
 
   const searchAddress = async () => {
     const trimmed = query.trim()
@@ -213,25 +234,34 @@ export default function EventLocationPicker({
     if (!hasCoords) return null
     return (
       <div className="event-osm-preview">
-        <a
-          href={googleMapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="event-osm-preview__map-link"
-          title={`Buka ${locationName || 'lokasi event'} di Google Maps`}
-        >
-          <div ref={mapContainerRef} className="event-osm-map event-osm-map--locked" />
-        </a>
-        <div className="event-osm-preview__footer">
+        <div className="event-osm-preview__header">
+          <span className="event-osm-preview__eyebrow">
+            <AdminIcon name="compass" size={14} />
+            Lokasi Event
+          </span>
           {locationName && <span className="event-osm-preview__place">{locationName}</span>}
+        </div>
+
+        <div className="event-osm-preview__map-wrap">
+          <div ref={mapContainerRef} className="event-osm-map event-osm-map--preview" />
+        </div>
+
+        <div className="event-osm-preview__actions">
           <a
             href={googleMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="event-osm-gmaps-btn"
           >
-            <AdminIcon name="compass" size={15} /> Petunjuk Arah (Google Maps)
+            <AdminIcon name="compass" size={15} /> Petunjuk Arah
           </a>
+          <button
+            type="button"
+            className="event-osm-recenter-btn"
+            onClick={recenterMap}
+          >
+            Pusatkan Pin
+          </button>
         </div>
       </div>
     )
