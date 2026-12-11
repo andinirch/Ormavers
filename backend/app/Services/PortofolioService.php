@@ -146,9 +146,11 @@ class PortofolioService
         }
 
         // ORMV-1-38: Konten disuspend terkunci dari perubahan oleh pemilik
-        if ($portofolio->isDisuspend()) {
+        if ($portofolio->isTerkunciModerasi()) {
             return [
-                'error'  => 'Portofolio sedang disuspend dan tidak dapat diubah',
+                'error'  => $portofolio->isDisembunyikan()
+                    ? 'Portofolio telah disembunyikan karena pelanggaran dan tidak dapat diubah'
+                    : 'Portofolio sedang disuspend dan tidak dapat diubah',
                 'status' => 403,
             ];
         }
@@ -203,9 +205,11 @@ class PortofolioService
         }
 
         // ORMV-1-38: Konten disuspend terkunci dari penghapusan oleh pemilik
-        if ($portofolio->isDisuspend()) {
+        if ($portofolio->isTerkunciModerasi()) {
             return [
-                'error'  => 'Portofolio sedang disuspend dan tidak dapat dihapus',
+                'error'  => $portofolio->isDisembunyikan()
+                    ? 'Portofolio telah disembunyikan karena pelanggaran dan tidak dapat dihapus'
+                    : 'Portofolio sedang disuspend dan tidak dapat dihapus',
                 'status' => 403,
             ];
         }
