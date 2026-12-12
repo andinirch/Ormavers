@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdministratorController;
+use App\Http\Controllers\AkunSanksiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\VerifikasiAnggotaController;
 use App\Http\Controllers\PublicOrganisasiController;
@@ -175,6 +176,15 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:administrator'])
         Route::get('/laporan/{id}/form-sanksi', [SanksiController::class, 'formSanksi'])
             ->whereNumber('id');
         Route::post('/laporan/{id}/beri-sanksi', [SanksiController::class, 'beriSanksi'])
+            ->whereNumber('id');
+
+        // Aktifkan Kembali Akun & Cabut Pembatasan Fitur (ORMV-1-43)
+        Route::get('/akun-sanksi', [AkunSanksiController::class, 'index']);
+        Route::get('/akun-sanksi/{id}', [AkunSanksiController::class, 'show'])
+            ->whereNumber('id');
+        Route::get('/akun-sanksi/{id}/konfirmasi-aktifkan', [AkunSanksiController::class, 'konfirmasiAktifkan'])
+            ->whereNumber('id');
+        Route::post('/akun-sanksi/{id}/aktifkan', [AkunSanksiController::class, 'aktifkan'])
             ->whereNumber('id');
     });
 
