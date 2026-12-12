@@ -127,6 +127,18 @@
   object-fit: cover;
 }
 
+.organization-management-avatar__zoom {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: zoom-in;
+}
+
 .organization-management-summary > span {
   display: block;
   color: #2563eb;
@@ -220,6 +232,15 @@
   max-height: 150px;
   object-fit: contain;
   border-radius: 10px;
+}
+
+.organization-logo-card__zoom {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: zoom-in;
 }
 
 .organization-logo-card__upload {

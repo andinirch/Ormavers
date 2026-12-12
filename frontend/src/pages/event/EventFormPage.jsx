@@ -19,6 +19,12 @@ function toDateTimeInput(value) {
   return String(value).replace(' ', 'T').slice(0, 16)
 }
 
+function toDateInput(value) {
+  if (!value) return ''
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(String(value).trim())
+  return match ? match[1] : ''
+}
+
 function EventFormPage() {
   const [universitasPembuat, setUniversitasPembuat] = useState(null)
   const [organisasiPembuat, setOrganisasiPembuat] = useState(null)
@@ -62,7 +68,7 @@ function EventFormPage() {
           setInitialValues({
             judul: detail.judul ?? '',
             deskripsi: detail.deskripsi ?? '',
-            tanggal_event: toDateTimeInput(detail.waktu_event || detail.tanggal_event),
+            tanggal_event: toDateInput(detail.tanggal_event || detail.waktu_event),
             start_time: detail.start_time ? String(detail.start_time).slice(0, 5) : '',
             end_time: detail.end_time ? String(detail.end_time).slice(0, 5) : '',
             location_name: detail.location_name ?? '',

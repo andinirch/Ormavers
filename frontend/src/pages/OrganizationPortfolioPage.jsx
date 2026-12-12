@@ -2,11 +2,24 @@ import { useEffect, useMemo, useState } from 'react'
 import Swal from 'sweetalert2'
 import AdminIcon from '../components/admin/AdminIcon.jsx'
 import ImageWithFallback from '../components/ImageWithFallback.jsx'
+import ImageLightbox from '../components/ImageLightbox.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import { useObjectUrl } from '../hooks/useObjectUrl.js'
 import { assetUrl } from '../api/api.js'
 
+function toDocumentationArray(value) {
+  if (Array.isArray(value)) return value.filter(Boolean)
+  if (typeof value === 'string' && value.trim()) return [value]
+  return []
+}
+
 function normalizePortfolioItems(items) {
-  return items.map((item) => ({ ...item, dokumentasi: assetUrl(item.dokumentasi) }))
+  return items.map((item) => ({
+    ...item,
+    dokumentasi: toDocumentationArray(item.dokumentasi)
+      .map((value) => assetUrl(value))
+      .filter(Boolean),
+  }))
 }
 import { listOrganizationPortfolios, getOrganizationPortfolio, createOrganizationPortfolio, updateOrganizationPortfolio, deleteOrganizationPortfolio } from '../api/organizationManagement.js'
 import '../styles/organization-portfolio.css'
@@ -102,8 +115,9 @@ function PortfolioDescription({ text }) {
   )
 }
 
-function Thumbnail({ url, title }) {
-  const imageUrl = assetUrl(url)
+function Thumbnail({ urls, title, onOpen }) {
+  const list = toDocumentationArray(urls)
+  const imageUrl = list[0]
   const isImage = Boolean(imageUrl)
   
   // Fallback component untuk gambar yang gagal load
@@ -125,13 +139,23 @@ function Thumbnail({ url, title }) {
     {isImage
       ? (
         <>
-          <ImageWithFallback 
-             src={imageUrl}
-             alt={title}
-            fallback={fallbackComponent}
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
-          <em><AdminIcon name="image" size={11} /> Foto</em>
+          <button
+            type="button"
+            className="organization-portfolio-thumb__zoom image-zoom-trigger"
+            aria-label={`Perbesar dokumentasi ${title || ''}`.trim()}
+            onClick={(event) => {
+              event.stopPropagation()
+              onOpen?.(list, 0)
+            }}
+          >
+            <ImageWithFallback 
+               src={imageUrl}
+               alt={title}
+              fallback={fallbackComponent}
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            />
+          </button>
+          <em><AdminIcon name="image" size={11} /> Foto{list.length > 1 ? ` (${list.length})` : ''}</em>
         </>
       )
       : <span><AdminIcon name="image" size={24} /></span>}
@@ -149,6 +173,8 @@ function OrganizationPortfolioPage() {
   const [fieldError, setFieldError] = useState('')
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
+  const [lightbox, setLightbox] = useState(null)
+  const filePreviewUrl = useObjectUrl(file)
 
   const loadData = async () => {
     setLoading(true)
@@ -246,7 +272,7 @@ function OrganizationPortfolioPage() {
         payload = {
           ...base,
           youtube_url: base.youtube_url || null,
-          dokumentasi: editing.dokumentasi,
+          dokumentasi: Array.isArray(editing.dokumentasi) ? editing.dokumentasi[0] : editing.dokumentasi,
         }
       }
       const result = editing
@@ -343,7 +369,11 @@ function OrganizationPortfolioPage() {
             <span>{group.items.length} Kegiatan</span>
           </div>
           {group.items.map((item) => <article className="organization-portfolio-card" key={item.id_portofolio}>
-            <Thumbnail url={item.dokumentasi} title={item.judul} />
+            <Thumbnail
+              urls={item.dokumentasi}
+              title={item.judul}
+              onOpen={(images, index) => setLightbox({ images, index })}
+            />
             <div className="organization-portfolio-card__body">
               <span className="organization-portfolio-card__year">Tahun {item.tahun}</span>
               <h3>{item.judul}</h3>
@@ -399,7 +429,7 @@ function OrganizationPortfolioPage() {
               value={form.youtube_url}
               onChange={updateField}
               maxLength={500}
-              placeholder="https://www.youtube.com/watch?v=... atau https://youtu.be/..."
+              placeholder="https://youtube.com/watch?v=... atau https://youtu.be/..."
             />
           </div>
 
@@ -411,6 +441,16 @@ function OrganizationPortfolioPage() {
               <strong>{file ? file.name : editing ? 'Unggah gambar baru (opsional)' : 'Unggah gambar'}</strong>
               <small>Format JPG atau PNG maks. 5MB</small>
             </label>
+            {filePreviewUrl && (
+              <button
+                type="button"
+                className="upload-image-preview"
+                aria-label="Perbesar pratinjau dokumentasi"
+                onClick={() => setLightbox({ images: [filePreviewUrl], index: 0 })}
+              >
+                <img src={filePreviewUrl} alt="Pratinjau dokumentasi" />
+              </button>
+            )}
           </div>
 
           {fieldError && <p className="portfolio-form-error" role="alert">{fieldError}</p>}
@@ -422,6 +462,15 @@ function OrganizationPortfolioPage() {
         </form>
       </aside>
     </div>
+
+    {lightbox && (
+      <ImageLightbox
+        images={lightbox.images}
+        initialIndex={lightbox.index}
+        alt="Dokumentasi portofolio"
+        onClose={() => setLightbox(null)}
+      />
+    )}
   </main>
 }
 

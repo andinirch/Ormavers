@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import AdminIcon from '../admin/AdminIcon.jsx'
 import ImageWithFallback from '../ImageWithFallback.jsx'
+import ImageLightbox from '../ImageLightbox.jsx'
 import { assetUrl } from '../../api/api.js'
+import { resolveEventStatus } from '../../utils/eventStatus.js'
 
 const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
@@ -29,26 +32,8 @@ function formatShort(value, withYear = true, withTime = false) {
   return base
 }
 
-function parseDateOnly(value) {
-  if (!value) return null
-  const [datePart] = String(value).split(/[ T]/)
-  const [year, month, day] = datePart.split('-').map(Number)
-  if (!year || !month || !day) return null
-  return new Date(year, month - 1, day)
-}
-
-// Status event diturunkan dari tanggal_event + status_pendaftaran.
-function resolveEventStatus(event) {
-  const eventDate = parseDateOnly(event.tanggalEvent)
-  if (eventDate) {
-    const now = new Date()
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    if (eventDate.getTime() < today.getTime()) return { key: 'selesai', label: 'Selesai', cls: 'is-done' }
-    if (eventDate.getTime() === today.getTime()) return { key: 'berlangsung', label: 'Berlangsung', cls: 'is-live' }
-  }
-  if (event.statusPendaftaran === 'Dibuka') return { key: 'dibuka', label: 'Pendaftaran: Dibuka', cls: 'is-open' }
-  if (event.statusPendaftaran === 'Ditutup') return { key: 'ditutup', label: 'Pendaftaran: Ditutup', cls: 'is-closed' }
-  return { key: 'belum', label: 'Pendaftaran: Belum Dibuka', cls: 'is-soon' }
+function statusLabel(status) {
+  return status.key === 'selesai' ? status.label : `Pendaftaran: ${status.label}`
 }
 
 function EventCard({
@@ -60,6 +45,7 @@ function EventCard({
   onAddToPortfolio,
   detailTo,
 }) {
+  const [previewOpen, setPreviewOpen] = useState(false)
   const poster = resolvePoster(event.poster)
   const kategori = event.namaKategori || event.tag || 'Tanpa kategori'
   const isPembuat = event.peran === 'pembuat'
@@ -74,7 +60,19 @@ function EventCard({
     <article className="event-card card">
       <div className="event-card__poster">
         {poster
-          ? <ImageWithFallback src={poster} alt={event.judul} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }} />
+          ? (
+            <button
+              type="button"
+              className="event-card__poster-zoom image-zoom-trigger"
+              aria-label={`Perbesar poster ${event.judul}`}
+              onClick={(clickEvent) => {
+                clickEvent.stopPropagation()
+                setPreviewOpen(true)
+              }}
+            >
+              <ImageWithFallback src={poster} alt={event.judul} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center' }} />
+            </button>
+          )
           : <span className="event-card__poster-fallback"><AdminIcon name="image" size={26} /></span>}
       </div>
 
@@ -84,8 +82,8 @@ function EventCard({
           <span className="event-card__pill is-period">
             <AdminIcon name="calendar" size={13} /> {tanggal}
           </span>
-          <span className={`event-card__pill is-status ${status.cls}`}>
-            <span className="event-card__pill-dot" aria-hidden="true" /> {status.label}
+          <span className={`event-card__pill is-status ${status.className}`}>
+            <span className="event-card__pill-dot" aria-hidden="true" /> {statusLabel(status)}
           </span>
           {!isPembuat && (
             <span className="event-card__pill is-role">Kolaborator</span>
@@ -137,6 +135,14 @@ function EventCard({
           )}
         </div>
       </div>
+
+      {previewOpen && poster && (
+        <ImageLightbox
+          src={poster}
+          alt={event.judul}
+          onClose={() => setPreviewOpen(false)}
+        />
+      )}
     </article>
   )
 }

@@ -28,6 +28,12 @@ function toDisplay(value) {
   return `${p.d} ${BULAN_SHORT[p.m - 1]} ${p.y}, ${pad(p.h)}.${pad(p.i)} WIB`
 }
 
+function toDateDisplay(value) {
+  const p = parseValue(value)
+  if (!p) return ''
+  return `${p.d} ${BULAN[p.m - 1]} ${p.y}`
+}
+
 function isPastDay(y, m, d) {
   const t = nowParts()
   return new Date(y, m - 1, d) < new Date(t.y, t.m - 1, t.d)
@@ -55,7 +61,7 @@ function TimeSelect({ label, value, max, onPick }) {
   )
 }
 
-export default function DateTimeField({ id, name, value, onChange, placeholder = 'Pilih tanggal & jam', hasError = false, disallowPast = false }) {
+export default function DateTimeField({ id, name, value, onChange, placeholder = 'Pilih tanggal & jam', hasError = false, disallowPast = false, dateOnly = false }) {
   const wrapRef = useRef(null)
   const [open, setOpen] = useState(false)
   const current = parseValue(value)
@@ -73,7 +79,16 @@ export default function DateTimeField({ id, name, value, onChange, placeholder =
     return () => document.removeEventListener('mousedown', handler)
   }, [open])
 
-  const emit = (next) => onChange({ target: { name, value: next ? toValue(next) : '' } })
+  const emit = (next) => {
+    if (!next) {
+      onChange({ target: { name, value: '' } })
+      return
+    }
+    const value = dateOnly
+      ? `${next.y}-${pad(next.m)}-${pad(next.d)}`
+      : toValue(next)
+    onChange({ target: { name, value } })
+  }
 
   const togglePanel = () => {
     const base = current || nowParts()
@@ -82,6 +97,10 @@ export default function DateTimeField({ id, name, value, onChange, placeholder =
   }
 
   const pickDay = (d) => {
+    if (dateOnly) {
+      emit({ y: view.y, m: view.m, d })
+      return
+    }
     const time = current || { h: 9, i: 0 }
     emit({ y: view.y, m: view.m, d, h: time.h, i: time.i })
   }
@@ -109,7 +128,7 @@ export default function DateTimeField({ id, name, value, onChange, placeholder =
   return (
     <div className={`dtf${hasError ? ' has-error' : ''}`} ref={wrapRef}>
       <button type="button" id={id} className="dtf__btn" onClick={togglePanel}>
-        <span className={current ? '' : 'dtf__placeholder'}>{current ? toDisplay(value) : placeholder}</span>
+        <span className={current ? '' : 'dtf__placeholder'}>{current ? (dateOnly ? toDateDisplay(value) : toDisplay(value)) : placeholder}</span>
         <span aria-hidden="true">▾</span>
       </button>
 
@@ -135,16 +154,18 @@ export default function DateTimeField({ id, name, value, onChange, placeholder =
             })}
           </div>
 
-          <div className="dtf__time">
-            <TimeSelect label="Jam" value={current ? current.h : 9} max={23} onPick={(v) => changeTime('h', v)} />
-            <span className="dtf__colon">:</span>
-            <TimeSelect label="Menit" value={current ? current.i : 0} max={59} step={1} onPick={(v) => changeTime('i', v)} />
-            <span className="dtf__wib">WIB</span>
-          </div>
+          {!dateOnly && (
+            <div className="dtf__time">
+              <TimeSelect label="Jam" value={current ? current.h : 9} max={23} onPick={(v) => changeTime('h', v)} />
+              <span className="dtf__colon">:</span>
+              <TimeSelect label="Menit" value={current ? current.i : 0} max={59} step={1} onPick={(v) => changeTime('i', v)} />
+              <span className="dtf__wib">WIB</span>
+            </div>
+          )}
 
           <div className="dtf__foot">
             <button type="button" className="dtf__ghost" onClick={() => { emit(null); setOpen(false) }}>Hapus</button>
-            <button type="button" className="dtf__ghost" onClick={() => { emit(nowParts()); setView({ y: t.y, m: t.m }) }}>Hari ini</button>
+            <button type="button" className="dtf__ghost" onClick={() => { emit(dateOnly ? { y: t.y, m: t.m, d: t.d } : nowParts()); setView({ y: t.y, m: t.m }) }}>Hari ini</button>
             <button type="button" className="dtf__primary" onClick={() => setOpen(false)}>Selesai</button>
           </div>
         </div>

@@ -3,15 +3,22 @@ import { useLocation, useParams } from 'react-router-dom'
 import Swal from 'sweetalert2'
 import AdminIcon from '../components/admin/AdminIcon.jsx'
 import ImageWithFallback from '../components/ImageWithFallback.jsx'
+import ImageLightbox from '../components/ImageLightbox.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { getOrganizationDetail } from '../services/orgApi.js'
 import '../styles/organization-directory.css'
+
+function toDocumentationArray(value) {
+  if (Array.isArray(value)) return value.filter(Boolean)
+  if (typeof value === 'string' && value.trim()) return [value]
+  return []
+}
 
 const CONTACT_LINKS = [
   { key: 'wa', label: 'WhatsApp', icon: 'message' },
   { key: 'instagram', label: 'Instagram', icon: 'camera' },
   { key: 'email', label: 'Email', icon: 'mail' },
-  { key: 'tiktok', label: 'Tiktok', icon: 'music-tiktok' },
+  { key: 'tiktok', label: 'TikTok', icon: 'music-tiktok' },
 ]
 
 const ORGANIZATION_PREFIXES = ['HMJ', 'UKM', 'BEM']
@@ -121,6 +128,7 @@ function OrganizationDetailPage() {
   const [organization, setOrganization] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [lightbox, setLightbox] = useState(null)
   const portfolioGroups = groupPortfolioByYear(organization?.portfolio)
   const directoryRoot = pathname.startsWith('/superadmin/')
     ? '/superadmin/direktori'
@@ -153,11 +161,18 @@ function OrganizationDetailPage() {
   const logoNode = (
     <div className="organization-detail-logo-box">
       {organization?.logo ? (
-        <ImageWithFallback
-          src={organization.logo}
-          alt={organization?.name ?? 'Logo'}
-          fallback={<span className="organization-detail-logo-initials">{initials}</span>}
-        />
+        <button
+          type="button"
+          className="organization-detail-logo-zoom image-zoom-trigger"
+          aria-label="Perbesar logo organisasi"
+          onClick={() => setLightbox({ images: [organization.logo], index: 0 })}
+        >
+          <ImageWithFallback
+            src={organization.logo}
+            alt={organization?.name ?? 'Logo'}
+            fallback={<span className="organization-detail-logo-initials">{initials}</span>}
+          />
+        </button>
       ) : (
         <span className="organization-detail-logo-initials">{initials}</span>
       )}
@@ -220,25 +235,47 @@ function OrganizationDetailPage() {
                   {portfolioGroups.map((group) => (
                     <div className="organization-detail-portfolio-year" key={group.year}>
                       <h3><AdminIcon name="calendar" size={16} /> {group.year}</h3>
-                      {group.items.map((item) => (
-                        <article className="organization-detail-portfolio-item" key={item.id_portofolio}>
-                          <div className="organization-detail-portfolio-thumb">
-                            <ImageWithFallback
-                              src={item.dokumentasi}
-                              alt={item.judul}
-                              fallback={<AdminIcon name="image" size={22} />}
-                            />
-                          </div>
-                          <div className="organization-detail-portfolio-copy">
-                            <span className="organization-detail-portfolio-year-badge">
-                              {item.tahun}
-                            </span>
-                            <h4>{item.judul}</h4>
-                            <DetailPortfolioDescription text={item.deskripsi} />
-                            <DetailPortfolioYouTube url={item.youtube_url} title={item.judul} />
-                          </div>
-                        </article>
-                      ))}
+                      {group.items.map((item) => {
+                        const documentation = toDocumentationArray(item.dokumentasi)
+                        return (
+                          <article className="organization-detail-portfolio-item" key={item.id_portofolio}>
+                            <div className="organization-detail-portfolio-thumb">
+                              {documentation.length ? (
+                                <button
+                                  type="button"
+                                  className="organization-detail-portfolio-thumb__zoom image-zoom-trigger"
+                                  aria-label={`Perbesar dokumentasi ${item.judul || ''}`.trim()}
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    setLightbox({ images: documentation, index: 0 })
+                                  }}
+                                >
+                                  <ImageWithFallback
+                                    src={documentation[0]}
+                                    alt={item.judul}
+                                    fallback={<AdminIcon name="image" size={22} />}
+                                  />
+                                </button>
+                              ) : (
+                                <span className="organization-detail-portfolio-thumb__empty">
+                                  <AdminIcon name="image" size={22} />
+                                </span>
+                              )}
+                              {documentation.length > 1 && (
+                                <span className="organization-detail-portfolio-thumb__count">{documentation.length} foto</span>
+                              )}
+                            </div>
+                            <div className="organization-detail-portfolio-copy">
+                              <span className="organization-detail-portfolio-year-badge">
+                                {item.tahun}
+                              </span>
+                              <h4>{item.judul}</h4>
+                              <DetailPortfolioDescription text={item.deskripsi} />
+                              <DetailPortfolioYouTube url={item.youtube_url} title={item.judul} />
+                            </div>
+                          </article>
+                        )
+                      })}
                     </div>
                   ))}
                 </div>
@@ -269,6 +306,15 @@ function OrganizationDetailPage() {
             </section>
           </aside>
         </div>
+      )}
+
+      {lightbox && (
+        <ImageLightbox
+          images={lightbox.images}
+          initialIndex={lightbox.index}
+          alt={organization?.name ?? 'Pratinjau gambar organisasi'}
+          onClose={() => setLightbox(null)}
+        />
       )}
     </main>
   )

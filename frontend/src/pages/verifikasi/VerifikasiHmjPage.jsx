@@ -12,6 +12,7 @@ import {
   Toast,
 } from '../../components/verification/VerificationPanel.jsx'
 import RejectDocumentOptions from '../../components/verification/RejectDocumentOptions.jsx'
+import ImageLightbox from '../../components/ImageLightbox.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 
 function EyeIcon() {
@@ -73,6 +74,7 @@ export default function VerifikasiHmjPage() {
   const [toastMessage, setToastMessage] = useState('')
   const [confirmDialog, setConfirmDialog] = useState(null)
   const [ktmPreviewUrl, setKtmPreviewUrl] = useState(null)
+  const [ktmLightboxOpen, setKtmLightboxOpen] = useState(false)
 
   const loadData = async () => {
     setLoading(true)
@@ -314,7 +316,7 @@ export default function VerifikasiHmjPage() {
                    className="verification-ktm"
                    style={{ cursor: 'pointer', padding: '14px', borderRadius: '14px', rowGap: '4px' }}
                    onClick={() => {
-                     if (ktmPreviewUrl) window.open(ktmPreviewUrl, '_blank', 'noopener,noreferrer')
+                     if (ktmPreviewUrl) setKtmLightboxOpen(true)
                    }}
                  >
                    <div className="verification-ktm__image" style={{ height: '175px', marginBottom: 0, background: 'transparent', overflow: 'hidden', position: 'relative' }}>
@@ -414,6 +416,14 @@ export default function VerifikasiHmjPage() {
         />
       )}
 
+
+      {ktmLightboxOpen && ktmPreviewUrl && (
+        <ImageLightbox
+          src={ktmPreviewUrl}
+          alt={`Foto KTM ${selectedDetail?.namaLengkap ?? ''}`.trim()}
+          onClose={() => setKtmLightboxOpen(false)}
+        />
+      )}
 
       <Toast message={toastMessage} onClose={() => setToastMessage('')} />
     </div>

@@ -7,6 +7,7 @@ import RadioGroup from '../components/form/RadioGroup.jsx'
 import SubmitButton from '../components/form/SubmitButton.jsx'
 import OrmaLogo from '../components/OrmaLogo.jsx'
 import Footer from '../components/Footer.jsx'
+import UploadImagePreview from '../components/UploadImagePreview.jsx'
 import { getUniversitasAktif } from '../services/orgApi.js'
 import { registerHmjUkm } from '../api/register.js'
 import { simpanStatusAwal } from '../services/statusAwal.js'
@@ -49,7 +50,7 @@ const jenisOptions = [
   { value: 'ukm', label: 'UKM (Unit Kegiatan Mahasiswa)' },
 ]
 
-function UploadField({ id, name, accept, onChange, fileName, error, kind, children }) {
+function UploadField({ id, name, accept, onChange, fileName, error, kind, previewFile, children }) {
   return (
     <div className={`rhmj-upload-field ${error ? 'has-error' : ''}`}>
       <label className={`rhmj-upload rhmj-upload--${kind}`} htmlFor={id}>
@@ -67,6 +68,7 @@ function UploadField({ id, name, accept, onChange, fileName, error, kind, childr
         {children}
         {fileName && <span className="rhmj-upload__filename" title={fileName}>{fileName}</span>}
       </label>
+      <UploadImagePreview file={previewFile} alt={`Pratinjau ${fileName || 'gambar unggahan'}`} />
       {error && (
         <p className="form-field__error" id={`${id}-error`} role="alert">
           {error}
@@ -197,7 +199,6 @@ function RegisterHmjUkmPage() {
     <div className="rhmj-page">
       <Header />
       <main className="rhmj-main">
-        <div className="rhmj-integration-badge"><span aria-hidden="true">◉</span>PENDAFTARAN TERINTEGRASI ORMAWA JATIM</div>
         <article className="rhmj-card">
           <div className="rhmj-eyebrow"><span aria-hidden="true" />FORMULIR RESMI</div>
           <h1>Formulir registrasi HMJ/UKM</h1>
@@ -219,7 +220,7 @@ function RegisterHmjUkmPage() {
               <h2>Data penanggung jawab</h2>
               <TextInput id="namaPj" name="namaPj" label="Nama penanggung jawab" placeholder="Nama lengkap" value={values.namaPj} onChange={handleChange} required error={errors.namaPj} />
               <TextInput id="nim" name="nim" label="NIM" placeholder="Nomor Induk Mahasiswa" value={values.nim} onChange={handleChange} required error={errors.nim} />
-              <UploadField id="foto" name="foto" accept="image/jpeg" onChange={handleFileChange('foto')} required error={errors.foto} fileName={values.foto?.name} kind="photo">
+              <UploadField id="foto" name="foto" accept="image/jpeg" onChange={handleFileChange('foto')} required error={errors.foto} fileName={values.foto?.name} previewFile={values.foto} kind="photo">
                 <span className="rhmj-upload__icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M7.5 18.5h8.75a4.25 4.25 0 0 0 .54-8.47A5.5 5.5 0 0 0 6.1 8.9 3.75 3.75 0 0 0 7.5 18.5Z" />

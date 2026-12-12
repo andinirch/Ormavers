@@ -1,0 +1,187 @@
+/* Lightbox gambar reusable: overlay gelap, gambar di tengah, navigasi galeri. */
+.image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.78);
+  cursor: zoom-out;
+}
+
+.image-lightbox__content {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 90vw;
+  max-height: 88vh;
+  cursor: default;
+}
+
+.image-lightbox__image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 90vw;
+  max-height: 88vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #0f172a;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+
+.image-lightbox__close {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: #fff;
+  background: #dc2626;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.image-lightbox__close:hover {
+  background: #b91c1c;
+}
+
+.image-lightbox__nav {
+  position: fixed;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0 0 3px;
+  color: #fff;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.3);
+  font-size: 30px;
+  line-height: 1;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.image-lightbox__nav.is-prev {
+  left: max(16px, 3vw);
+}
+
+.image-lightbox__nav.is-next {
+  right: max(16px, 3vw);
+}
+
+.image-lightbox__nav:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.92);
+}
+
+.image-lightbox__nav:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.image-lightbox__counter {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  z-index: 3;
+  padding: 5px 12px;
+  color: #fff;
+  background: rgba(15, 23, 42, 0.72);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transform: translateX(-50%);
+}
+
+/* Utilitas untuk pemicu zoom pada gambar di halaman. */
+.image-zoom-trigger {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  cursor: zoom-in;
+}
+
+.image-zoom-trigger:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Preview gambar hasil unggahan pada form registrasi/profil. */
+.upload-image-preview {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  margin: 10px auto 0;
+  padding: 0;
+  overflow: hidden;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  cursor: zoom-in;
+}
+
+.upload-image-preview img {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+}
+
+@media (max-width: 640px) {
+  .image-lightbox {
+    padding: 12px;
+  }
+
+  .image-lightbox__image {
+    max-width: 94vw;
+    max-height: 82vh;
+  }
+
+  .image-lightbox__close {
+    top: 6px;
+    right: 6px;
+    width: 36px;
+    height: 36px;
+    font-size: 22px;
+  }
+
+  .image-lightbox__nav {
+    width: 38px;
+    height: 38px;
+    font-size: 24px;
+  }
+
+  .image-lightbox__nav.is-prev {
+    left: 8px;
+  }
+
+  .image-lightbox__nav.is-next {
+    right: 8px;
+  }
+
+  .image-lightbox__counter {
+    bottom: 14px;
+  }
+}

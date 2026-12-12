@@ -562,6 +562,7 @@
 
 /* ---------- Halaman detail organisasi ---------- */
 .organization-detail-logo-box {
+  position: relative;
   width: 72px;
   height: 72px;
   min-width: 72px;
@@ -585,6 +586,18 @@
   object-fit: cover;
   display: block;
   border-radius: 50%;
+}
+
+.organization-detail-logo-zoom {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: zoom-in;
 }
 
 .organization-detail-logo-initials {
@@ -668,13 +681,13 @@
 .organization-detail-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
-  gap: 18px;
+  gap: 20px;
   align-items: start;
 }
 
 .organization-detail-main-col {
   display: grid;
-  gap: 18px;
+  gap: 20px;
   min-width: 0;
 }
 
@@ -784,7 +797,7 @@
 
 .organization-detail-portfolio-list {
   display: grid;
-  gap: 16px;
+  gap: 20px;
 }
 
 .organization-detail-portfolio-year {
@@ -807,17 +820,20 @@
 }
 
 .organization-detail-portfolio-item {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: clamp(200px, 32%, 240px) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
   padding: 14px;
   background: #f8f9ff;
   border-radius: 16px;
 }
 
 .organization-detail-portfolio-thumb {
+  position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
+  max-height: 220px;
   height: auto;
   overflow: hidden;
   display: grid;
@@ -832,6 +848,40 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
+}
+
+.organization-detail-portfolio-thumb__zoom {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  border: 0;
+  cursor: zoom-in;
+}
+
+.organization-detail-portfolio-thumb__empty {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #2563eb;
+}
+
+.organization-detail-portfolio-thumb__count {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  padding: 3px 8px;
+  color: #fff;
+  background: rgba(15, 23, 42, 0.62);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .organization-detail-portfolio-copy {
@@ -892,6 +942,18 @@
 
 .organization-detail-portfolio-toggle:hover {
   text-decoration: underline;
+}
+
+@media (max-width: 560px) {
+  .organization-detail-portfolio-item {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .organization-detail-portfolio-thumb {
+    aspect-ratio: 16 / 10;
+    max-height: 220px;
+  }
 }
 
 /* ---------- Responsif (layout & ukuran avatar/thumbnail saja) ---------- */

@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import Swal from 'sweetalert2'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import ImageWithFallback from '../../components/ImageWithFallback.jsx'
+import ImageLightbox from '../../components/ImageLightbox.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import InviteOrganizationsModal from '../../components/event/InviteOrganizationsModal.jsx'
 import ConfirmDeleteEventModal from '../../components/event/ConfirmDeleteEventModal.jsx'
@@ -12,6 +13,7 @@ import { assetUrl } from '../../api/api.js'
 import { deleteEvent, getEventDetail } from '../../api/eventManagement.js'
 import { cancelCollaboration, cancelInvitation, getEventInvitations } from '../../api/eventInvitation.js'
 import { createEventSharelink } from '../../api/eventExploration.js'
+import { resolveEventStatus } from '../../utils/eventStatus.js'
 import { getMyRegistrationStatus } from '../../services/registrationStatusApi.js'
 import { pushFloatingPopup } from '../../components/notifications/useNotifications.js'
 import '../../styles/event-management.css'
@@ -72,10 +74,6 @@ function resolveOrgLogo(logo) {
 
 function unwrap(result) {
   return result?.data?.data || result?.data || null
-}
-
-function statusLabel(event) {
-  return event.status_pendaftaran || 'Belum Dibuka'
 }
 
 function getOrgInitials(name) {
@@ -340,6 +338,7 @@ function OrganizationEventDetailPage() {
     : []
   const currentPoster = allPosters[activePosterIndex] || poster
   const kategori = event.nama_kategori || event.kategori?.nama_kategori || event.tag || 'Lainnya'
+  const status = resolveEventStatus(event)
 
   return (
   <main className="event-management-page event-detail-management-page">
@@ -424,8 +423,8 @@ function OrganizationEventDetailPage() {
             <span className="event-card__pill is-period">
               {event.jangkauan_publikasi ? event.jangkauan_publikasi.replaceAll('_', '-') : '-'}
             </span>
-            <span className="event-card__pill is-status is-open">
-              <span className="event-card__pill-dot" aria-hidden="true" /> {statusLabel(event)}
+            <span className={`event-card__pill is-status ${status.className}`}>
+              <span className="event-card__pill-dot" aria-hidden="true" /> {status.label}
             </span>
             <span className="event-card__pill is-role is-owner">Pembuat</span>
           </div>
@@ -621,28 +620,12 @@ function OrganizationEventDetailPage() {
 
       {/* Preview Poster Event */}
       {showPosterPreview && posterUrl(currentPoster) && (
-        <div
-          className="event-poster-preview-overlay"
-          onClick={() => setShowPosterPreview(false)}
-        >
-          <div
-            className="event-poster-preview-content"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Preview poster event"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="event-poster-preview-close"
-              onClick={() => setShowPosterPreview(false)}
-              aria-label="Tutup preview poster"
-            >
-              <AdminIcon name="close" size={22} />
-            </button>
-            <img src={posterUrl(currentPoster)} alt={event.judul} />
-          </div>
-        </div>
+        <ImageLightbox
+          images={allPosters.map((item) => posterUrl(item)).filter(Boolean)}
+          initialIndex={activePosterIndex}
+          alt={event.judul}
+          onClose={() => setShowPosterPreview(false)}
+        />
       )}
 
       {/* Modal Libatkan Organisasi */}

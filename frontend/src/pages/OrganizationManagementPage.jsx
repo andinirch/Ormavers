@@ -7,7 +7,9 @@ import { getMyRegistrationStatus } from '../services/registrationStatusApi.js'
 import { getOrganizationIdentity, updateOrganizationIdentity, getBidangOrganisasi, getOrganizationDescription, updateOrganizationDescription, listOrganizationContacts, createOrganizationContact, updateOrganizationContact, deleteOrganizationContact } from '../api/organizationManagement.js'
 import { clearOrganizationCaches, getUniversitas } from '../services/orgApi.js'
 import AdminIcon from '../components/admin/AdminIcon.jsx'
+import ImageLightbox from '../components/ImageLightbox.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import { useObjectUrl } from '../hooks/useObjectUrl.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import '../styles/organization-management.css'
 
@@ -53,6 +55,11 @@ function OrganizationManagementPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [lightbox, setLightbox] = useState(null)
+  const [pendingLogoFile, setPendingLogoFile] = useState(null)
+  const [pendingUniversityLogoFile, setPendingUniversityLogoFile] = useState(null)
+  const pendingLogoUrl = useObjectUrl(pendingLogoFile)
+  const pendingUniversityLogoUrl = useObjectUrl(pendingUniversityLogoFile)
 
   const loadData = async () => {
     setLoading(true)
@@ -209,6 +216,7 @@ function OrganizationManagementPage() {
     }
 
     setSaving(true)
+    setPendingLogoFile(file)
     try {
       const identityPayload = new FormData()
       appendBidang(identityPayload, identityDraft)
@@ -234,6 +242,7 @@ function OrganizationManagementPage() {
       await Swal.fire({ icon: 'error', title: 'Gagal mengunggah foto', text: detail ?? 'Foto profil gagal diubah.', confirmButtonColor: '#2563eb' })
     } finally {
       input.value = ''
+      setPendingLogoFile(null)
       setSaving(false)
     }
   }
@@ -261,6 +270,7 @@ function OrganizationManagementPage() {
     }
 
     setSaving(true)
+    setPendingUniversityLogoFile(file)
     try {
       const payload = new FormData()
       appendBidang(payload, identityDraft)
@@ -286,6 +296,7 @@ function OrganizationManagementPage() {
       await Swal.fire({ icon: 'error', title: 'Gagal mengunggah logo universitas', text: detail ?? 'Logo universitas gagal diubah.', confirmButtonColor: '#2563eb' })
     } finally {
       input.value = ''
+      setPendingUniversityLogoFile(null)
       setSaving(false)
     }
   }
@@ -332,6 +343,8 @@ function OrganizationManagementPage() {
     { label: `${contacts.filter((item) => item.tautan?.trim()).length} Saluran Kontak Aktif Terverifikasi`, done: contacts.filter((item) => item.tautan?.trim()).length > 0 },
   ]
   const completenessPercent = Math.round((completenessItems.filter((item) => item.done).length / completenessItems.length) * 100)
+  const profileLogoUrl = pendingLogoUrl || identity.logo
+  const universityLogoUrl = pendingUniversityLogoUrl || universityLogo
 
   return <main className="organization-management-page">
     <PageHeader
@@ -344,7 +357,7 @@ function OrganizationManagementPage() {
     {!loading && error && <div className="organization-management-state organization-management-state--error">{error}</div>}
     {!loading && !error && <div className="organization-management-layout">
       <aside className="organization-management-sidebar">
-        <section className="organization-management-card organization-management-summary"><div className="organization-management-avatar">{identity.logo ? <img src={identity.logo} alt="Logo organisasi" /> : (organizationName ? organizationName.slice(0, 2).toUpperCase() : 'OR')}</div><h2>{organizationName || 'Organisasi'}</h2><span>Akun Organisasi</span><label className="organization-management-upload">Ubah logo organisasi<input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onChange={handleProfilePhotoChange} disabled={saving} /></label><small>JPG/JPEG/PNG · Maks. 2 MB</small></section>
+        <section className="organization-management-card organization-management-summary"><div className="organization-management-avatar">{profileLogoUrl ? <button type="button" className="organization-management-avatar__zoom image-zoom-trigger" aria-label="Perbesar logo organisasi" onClick={() => setLightbox({ images: [profileLogoUrl], index: 0 })}><img src={profileLogoUrl} alt="Logo organisasi" /></button> : (organizationName ? organizationName.slice(0, 2).toUpperCase() : 'OR')}</div><h2>{organizationName || 'Organisasi'}</h2><span>Akun Organisasi</span><label className="organization-management-upload">Ubah logo organisasi<input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onChange={handleProfilePhotoChange} disabled={saving} /></label><small>JPG/JPEG/PNG · Maks. 2 MB</small></section>
         {!isHmjUkm && (
           <section className="organization-management-card organization-logo-card">
             <header className="organization-logo-card__header">
@@ -352,12 +365,21 @@ function OrganizationManagementPage() {
               <AdminIcon name="university" size={20} />
             </header>
             <div className="organization-logo-card__preview">
-               {universityLogo
-                 ? <img className="organization-logo-card__image" src={universityLogo} alt="Logo universitas" />
-                : <>
-                    <span className="organization-logo-card__badge"><AdminIcon name="graduation-cap" size={28} /></span>
-                    <p>Logo universitas belum tersedia</p>
-                  </>}
+               {universityLogoUrl
+                 ? (
+                   <button
+                     type="button"
+                     className="organization-logo-card__zoom image-zoom-trigger"
+                     aria-label="Perbesar logo universitas"
+                     onClick={() => setLightbox({ images: [universityLogoUrl], index: 0 })}
+                   >
+                     <img className="organization-logo-card__image" src={universityLogoUrl} alt="Logo universitas" />
+                   </button>
+                 )
+                 : <>
+                     <span className="organization-logo-card__badge"><AdminIcon name="graduation-cap" size={28} /></span>
+                     <p>Logo universitas belum tersedia</p>
+                   </>}
             </div>
              {!isHmjUkm && (
                <label className="organization-logo-card__upload">
@@ -482,6 +504,15 @@ value={identityDraft?.alamat ?? ''}
         </section>
       </div>
     </div>}
+
+    {lightbox && (
+      <ImageLightbox
+        images={lightbox.images}
+        initialIndex={lightbox.index}
+        alt="Pratinjau logo organisasi"
+        onClose={() => setLightbox(null)}
+      />
+    )}
   </main>
 }
 

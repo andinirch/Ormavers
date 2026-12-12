@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Swal from 'sweetalert2'
 import AdminIcon from '../admin/AdminIcon.jsx'
+import ImageLightbox from '../ImageLightbox.jsx'
 import RejectInvitationModal from './RejectInvitationModal.jsx'
 import { assetUrl } from '../../api/api.js'
 import { answerInvitation, getIncomingInvitationDetail, getIncomingInvitations } from '../../api/eventInvitation.js'
@@ -175,11 +176,12 @@ function AjakanDetailModal({ idAjakan, onClose, onDone }) {
                   )}
               </button>
 
-              {previewOpen && posterUrl && createPortal(
-                <div onClick={() => setPreviewOpen(false)} role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(15, 23, 42, 0.8)", padding: 24, cursor: "zoom-out" }}>
-                  <img src={posterUrl} alt={detail.event?.judul ?? 'Poster Event'} style={{ maxWidth: "min(90vw, 720px)", maxHeight: "90vh", width: "auto", height: "auto", objectFit: "contain", borderRadius: 12, boxShadow: "0 20px 50px rgba(0,0,0,0.4)" }} />
-                </div>,
-                document.body
+              {previewOpen && posterUrl && (
+                <ImageLightbox
+                  src={posterUrl}
+                  alt={detail.event?.judul ?? 'Poster Event'}
+                  onClose={() => setPreviewOpen(false)}
+                />
               )}
 
               <div className="event-invitation-modal__info">

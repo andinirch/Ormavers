@@ -3,7 +3,10 @@
   min-height: 72px;
   box-sizing: border-box;
   display: flex;
+  justify-content: space-between;
   align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
   margin-top: auto;
   padding: 0 28px;
   color: #475569;
@@ -13,6 +16,17 @@
   align-self: stretch;
   font-size: 13px;
   line-height: 1.5;
+}
+
+.platform-footer__copyright,
+.platform-footer__developer {
+  min-width: 0;
+}
+
+.platform-footer__developer {
+  color: inherit;
+  font-size: inherit;
+  text-align: right;
 }
 
 .platform-footer--full,
@@ -32,6 +46,19 @@
 
   .platform-footer--verification {
     padding-inline: 32px;
+  }
+}
+
+@media (max-width: 860px) {
+  .platform-footer {
+    justify-content: flex-start;
+    row-gap: 4px;
+  }
+
+  .platform-footer__copyright,
+  .platform-footer__developer {
+    flex: 1 1 100%;
+    text-align: left;
   }
 }
 

@@ -6,8 +6,10 @@ import { getMyRegistrationStatus } from '../services/registrationStatusApi.js'
 import { findBemInduk, findBemIndukInfo, getOrganizationDetail } from '../services/orgApi.js'
 import Swal from 'sweetalert2'
 import AdminIcon from '../components/admin/AdminIcon.jsx'
+import ImageLightbox from '../components/ImageLightbox.jsx'
 import PasswordInput from '../components/form/PasswordInput.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import { useObjectUrl } from '../hooks/useObjectUrl.js'
 import '../styles/profile.css'
 
 function resolveAssetUrl(url) {
@@ -99,6 +101,9 @@ function OrganizationProfilePage() {
   const [personal, setPersonal] = useState({ name: '', nim: '', whatsapp: '', username: '' })
   const [personalDraft, setPersonalDraft] = useState({ name: '', nim: '', whatsapp: '', username: '' })
   const [photoUrl, setPhotoUrl] = useState(null)
+  const [pendingPhotoFile, setPendingPhotoFile] = useState(null)
+  const pendingPhotoUrl = useObjectUrl(pendingPhotoFile)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
   const [organizationDetail, setOrganizationDetail] = useState(null)
   const [bemInduk, setBemInduk] = useState(null)
   const [organizations, setOrganizations] = useState([])
@@ -186,15 +191,18 @@ function OrganizationProfilePage() {
     }
 
     setSaving(true)
+    setPendingPhotoFile(file)
     try {
-      await uploadProfilePhoto(file)
+      const result = await uploadProfilePhoto(file)
+      const nextUrl = resolveAssetUrl(result?.data?.foto_profil_url ?? result?.foto_profil_url)
       if (photoUrl?.startsWith('blob:')) URL.revokeObjectURL(photoUrl)
-      setPhotoUrl(URL.createObjectURL(file))
+      setPhotoUrl(nextUrl || URL.createObjectURL(file))
       await Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Foto profil berhasil diubah.', confirmButtonColor: '#2563eb' })
     } catch (error) {
       await Swal.fire({ icon: 'error', title: 'Gagal mengunggah foto', text: error.response?.data?.message ?? error.response?.data?.errors?.foto?.[0] ?? error.message ?? 'Foto profil gagal diubah.', confirmButtonColor: '#2563eb' })
     } finally {
       input.value = ''
+      setPendingPhotoFile(null)
       setSaving(false)
     }
   }
@@ -300,6 +308,7 @@ function OrganizationProfilePage() {
   }
   const organizationLabels = { name: 'Nama organisasi', campus: 'Kampus', parent: 'BEM induk', type: 'Jenis', phone: 'No. telepon' }
   const bemOrganizationLabels = { name: 'Nama organisasi', campus: 'Kampus', parent: 'BEM induk', type: 'Jenis', phone: 'No. telepon' }
+  const displayPhotoUrl = pendingPhotoUrl || photoUrl
 
   const content = (
     <main className="admin-page profile-page">
@@ -320,7 +329,7 @@ function OrganizationProfilePage() {
       {!profileLoading && (
       <div className="profile-layout">
         <div className="profile-side">
-          <section className="profile-card profile-summary"><div className="profile-avatar">{photoUrl ? <img src={photoUrl} alt="Foto profil" onError={() => setPhotoUrl(null)} /> : initials}</div><h2>{displayName}</h2><span className={`profile-role${key === 'anggota' ? ' profile-role--member' : ''}`}>{key === 'anggota' && <span className="profile-role__dot" aria-hidden="true" />}{roleName}</span><label className="profile-button profile-button--outline"><CameraIcon /> Ubah foto profil<input className="profile-photo-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onChange={handlePhotoChange} disabled={saving} /></label><small>JPG/JPEG/PNG · Maks. 2 MB</small></section>
+          <section className="profile-card profile-summary"><div className="profile-avatar">{displayPhotoUrl ? <button type="button" className="profile-avatar__zoom image-zoom-trigger" aria-label="Perbesar foto profil" onClick={() => setLightboxOpen(true)}><img src={displayPhotoUrl} alt="Foto profil" onError={() => setPhotoUrl(null)} /></button> : initials}</div><h2>{displayName}</h2><span className={`profile-role${key === 'anggota' ? ' profile-role--member' : ''}`}>{key === 'anggota' && <span className="profile-role__dot" aria-hidden="true" />}{roleName}</span><label className="profile-button profile-button--outline"><CameraIcon /> Ubah foto profil<input className="profile-photo-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onChange={handlePhotoChange} disabled={saving} /></label><small>JPG/JPEG/PNG · Maks. 2 MB</small></section>
           <section className={`profile-card profile-organization${key === 'anggota' ? ' profile-organization--member' : ''}`}><header className="profile-organization__heading"><h2><OrganizationIcon /> Organisasi</h2></header>{key === 'anggota' ? (memberList.length > 0 ? <div className="profile-member-org-list">{memberList.map(renderMemberItem)}</div> : <p className="profile-empty-state">Data organisasi yang diikuti belum tersedia.</p>) : Object.entries(organization).map(([label, value]) => <div className="profile-detail" key={label}><small>{key === 'bem' ? bemOrganizationLabels[label] : key === 'hmj' ? organizationLabels[label] : label === 'parent' ? 'BEM induk' : label}</small><strong>{value}</strong></div>)}</section>
 
         </div>
@@ -330,6 +339,13 @@ function OrganizationProfilePage() {
            {message && <p className="profile-message" role="status">{message}</p>}
          </div>
        </div>
+      )}
+      {lightboxOpen && displayPhotoUrl && (
+        <ImageLightbox
+          src={displayPhotoUrl}
+          alt="Foto profil"
+          onClose={() => setLightboxOpen(false)}
+        />
       )}
      </main>
    )

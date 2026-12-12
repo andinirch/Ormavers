@@ -7,6 +7,7 @@ import SubmitButton from '../components/form/SubmitButton.jsx'
 import FormMessage from '../components/form/FormMessage.jsx'
 import OrmaLogo from '../components/OrmaLogo.jsx'
 import Footer from '../components/Footer.jsx'
+import UploadImagePreview from '../components/UploadImagePreview.jsx'
 import {
   validateDocumentFile,
   validatePhotoFile,
@@ -42,7 +43,7 @@ const textFields = [
   { name: 'password', label: 'Password' },
 ]
 
-function UploadField({ id, name, accept, onChange, fileName, error, kind, children }) {
+function UploadField({ id, name, accept, onChange, fileName, error, kind, previewFile, children }) {
   return (
     <div className={`rbem-upload-field ${error ? 'has-error' : ''}`}>
       <label className={`rbem-upload rbem-upload--${kind}`} htmlFor={id}>
@@ -50,6 +51,7 @@ function UploadField({ id, name, accept, onChange, fileName, error, kind, childr
         {children}
         {fileName && <span className="rbem-upload__filename">{fileName}</span>}
       </label>
+      <UploadImagePreview file={previewFile} alt={`Pratinjau ${fileName || 'gambar unggahan'}`} />
       {error && <p className="form-field__error" id={`${id}-error`} role="alert">{error}</p>}
     </div>
   )
@@ -203,7 +205,7 @@ function RegisterBemPage() {
                 <TextInput id="namaPj" name="namaPj" label="Nama penanggung jawab" placeholder="Nama lengkap" value={values.namaPj} onChange={handleChange} required error={errors.namaPj} />
                 <TextInput id="nim" name="nim" label="NIM" placeholder="Nomor Induk Mahasiswa" value={values.nim} onChange={handleChange} required error={errors.nim} />
               </div>
-              <UploadField id="foto" name="foto" label="Foto Selfie dengan KTM" accept="image/jpeg" onChange={handleFileChange('foto')} required error={errors.foto} fileName={values.foto?.name} kind="photo">
+              <UploadField id="foto" name="foto" label="Foto Selfie dengan KTM" accept="image/jpeg" onChange={handleFileChange('foto')} required error={errors.foto} fileName={values.foto?.name} previewFile={values.foto} kind="photo">
                 <span className="rbem-upload__icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M7.5 18.5h8.75a4.25 4.25 0 0 0 .54-8.47A5.5 5.5 0 0 0 6.1 8.9 3.75 3.75 0 0 0 7.5 18.5Z" />

@@ -9,7 +9,10 @@ import EventOrganizationPicker from './EventOrganizationPicker.jsx'
 import DateTimeField from './DateTimeField.jsx'
 import EventSentInvitations from './EventSentInvitations.jsx'
 import EventLocationPicker from './EventLocationPicker.jsx'
+import ImageLightbox from '../ImageLightbox.jsx'
+import { useObjectUrls } from '../../hooks/useObjectUrl.js'
 import { assetUrl } from '../../api/api.js'
+import { parseLocalDateTime } from '../../utils/eventStatus.js'
 
 const MAX_POSTERS = 3
 const MAX_POSTER_BYTES = 2 * 1024 * 1024
@@ -43,10 +46,34 @@ function sliceTime(value) {
   return String(value).trim().slice(0, 5)
 }
 
+function sliceDate(value) {
+  if (!value) return ''
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(String(value).trim())
+  return match ? match[1] : ''
+}
+
 function normalizeDateTime(value) {
   if (!value) return ''
   const cleaned = value.replace('T', ' ')
   return cleaned.length === 16 ? `${cleaned}:00` : cleaned
+}
+
+// Backend masih memvalidasi tanggal_event sebagai datetime. Gabungkan tanggal
+// dengan jam mulai event (fallback jam selesai/akhir hari) agar payload tetap valid.
+function eventDateTimeValue(dateValue, startTime, endTime) {
+  const date = sliceDate(dateValue)
+  if (!date) return ''
+  const time = sliceTime(startTime) || sliceTime(endTime) || '23:59'
+  return `${date} ${time}:00`
+}
+
+function normalizeFormValues(raw) {
+  return {
+    ...raw,
+    tanggal_event: sliceDate(raw.tanggal_event),
+    start_time: sliceTime(raw.start_time),
+    end_time: sliceTime(raw.end_time),
+  }
 }
 
 function posterSrc(poster) {
@@ -73,16 +100,11 @@ function EventForm({ organisasiPembuat = null,
   const isEdit = mode === 'edit'
   const [values, setValues] = useState(() => {
     if (isEdit) {
-      const merged = { ...EMPTY_VALUES, ...(initialValues ?? {}) }
-      return {
-        ...merged,
-        start_time: sliceTime(merged.start_time),
-        end_time: sliceTime(merged.end_time),
-      }
+      return normalizeFormValues({ ...EMPTY_VALUES, ...(initialValues ?? {}) })
     }
     try {
       const saved = sessionStorage.getItem("ormavers:draft-event-baru")
-      return { ...EMPTY_VALUES, ...(saved ? JSON.parse(saved) : {}) }
+      return normalizeFormValues({ ...EMPTY_VALUES, ...(saved ? JSON.parse(saved) : {}) })
     } catch { return { ...EMPTY_VALUES } }
   })
   useEffect(() => {
@@ -90,6 +112,8 @@ function EventForm({ organisasiPembuat = null,
     try { sessionStorage.setItem("ormavers:draft-event-baru", JSON.stringify(values)) } catch { void 0 }
   }, [values, isEdit])
   const [newPosters, setNewPosters] = useState([])
+  const newPosterUrls = useObjectUrls(newPosters)
+  const [posterPreview, setPosterPreview] = useState(null)
   const [removedIds, setRemovedIds] = useState([])
   const [primaryNewIndex, setPrimaryNewIndex] = useState(0)
   const [primaryExistingId, setPrimaryExistingId] = useState(() => {
@@ -133,6 +157,8 @@ function EventForm({ organisasiPembuat = null,
   const isCustomCategory = Boolean(lainnyaId) && String(values.id_kategori) === lainnyaId
 
   const keptExisting = existingPosters.filter((item) => !removedIds.includes(item.id))
+  const existingPosterUrls = keptExisting.map((item) => posterSrc(item)).filter(Boolean)
+  const allPosterUrls = [...existingPosterUrls, ...newPosterUrls.filter(Boolean)]
   const totalPosters = keptExisting.length + newPosters.length
   const emptySlots = Math.max(0, MAX_POSTERS - totalPosters)
 
@@ -171,10 +197,14 @@ function EventForm({ organisasiPembuat = null,
 
   const validate = () => {
     const next = {}
+    const tanggalEventPayload = eventDateTimeValue(values.tanggal_event, values.start_time, values.end_time)
     if (!values.judul.trim()) next.judul = 'Judul event wajib diisi.'
     if (!values.deskripsi.trim()) next.deskripsi = 'Deskripsi event wajib diisi.'
     if (!values.tanggal_event) next.tanggal_event = 'Tanggal event wajib diisi.'
-    else if (values.tanggal_event !== initialTanggal.current && values.tanggal_event.replace('T', ' ').length === 16 && new Date(values.tanggal_event.replace(' ', 'T')) < new Date()) next.tanggal_event = 'Tanggal dan jam event tidak boleh sebelum waktu sekarang.'
+    else if (values.tanggal_event !== initialTanggal.current) {
+      const eventDate = parseLocalDateTime(tanggalEventPayload)
+      if (eventDate && eventDate < new Date()) next.tanggal_event = 'Tanggal dan jam event tidak boleh sebelum waktu sekarang.'
+    }
     if (!values.id_kategori) next.id_kategori = 'Kategori event wajib dipilih.'
     else if (isCustomCategory && !values.tag.trim()) next.tag = 'Tag wajib diisi untuk kategori Lainnya.'
     if (!values.tautan_pendaftaran.trim()) next.tautan_pendaftaran = 'Tautan pendaftaran wajib diisi.'
@@ -182,8 +212,11 @@ function EventForm({ organisasiPembuat = null,
     if (values.periode_mulai && values.periode_selesai && values.periode_selesai <= values.periode_mulai) {
       next.periode_selesai = 'Periode selesai harus setelah periode mulai.'
     }
-    if (values.periode_selesai && values.tanggal_event && values.periode_selesai > values.tanggal_event) {
-      next.periode_selesai = 'Periode selesai harus sebelum atau sama dengan tanggal event.'
+    if (values.periode_selesai && tanggalEventPayload) {
+      const periodeSelesai = normalizeDateTime(values.periode_selesai)
+      if (periodeSelesai > tanggalEventPayload) {
+        next.periode_selesai = 'Periode selesai harus sebelum atau sama dengan waktu pelaksanaan event.'
+      }
     }
     if (values.start_time && values.end_time && sliceTime(values.end_time) < sliceTime(values.start_time)) {
       next.end_time = 'Jam selesai event harus sama dengan atau setelah jam mulai.'
@@ -201,7 +234,9 @@ function EventForm({ organisasiPembuat = null,
     const formData = new FormData()
     formData.append('judul', values.judul.trim())
     formData.append('deskripsi', values.deskripsi.trim())
-    if (values.tanggal_event !== initialTanggal.current) formData.append('tanggal_event', normalizeDateTime(values.tanggal_event))
+    if (values.tanggal_event !== initialTanggal.current) {
+      formData.append('tanggal_event', eventDateTimeValue(values.tanggal_event, values.start_time, values.end_time))
+    }
     formData.append('start_time', sliceTime(values.start_time))
     formData.append('end_time', sliceTime(values.end_time))
     formData.append('location_name', (values.location_name ?? '').trim())
@@ -258,7 +293,7 @@ function EventForm({ organisasiPembuat = null,
 
           <div className="event-form__row3">
             <FormField id="ev-tanggal" label="Tanggal event" required error={errors.tanggal_event}>
-              <DateTimeField id="ev-tanggal" name="tanggal_event" value={values.tanggal_event} onChange={update} hasError={Boolean(errors.tanggal_event)} disallowPast placeholder="Pilih tanggal & jam" />
+              <DateTimeField id="ev-tanggal" name="tanggal_event" value={values.tanggal_event} onChange={update} hasError={Boolean(errors.tanggal_event)} disallowPast dateOnly placeholder="Pilih tanggal" />
             </FormField>
 
             <FormField id="ev-periode" label="Periode pendaftaran" required error={errors.periode_mulai || errors.periode_selesai}>
@@ -327,10 +362,26 @@ function EventForm({ organisasiPembuat = null,
           <p className="event-form__section-desc">JPG/JPEG, maksimal 2 MB per file, maksimal 3 poster. Tandai satu sebagai poster utama.</p>
 
           <div className="event-form__poster-grid">
-            {keptExisting.map((poster) => (
+            {keptExisting.map((poster, index) => (
               <div className="event-form__poster-slot is-filled" key={`existing-${poster.id}`}>
                 {posterSrc(poster)
-                  ? <img src={posterSrc(poster)} alt={poster.nama_file_asli ?? 'Poster'} />
+                  ? (
+                    <button
+                      type="button"
+                      className="event-form__poster-zoom image-zoom-trigger"
+                      aria-label={`Perbesar poster ${poster.nama_file_asli ?? ''}`.trim()}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        const validBefore = keptExisting
+                          .slice(0, index)
+                          .filter((item) => posterSrc(item))
+                          .length
+                        setPosterPreview(validBefore)
+                      }}
+                    >
+                      <img src={posterSrc(poster)} alt={poster.nama_file_asli ?? 'Poster'} />
+                    </button>
+                  )
                   : <span className="event-form__poster-empty"><AdminIcon name="image" size={22} /></span>}
                 <label className="event-form__poster-utama">
                   <input
@@ -349,7 +400,21 @@ function EventForm({ organisasiPembuat = null,
 
             {newPosters.map((file, index) => (
               <div className="event-form__poster-slot is-filled" key={`new-${file.name}-${index}`}>
-                <img src={URL.createObjectURL(file)} alt={file.name} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+                {newPosterUrls[index]
+                  ? (
+                    <button
+                      type="button"
+                      className="event-form__poster-zoom image-zoom-trigger"
+                      aria-label={`Perbesar poster ${file.name}`}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setPosterPreview(existingPosterUrls.length + index)
+                      }}
+                    >
+                      <img src={newPosterUrls[index]} alt={file.name} />
+                    </button>
+                  )
+                  : null}
                 <label className="event-form__poster-utama">
                   <input type="radio" name="poster_utama" checked={primaryNewIndex === index} onChange={() => setPrimaryNewIndex(index)} />
                   <span>Utama</span>
@@ -424,6 +489,15 @@ function EventForm({ organisasiPembuat = null,
           <SubmitButton loading={submitting} loadingText="Menyimpan…">{isEdit ? 'Simpan perubahan' : 'Simpan Event'}</SubmitButton>
         </div>
       </section>
+
+      {posterPreview !== null && allPosterUrls.length > 0 && (
+        <ImageLightbox
+          images={allPosterUrls}
+          initialIndex={posterPreview}
+          alt="Pratinjau poster event"
+          onClose={() => setPosterPreview(null)}
+        />
+      )}
     </form>
   )
 }

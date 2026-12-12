@@ -7,6 +7,7 @@ import PageHeader from '../../components/PageHeader.jsx'
 import { assetUrl } from '../../api/api.js'
 import { getEventCategories, getExploredEvents } from '../../api/eventExploration.js'
 import { sortCategories } from '../../utils/categoryConstants.js'
+import { resolveEventStatus } from '../../utils/eventStatus.js'
 import '../../styles/event-exploration.css'
 
 const PAGE_SIZE = 12
@@ -32,7 +33,7 @@ function posterUrl(poster) {
   return assetUrl(String(raw).startsWith('/storage/') ? String(raw) : `/storage/${String(raw).replace(/^\/+/, '')}`)
 }
 function formatDateInput(value) { return value ? formatDate(value) : 'Pilih tanggal' }
-function eventStatus(event) { const date = new Date(`${event.tanggal_event}T00:00:00`); if (!Number.isNaN(date.getTime()) && date < new Date(new Date().toDateString())) return ['Selesai', 'is-done']; const value = event.status_pendaftaran || 'Belum Dibuka'; return [value, value === 'Dibuka' ? 'is-open' : value === 'Belum Dibuka' ? 'is-soon' : 'is-closed'] }
+
 
 function ErrorState({ retry }) { return <div className="exploration-state"><div className="exploration-state__illustration is-error"><AdminIcon name="alert-circle" size={42} /></div><h2>Gagal memuat event.</h2><p>Terjadi kesalahan saat mengambil data. Periksa koneksi Anda.</p><button className="exploration-outline-button" onClick={retry}>Coba lagi</button></div> }
 function Skeletons() { return <div className="exploration-grid">{Array.from({ length: PAGE_SIZE }, (_, index) => <div className="exploration-card exploration-card--skeleton" key={index}><div className="exploration-skeleton exploration-skeleton--poster" /><div className="exploration-skeleton exploration-skeleton--line" /><div className="exploration-skeleton exploration-skeleton--small" /><div className="exploration-skeleton exploration-skeleton--button" /></div>)}</div> }
@@ -58,15 +59,15 @@ function categoryStyleFor(category) {
   return { border: `is-category-${key}`, pill: `is-category-${key}` }
 }
 function EventCard({ event, detailBase }) {
-  const [status, statusClass] = eventStatus(event)
+  const status = resolveEventStatus(event)
   const image = posterUrl(event.poster_utama || event.poster || event.image || event.thumbnail)
   const category = event.nama_kategori || event.kategori || event.tag || 'Lainnya'
   const categoryStyle = categoryStyleFor(category)
-  return <article className={`exploration-card ${categoryStyle.border}${statusClass === 'is-done' ? ' exploration-card--done' : ''}`}>
+  return <article className={`exploration-card ${categoryStyle.border}${status.className === 'is-done' ? ' exploration-card--done' : ''}`}>
     <div className="exploration-card__poster-wrap">
       <div className="exploration-card__poster" style={image ? { '--poster-url': `url("${image}")` } : undefined}>
         {image ? <ImageWithFallback src={image} alt={event.judul} fallback={<PosterFallback />} /> : <PosterFallback />}
-        <span className={`exploration-card__badge exploration-card__badge--status ${statusClass}`}>{status}</span>
+        <span className={`exploration-card__badge exploration-card__badge--status ${status.className}`}>{status.label}</span>
       </div>
     </div>
     <div className="exploration-card__body">

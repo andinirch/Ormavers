@@ -4,9 +4,11 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import ImageWithFallback from '../../components/ImageWithFallback.jsx'
+import ImageLightbox from '../../components/ImageLightbox.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { assetUrl } from '../../api/api.js'
 import { createEventSharelink, getEventByShareToken, getExploredEvent } from '../../api/eventExploration.js'
+import { resolveEventStatus } from '../../utils/eventStatus.js'
 import EventLocationPicker from '../../components/event/EventLocationPicker.jsx'
 import '../../styles/event-exploration.css'
 import '../../styles/event-management.css'
@@ -31,7 +33,7 @@ const formatEventSchedule = (event) => {
 }
 function posterUrl(poster) { const raw = poster?.url || poster?.path_file || poster?.poster || poster?.image || poster?.thumbnail || poster?.cover_image || poster?.banner || poster?.foto || poster; if (!raw) return ''; if (/^(https?:|data:|blob:)/i.test(String(raw))) return assetUrl(String(raw)); return assetUrl(String(raw).startsWith('/storage/') ? String(raw) : `/storage/${String(raw).replace(/^\/+/, '')}`) }
 const normalize = (result) => result?.data?.data || result?.data || null
-function eventStatus(event) { const date = new Date(`${event?.tanggal_event}T00:00:00`); if (!Number.isNaN(date.getTime()) && date < new Date(new Date().toDateString())) return ['Selesai', 'is-done']; const value = event?.status_pendaftaran || 'Belum Dibuka'; return [value, value === 'Dibuka' ? 'is-open' : 'is-closed'] }
+
 function LineIcon({ type }) { const paths = { calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></>, clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>, link: <><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1" /><path d="M14 11a5 5 0 0 0-7.1-.1l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1" /></>, flag: <><path d="M5 21V4" /><path d="M5 5c4-3 7 3 12 0v9c-5 3-8-3-12 0" /></>, share: <><circle cx="18" cy="5" r="2" /><circle cx="6" cy="12" r="2" /><circle cx="18" cy="19" r="2" /><path d="m8 11 8-5M8 13l8 5" /></> }; return <svg className="detail-line-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[type]}</svg> }
 function PosterFallback() { return <div className="exploration-detail-poster-fallback"><AdminIcon name="image" size={42} /></div> }
 function ErrorState({ notFound, retry, backTo, backLabel }) {
@@ -121,7 +123,7 @@ function ReportModal({ onClose }) {
 function DetailContent({ event, onShare, canReport, onReport }) {
   const [zoomOpen, setZoomOpen] = useState(false)
   const [posterDirection, setPosterDirection] = useState(null)
-  const [statusText, statusClass] = eventStatus(event)
+  const status = resolveEventStatus(event)
   const posters = event.galeri_poster || event.posters || event.images || event.gallery || event.foto || (event.poster_utama ? [event.poster_utama] : [])
   const [active, setActive] = useState(0)
   const current = posters[active]
@@ -146,20 +148,13 @@ function DetailContent({ event, onShare, canReport, onReport }) {
             {current ? <ImageWithFallback src={posterUrl(current)} alt={event.judul} fallback={<PosterFallback />} /> : <PosterFallback />}
           </button>
 
-          {zoomOpen && (
-            <div className="poster-lightbox" onClick={() => setZoomOpen(false)} role="dialog" aria-modal="true">
-              <div className="poster-lightbox__content" onClick={(e) => e.stopPropagation()}>
-                <button
-                  type="button"
-                  className="poster-lightbox__close"
-                  onClick={() => setZoomOpen(false)}
-                  aria-label="Tutup preview poster"
-                >
-                  <AdminIcon name="close" size={22} />
-                </button>
-                <img src={posterUrl(current)} alt={event.judul} />
-              </div>
-            </div>
+          {zoomOpen && current && (
+            <ImageLightbox
+              images={posters.map(posterUrl)}
+              initialIndex={active}
+              alt={event.judul}
+              onClose={() => setZoomOpen(false)}
+            />
           )}
 
           {posters.length > 1 && (
@@ -222,8 +217,8 @@ function DetailContent({ event, onShare, canReport, onReport }) {
         <div className="exploration-pills">
           <span className="detail-pill">{event.nama_kategori || event.kategori?.nama_kategori || event.tag || 'Lainnya'}</span>
           <span className="detail-pill">{event.jangkauan_publikasi?.replaceAll('_', '-') || '-'}</span>
-          <span className={`detail-pill detail-pill--status ${statusClass}`}>
-            ● {statusText === 'Dibuka' ? 'Pendaftaran: Dibuka' : statusText}
+          <span className={`detail-pill detail-pill--status ${status.className}`}>
+            ● {status.key === 'selesai' ? status.label : `Pendaftaran: ${status.label}`}
           </span>
         </div>
 

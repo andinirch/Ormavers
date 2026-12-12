@@ -24,6 +24,8 @@ function normalizeEvent(item) {
     judul: item.judul ?? '',
     deskripsi: item.deskripsi ?? '',
     tanggalEvent: item.tanggal_event ?? '',
+    startTime: item.start_time ?? '',
+    endTime: item.end_time ?? '',
     periodeMulai: item.periode_mulai ?? '',
     periodeSelesai: item.periode_selesai ?? '',
     namaKategori: item.nama_kategori ?? null,

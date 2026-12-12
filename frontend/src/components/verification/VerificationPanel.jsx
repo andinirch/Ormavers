@@ -1,3 +1,5 @@
+import ImageLightbox from '../ImageLightbox.jsx'
+
 export function StatusBadge({ status }) {
   const normalized = (status ?? 'menunggu').toLowerCase()
   const label = normalized === 'disetujui'
@@ -14,6 +16,10 @@ export function StatusBadge({ status }) {
 }
 
 export function DocumentModal({ title, url, fileName, type = 'pdf', onClose }) {
+  if (type === 'image' && url) {
+    return <ImageLightbox src={url} alt={title} onClose={onClose} />
+  }
+
   return (
     <div className="verification-modal-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="verification-modal" onClick={(e) => e.stopPropagation()}>
@@ -23,11 +29,7 @@ export function DocumentModal({ title, url, fileName, type = 'pdf', onClose }) {
         <h2>{title}</h2>
         <div className="verification-document-preview">
           {type === 'image' ? (
-            url ? (
-              <img src={url} alt={title} style={{ maxWidth: '100%', maxHeight: '300px', objectFit: 'contain', borderRadius: '8px' }} />
-            ) : (
-              <div className="verification-photo-placeholder">Foto KTM Mahasiswa</div>
-            )
+            <div className="verification-photo-placeholder">Foto KTM Mahasiswa</div>
           ) : url ? (
             <iframe
               src={url}

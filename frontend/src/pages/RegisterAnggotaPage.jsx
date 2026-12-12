@@ -6,6 +6,7 @@ import SelectInput from '../components/form/SelectInput.jsx'
 import SubmitButton from '../components/form/SubmitButton.jsx'
 import OrmaLogo from '../components/OrmaLogo.jsx'
 import Footer from '../components/Footer.jsx'
+import UploadImagePreview from '../components/UploadImagePreview.jsx'
 import { getOrganisasiByUniversitasAktif, getUniversitasAktif } from '../services/orgApi.js'
 import { registerAnggota } from '../api/register.js'
 import { simpanStatusAwal } from '../services/statusAwal.js'
@@ -33,7 +34,7 @@ const textFields = [
   { name: 'password', label: 'Password' },
 ]
 
-function UploadKtm({ fileName, error, onChange }) {
+function UploadKtm({ fileName, error, onChange, previewFile }) {
   return (
     <div className={`ranggota-upload-field ${error ? 'has-error' : ''}`}>
       <label className="ranggota-upload" htmlFor="fotoKtm">
@@ -48,6 +49,7 @@ function UploadKtm({ fileName, error, onChange }) {
         <small>Format file: JPG/JPEG, maksimal 1 MB</small>
         {fileName && <span className="ranggota-upload__filename">{fileName}</span>}
       </label>
+      <UploadImagePreview file={previewFile} alt={`Pratinjau ${fileName || 'foto KTM'}`} />
       {error && <p className="form-field__error" id="fotoKtm-error" role="alert">{error}</p>}
     </div>
   )
@@ -173,10 +175,10 @@ function RegisterAnggotaPage() {
           <p className="ranggota-subtitle">Dilakukan individu yang akan bergabung ke organisasi</p>
           <form className="auth-form ranggota-form" onSubmit={handleSubmit} noValidate>
             <section className="ranggota-section">
-              <div className="ranggota-section-heading"><h2>Data diri</h2><span>Langkah Wajib</span></div>
+              <div className="ranggota-section-heading"><h2>Data diri</h2></div>
               <TextInput id="nama" name="nama" label="Nama" placeholder="Nama lengkap mahasiswa" value={values.nama} onChange={handleChange} required error={errors.nama} />
               <TextInput id="nim" name="nim" label="NIM" placeholder="Nomor Induk Mahasiswa" value={values.nim} onChange={handleChange} required error={errors.nim} />
-              <UploadKtm fileName={values.fotoKtm?.name} error={errors.fotoKtm} onChange={handleFileChange} />
+              <UploadKtm fileName={values.fotoKtm?.name} error={errors.fotoKtm} onChange={handleFileChange} previewFile={values.fotoKtm} />
               <TextInput id="username" name="username" label="Username" placeholder="Buat username" value={values.username} onChange={handleChange} required autoComplete="username" error={errors.username} />
               <PasswordInput id="password" name="password" label="Password" placeholder="Buat kata sandi" value={values.password} onChange={handleChange} required autoComplete="new-password" error={errors.password} />
             </section>

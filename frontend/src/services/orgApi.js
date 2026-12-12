@@ -120,6 +120,11 @@ export async function getOrganizationDetail(organizationId) {
   const item = result?.data
   if (!item) return null
 
+  const mapDocumentation = (value) => {
+    const list = Array.isArray(value) ? value : (value ? [value] : [])
+    return list.map((entry) => assetUrl(entry)).filter(Boolean)
+  }
+
   return {
     ...item,
     id: item.id_organisasi,
@@ -129,7 +134,7 @@ export async function getOrganizationDetail(organizationId) {
     logo: item.logo ? `${assetUrl(item.logo)}${item.logo.includes('?') ? '&' : '?'}v=${Date.now()}` : '',
     portfolio: (item.portofolio ?? []).map((portfolio) => ({
       ...portfolio,
-      dokumentasi: assetUrl(portfolio.dokumentasi),
+      dokumentasi: mapDocumentation(portfolio.dokumentasi),
     })),
     contacts: item.kontak ?? [],
     university: item.universitas ? {
