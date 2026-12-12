@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdministratorController;
 use App\Http\Controllers\AkunSanksiController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\VerifikasiAnggotaController;
 use App\Http\Controllers\PublicOrganisasiController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\PencarianProfilOrganisasiController;
 use App\Http\Controllers\JelajahEventController;
 use App\Http\Controllers\PortofolioEventController;
 use App\Http\Controllers\NotifikasiController;
+use App\Http\Middleware\UpdateTerakhirAktifMiddleware;
 use Illuminate\Support\Facades\Route;
 
 // Publik
@@ -112,6 +114,18 @@ Route::middleware(['auth:sanctum', 'akun.aktif'])->group(function () {
 
     // Lihat Dashboard sesuai peran pengguna (ORMV-1-44)
     Route::get('/dashboard', [DashboardController::class, 'index']);
+
+    // Kirim Pesan / Chat (ORMV-1-45)
+    Route::middleware(UpdateTerakhirAktifMiddleware::class)
+        ->prefix('chat')
+        ->group(function () {
+    Route::get('/', [ChatController::class, 'index']);
+    Route::post('/mulai', [ChatController::class, 'mulaiPercakapan']);
+    Route::get('/{id}', [ChatController::class, 'show'])
+        ->whereNumber('id');
+    Route::post('/{id}/pesan', [ChatController::class, 'kirimPesan'])
+        ->whereNumber('id');
+    });
 });
 
 // Super Admin
