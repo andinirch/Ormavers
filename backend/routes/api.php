@@ -9,6 +9,7 @@ use App\Http\Controllers\RegistrasiAnggotaController;
 use App\Http\Controllers\RegistrasiBemController;
 use App\Http\Controllers\RegistrasiHmjUkmController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SanksiController;
 use App\Http\Controllers\StatusRegistrasiController;
 use App\Http\Controllers\UniversitasController;
 use App\Http\Controllers\VerifikasiBemController;
@@ -168,6 +169,12 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:administrator'])
         Route::get('/laporan/{id}/konfirmasi-hapus', [LaporanController::class, 'konfirmasiHapus'])
             ->whereNumber('id');
         Route::delete('/laporan/{id}/hapus', [LaporanController::class, 'hapus'])
+            ->whereNumber('id');
+
+        // Beri Sanksi Akun (ORMV-1-42)
+        Route::get('/laporan/{id}/form-sanksi', [SanksiController::class, 'formSanksi'])
+            ->whereNumber('id');
+        Route::post('/laporan/{id}/beri-sanksi', [SanksiController::class, 'beriSanksi'])
             ->whereNumber('id');
     });
 
