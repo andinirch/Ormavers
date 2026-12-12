@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdministratorController;
 use App\Http\Controllers\AkunSanksiController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\VerifikasiAnggotaController;
 use App\Http\Controllers\PublicOrganisasiController;
 use App\Http\Controllers\RegistrasiAnggotaController;
@@ -108,6 +109,9 @@ Route::middleware(['auth:sanctum', 'akun.aktif'])->group(function () {
     Route::post('/events/{id}/bagikan', [JelajahEventController::class, 'share'])
         ->whereNumber('id');
     Route::get('/events/share/{token}', [JelajahEventController::class, 'openShare']);
+
+    // Lihat Dashboard sesuai peran pengguna (ORMV-1-44)
+    Route::get('/dashboard', [DashboardController::class, 'index']);
 });
 
 // Super Admin
