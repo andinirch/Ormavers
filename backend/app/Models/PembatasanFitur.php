@@ -24,6 +24,8 @@ class PembatasanFitur extends Model
         'jangka_waktu',
         'berlaku_sampai',
         'aktif',
+        'dicabut_oleh',
+        'dicabut_pada',
     ];
 
     protected function casts(): array
@@ -35,6 +37,8 @@ class PembatasanFitur extends Model
             'jangka_waktu'   => 'integer',
             'berlaku_sampai' => 'datetime',
             'aktif'          => 'boolean',
+            'dicabut_oleh'   => 'integer',
+            'dicabut_pada'   => 'datetime',
         ];
     }
 
@@ -51,5 +55,10 @@ class PembatasanFitur extends Model
     public function sanksi(): BelongsTo
     {
         return $this->belongsTo(SanksiAkun::class, 'id_sanksi', 'id_sanksi');
+    }
+
+    public function pencabut(): BelongsTo
+    {
+        return $this->belongsTo(Pengguna::class, 'dicabut_oleh', 'id_pengguna');
     }
 }

@@ -30,6 +30,9 @@ class SanksiAkun extends Model
     public const STATUS_DICABUT = 'dicabut';
     public const STATUS_SELESAI = 'selesai';
 
+    public const AKSI_AKTIFKAN_AKUN = 'aktifkan_akun';
+    public const AKSI_CABUT_PEMBATASAN = 'cabut_pembatasan';
+
     protected $fillable = [
         'id_organisasi',
         'id_laporan',
@@ -268,6 +271,215 @@ class SanksiAkun extends Model
                 'akun_organisasi'     => $akunOrganisasi->fresh(['id_pengguna', 'nama', 'email', 'status_akun', 'wajib_pernyataan']),
                 'notifikasi'          => $notifikasi,
                 'log_aktivitas'       => $logAktivitas,
+            ];
+        });
+    }
+
+    /**
+     * ORMV-1-43: Ambil daftar akun organisasi yang ditangguhkan, dinonaktifkan, atau dikenai pembatasan fitur aktif.
+     */
+    public static function getAkunDikenaiSanksi(): array
+    {
+        $organisasiList = Organisasi::query()
+            ->select(
+                'organisasi.id_organisasi',
+                'organisasi.id_akun_organisasi',
+                'organisasi.nama_organisasi',
+                'organisasi.jenis_organisasi',
+                'pengguna.status_akun',
+                'pengguna.wajib_pernyataan'
+            )
+            ->join('pengguna', 'pengguna.id_pengguna', '=', 'organisasi.id_akun_organisasi')
+            ->where(function ($query) {
+                $query->whereIn('pengguna.status_akun', ['ditangguhkan', 'dinonaktifkan'])
+                    ->orWhereExists(function ($subQuery) {
+                        $subQuery->select(DB::raw(1))
+                            ->from('pembatasan_fitur')
+                            ->whereColumn('pembatasan_fitur.id_organisasi', 'organisasi.id_organisasi')
+                            ->where('pembatasan_fitur.aktif', true);
+                    });
+            })
+            ->orderBy('organisasi.nama_organisasi')
+            ->get();
+
+        if ($organisasiList->isEmpty()) {
+            return [];
+        }
+
+        $idsOrganisasi = $organisasiList->pluck('id_organisasi')->all();
+
+        $pembatasanMap = PembatasanFitur::query()
+            ->select('id_pembatasan', 'id_organisasi', 'fitur', 'jangka_waktu', 'berlaku_sampai', 'dibuat_pada')
+            ->whereIn('id_organisasi', $idsOrganisasi)
+            ->where('aktif', true)
+            ->orderByDesc('dibuat_pada')
+            ->get()
+            ->groupBy('id_organisasi');
+
+        return $organisasiList->map(function ($org) use ($pembatasanMap) {
+            $pembatasanAktif = $pembatasanMap->get($org->id_organisasi, collect())->values();
+            $pembatasanUtama = $pembatasanAktif->first();
+
+            return [
+                'id_organisasi'         => (int) $org->id_organisasi,
+                'nama_organisasi'       => $org->nama_organisasi,
+                'jenis_organisasi'      => $org->jenis_organisasi,
+                'status_akun'           => $org->status_akun,
+                'wajib_pernyataan'      => (bool) $org->wajib_pernyataan,
+                'fitur'                 => $pembatasanUtama?->fitur,
+                'jangka_waktu'          => $pembatasanUtama?->jangka_waktu,
+                'berlaku_sampai'        => $pembatasanUtama?->berlaku_sampai,
+                'pembatasan_fitur'      => $pembatasanAktif,
+                'bisa_aktifkan_akun'    => in_array($org->status_akun, ['ditangguhkan', 'dinonaktifkan'], true),
+                'bisa_cabut_pembatasan' => $pembatasanAktif->isNotEmpty(),
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * ORMV-1-43: Ambil detail akun organisasi, pembatasan fitur aktif, dan riwayat pelanggaran.
+     */
+    public static function getDetailSanksi(int $idOrganisasi): ?array
+    {
+        $organisasi = Organisasi::query()
+            ->with('akunOrganisasi:id_pengguna,nama,email,status_akun,wajib_pernyataan')
+            ->where('id_organisasi', $idOrganisasi)
+            ->first();
+
+        if (! $organisasi || ! $organisasi->akunOrganisasi) {
+            return null;
+        }
+
+        $pembatasanAktif = PembatasanFitur::query()
+            ->select('id_pembatasan', 'id_organisasi', 'id_riwayat', 'id_sanksi', 'fitur', 'jangka_waktu', 'berlaku_sampai', 'aktif', 'dibuat_pada')
+            ->where('id_organisasi', $idOrganisasi)
+            ->where('aktif', true)
+            ->orderByDesc('dibuat_pada')
+            ->orderByDesc('id_pembatasan')
+            ->get();
+
+        $riwayatPelanggaran = RiwayatPelanggaran::query()
+            ->select('id_riwayat', 'jenis', 'tingkat', 'keterangan', 'dicatat_pada')
+            ->where('id_organisasi', $idOrganisasi)
+            ->orderByDesc('dicatat_pada')
+            ->orderByDesc('id_riwayat')
+            ->get();
+
+        $sanksiAktif = self::query()
+            ->where('id_organisasi', $idOrganisasi)
+            ->where('status_sanksi', self::STATUS_AKTIF)
+            ->orderByDesc('dibuat_pada')
+            ->orderByDesc('id_sanksi')
+            ->get();
+
+        $statusAkun = $organisasi->akunOrganisasi->status_akun;
+        $pembatasanUtama = $pembatasanAktif->first();
+
+        return [
+            'id_organisasi'         => (int) $organisasi->id_organisasi,
+            'nama_organisasi'       => $organisasi->nama_organisasi,
+            'jenis_organisasi'      => $organisasi->jenis_organisasi,
+            'status_organisasi'     => $organisasi->status_organisasi,
+            'akun_organisasi'       => $organisasi->akunOrganisasi,
+            'status_akun'           => $statusAkun,
+            'wajib_pernyataan'      => (bool) $organisasi->akunOrganisasi->wajib_pernyataan,
+            'fitur'                 => $pembatasanUtama?->fitur,
+            'jangka_waktu'          => $pembatasanUtama?->jangka_waktu,
+            'pembatasan_fitur'      => $pembatasanAktif,
+            'sanksi_aktif'          => $sanksiAktif,
+            'riwayat_pelanggaran'   => $riwayatPelanggaran,
+            'bisa_aktifkan_akun'    => in_array($statusAkun, ['ditangguhkan', 'dinonaktifkan'], true),
+            'bisa_cabut_pembatasan' => $pembatasanAktif->isNotEmpty(),
+        ];
+    }
+
+    /**
+     * ORMV-1-43: Aktifkan kembali akun (ditangguhkan/dinonaktifkan) atau cabut pembatasan fitur dalam satu transaksi.
+     */
+    public static function aktifkanKembali(int $idOrganisasi, string $aksi, int $idPenggunaAdmin): array
+    {
+        return DB::transaction(function () use ($idOrganisasi, $aksi, $idPenggunaAdmin) {
+            $organisasi = Organisasi::where('id_organisasi', $idOrganisasi)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $organisasi) {
+                return ['status' => 'not_found'];
+            }
+
+            $akunOrganisasi = Pengguna::where('id_pengguna', $organisasi->id_akun_organisasi)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $akunOrganisasi) {
+                return ['status' => 'akun_not_found'];
+            }
+
+            $now = now();
+
+            if ($aksi === self::AKSI_AKTIFKAN_AKUN) {
+                if (! in_array($akunOrganisasi->status_akun, ['ditangguhkan', 'dinonaktifkan'], true)) {
+                    return ['status' => 'akun_tidak_terkunci'];
+                }
+
+                // 1. UPDATE pengguna SET status_akun = 'aktif', wajib_pernyataan = 1
+                $akunOrganisasi->update([
+                    'status_akun'      => 'aktif',
+                    'wajib_pernyataan' => true,
+                ]);
+
+                self::where('id_organisasi', $idOrganisasi)
+                    ->where('tingkat_sanksi', self::TINGKAT_TINGGI)
+                    ->where('status_sanksi', self::STATUS_AKTIF)
+                    ->update([
+                        'status_sanksi' => self::STATUS_DICABUT,
+                        'dicabut_oleh'  => $idPenggunaAdmin,
+                        'dicabut_pada'  => $now,
+                    ]);
+            } elseif ($aksi === self::AKSI_CABUT_PEMBATASAN) {
+                $jumlahAktif = PembatasanFitur::where('id_organisasi', $idOrganisasi)
+                    ->where('aktif', true)
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($jumlahAktif === 0) {
+                    return ['status' => 'tidak_ada_pembatasan'];
+                }
+
+                // 1. UPDATE pembatasan_fitur SET aktif = 0, dicabut_oleh = :id_pengguna_admin, dicabut_pada = NOW()
+                PembatasanFitur::where('id_organisasi', $idOrganisasi)
+                    ->where('aktif', true)
+                    ->update([
+                        'aktif'        => false,
+                        'dicabut_oleh' => $idPenggunaAdmin,
+                        'dicabut_pada' => $now,
+                    ]);
+
+                self::where('id_organisasi', $idOrganisasi)
+                    ->where('tingkat_sanksi', self::TINGKAT_SEDANG)
+                    ->where('status_sanksi', self::STATUS_AKTIF)
+                    ->update([
+                        'status_sanksi' => self::STATUS_DICABUT,
+                        'dicabut_oleh'  => $idPenggunaAdmin,
+                        'dicabut_pada'  => $now,
+                    ]);
+            } else {
+                return ['status' => 'invalid_aksi'];
+            }
+
+            // 2. INSERT INTO log_aktivitas
+            $logAktivitas = LogAktivitas::create([
+                'id_pengguna'     => $idPenggunaAdmin,
+                'jenis_aktivitas' => 'moderasi',
+                'keterangan'      => 'Aktifkan kembali akun atau cabut pembatasan',
+                'waktu_aktivitas' => $now,
+            ]);
+
+            return [
+                'status'        => 'ok',
+                'aksi'          => $aksi,
+                'detail'        => self::getDetailSanksi($idOrganisasi),
+                'log_aktivitas' => $logAktivitas,
             ];
         });
     }
