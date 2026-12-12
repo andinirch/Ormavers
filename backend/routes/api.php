@@ -2,13 +2,16 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdministratorController;
+use App\Http\Controllers\AkunSanksiController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\VerifikasiAnggotaController;
 use App\Http\Controllers\PublicOrganisasiController;
 use App\Http\Controllers\RegistrasiAnggotaController;
 use App\Http\Controllers\RegistrasiBemController;
 use App\Http\Controllers\RegistrasiHmjUkmController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SanksiController;
 use App\Http\Controllers\StatusRegistrasiController;
 use App\Http\Controllers\UniversitasController;
 use App\Http\Controllers\VerifikasiBemController;
@@ -106,6 +109,9 @@ Route::middleware(['auth:sanctum', 'akun.aktif'])->group(function () {
     Route::post('/events/{id}/bagikan', [JelajahEventController::class, 'share'])
         ->whereNumber('id');
     Route::get('/events/share/{token}', [JelajahEventController::class, 'openShare']);
+
+    // Lihat Dashboard sesuai peran pengguna (ORMV-1-44)
+    Route::get('/dashboard', [DashboardController::class, 'index']);
 });
 
 // Super Admin
@@ -168,6 +174,21 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:administrator'])
         Route::get('/laporan/{id}/konfirmasi-hapus', [LaporanController::class, 'konfirmasiHapus'])
             ->whereNumber('id');
         Route::delete('/laporan/{id}/hapus', [LaporanController::class, 'hapus'])
+            ->whereNumber('id');
+
+        // Beri Sanksi Akun (ORMV-1-42)
+        Route::get('/laporan/{id}/form-sanksi', [SanksiController::class, 'formSanksi'])
+            ->whereNumber('id');
+        Route::post('/laporan/{id}/beri-sanksi', [SanksiController::class, 'beriSanksi'])
+            ->whereNumber('id');
+
+        // Aktifkan Kembali Akun & Cabut Pembatasan Fitur (ORMV-1-43)
+        Route::get('/akun-sanksi', [AkunSanksiController::class, 'index']);
+        Route::get('/akun-sanksi/{id}', [AkunSanksiController::class, 'show'])
+            ->whereNumber('id');
+        Route::get('/akun-sanksi/{id}/konfirmasi-aktifkan', [AkunSanksiController::class, 'konfirmasiAktifkan'])
+            ->whereNumber('id');
+        Route::post('/akun-sanksi/{id}/aktifkan', [AkunSanksiController::class, 'aktifkan'])
             ->whereNumber('id');
     });
 
