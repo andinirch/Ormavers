@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -68,9 +69,9 @@ class LaporanKonten extends Model
         );
     }
 
-    public function scopeMenunggu($query)
+    public function scopeMenunggu(Builder $query): Builder
     {
-        return $query->where('status_laporan', self::STATUS_MENUNGGU);
+    return $query->where('status_laporan', self::STATUS_MENUNGGU);
     }
 
     public function event(): BelongsTo
