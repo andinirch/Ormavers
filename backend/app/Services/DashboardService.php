@@ -46,7 +46,7 @@ class DashboardService
                 ];
             }
 
-            if ($organisasi->jenis_organisasi === 'BEM') {
+            if (strtoupper((string) $organisasi->jenis_organisasi) === 'BEM') {
                 $dashboardBem = DashboardModel::getDashboardBEM((int) $organisasi->id_organisasi);
 
                 return [

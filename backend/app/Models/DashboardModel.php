@@ -19,7 +19,8 @@ class DashboardModel
             ->select('jenis_organisasi', DB::raw('COUNT(*) as jumlah'))
             ->where('status_organisasi', 'aktif')
             ->groupBy('jenis_organisasi')
-            ->pluck('jumlah', 'jenis_organisasi');
+            ->pluck('jumlah', 'jenis_organisasi')
+            ->mapWithKeys(fn ($jumlah, $jenis) => [strtoupper((string) $jenis) => (int) $jumlah]);
 
         $jumlahOrganisasiPerJenis = [
             'BEM'   => (int) ($organisasiRaw['BEM'] ?? 0),
