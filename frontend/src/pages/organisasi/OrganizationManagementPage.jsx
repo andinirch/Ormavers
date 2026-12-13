@@ -1,17 +1,17 @@
-import BidangSelect from '../components/BidangSelect.jsx'
+import BidangSelect from '../../components/BidangSelect.jsx'
 import { useEffect, useState } from 'react'
 import Swal from 'sweetalert2'
-import { assetUrl } from '../api/api.js'
+import { assetUrl } from '../../api/api.js'
 
-import { getMyRegistrationStatus } from '../services/registrationStatusApi.js'
-import { getOrganizationIdentity, updateOrganizationIdentity, getBidangOrganisasi, getOrganizationDescription, updateOrganizationDescription, listOrganizationContacts, createOrganizationContact, updateOrganizationContact, deleteOrganizationContact } from '../api/organizationManagement.js'
-import { clearOrganizationCaches, getUniversitas } from '../services/orgApi.js'
-import AdminIcon from '../components/admin/AdminIcon.jsx'
-import ImageLightbox from '../components/ImageLightbox.jsx'
-import PageHeader from '../components/PageHeader.jsx'
-import { useObjectUrl } from '../hooks/useObjectUrl.js'
-import { useAuth } from '../context/AuthContext.jsx'
-import '../styles/organization-management.css'
+import { getMyRegistrationStatus } from '../../services/registrationStatusApi.js'
+import { getOrganizationIdentity, updateOrganizationIdentity, getBidangOrganisasi, getOrganizationDescription, updateOrganizationDescription, listOrganizationContacts, createOrganizationContact, updateOrganizationContact, deleteOrganizationContact } from '../../api/organizationManagement.js'
+import { clearOrganizationCaches, getUniversitas } from '../../services/orgApi.js'
+import AdminIcon from '../../components/admin/AdminIcon.jsx'
+import ImageLightbox from '../../components/ImageLightbox.jsx'
+import PageHeader from '../../components/PageHeader.jsx'
+import { useObjectUrl } from '../../hooks/useObjectUrl.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+import '../../styles/organization-management.css'
 
 const CONTACT_TYPES = { wa: 'WhatsApp', instagram: 'Instagram', email: 'Email', tiktok: 'TikTok' }
 // Nilai "Lainnya" (bidang kustom) sesuai kontrak backend IdentitasOrganisasiRequest.

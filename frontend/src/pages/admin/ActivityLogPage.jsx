@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { PageIntro } from './DashboardPage.jsx'
+import { PageIntro } from './DashboardSuperAdminPage.jsx'
 import { getActivities, getActivityFilterOptions } from '../../api/adminPanel.js'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import '../../styles/activity-log.css'

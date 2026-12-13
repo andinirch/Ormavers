@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { PageIntro } from './DashboardPage.jsx'
+import { PageIntro } from './DashboardSuperAdminPage.jsx'
 import { useAdminData } from '../../services/useAdminData.jsx'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
-import { UserForm } from '../../components/adminForms.jsx'
+import { UserForm } from '../../components/admin/adminForms.jsx'
 import '../../styles/users-page.css'
 
 const ROLE_PRESENTATION = {

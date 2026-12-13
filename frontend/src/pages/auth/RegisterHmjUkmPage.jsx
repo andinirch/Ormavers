@@ -1,24 +1,24 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import TextInput from '../components/form/TextInput.jsx'
-import PasswordInput from '../components/form/PasswordInput.jsx'
-import SelectInput from '../components/form/SelectInput.jsx'
-import RadioGroup from '../components/form/RadioGroup.jsx'
-import SubmitButton from '../components/form/SubmitButton.jsx'
-import OrmaLogo from '../components/OrmaLogo.jsx'
-import Footer from '../components/Footer.jsx'
-import UploadImagePreview from '../components/UploadImagePreview.jsx'
-import { getUniversitasAktif } from '../services/orgApi.js'
-import { registerHmjUkm } from '../api/register.js'
-import { simpanStatusAwal } from '../services/statusAwal.js'
+import TextInput from '../../components/form/TextInput.jsx'
+import PasswordInput from '../../components/form/PasswordInput.jsx'
+import SelectInput from '../../components/form/SelectInput.jsx'
+import RadioGroup from '../../components/form/RadioGroup.jsx'
+import SubmitButton from '../../components/form/SubmitButton.jsx'
+import OrmaLogo from '../../components/OrmaLogo.jsx'
+import Footer from '../../components/Footer.jsx'
+import UploadImagePreview from '../../components/UploadImagePreview.jsx'
+import { getUniversitasAktif } from '../../services/orgApi.js'
+import { registerHmjUkm } from '../../api/register.js'
+import { simpanStatusAwal } from '../../services/statusAwal.js'
 import {
   isNonEmpty,
   requiredError,
   validateDocumentFile,
   validatePhotoFile,
   validateRequiredFields,
-} from '../validation/rules.js'
-import '../styles/register-hmj-ukm.css'
+} from '../../validation/rules.js'
+import '../../styles/register-hmj-ukm.css'
 
 const initialValues = {
   universitas: '',

@@ -1,21 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import TextInput from '../components/form/TextInput.jsx'
-import PasswordInput from '../components/form/PasswordInput.jsx'
-import SelectInput from '../components/form/SelectInput.jsx'
-import SubmitButton from '../components/form/SubmitButton.jsx'
-import OrmaLogo from '../components/OrmaLogo.jsx'
-import Footer from '../components/Footer.jsx'
-import UploadImagePreview from '../components/UploadImagePreview.jsx'
-import { getOrganisasiByUniversitasAktif, getUniversitasAktif } from '../services/orgApi.js'
-import { registerAnggota } from '../api/register.js'
-import { simpanStatusAwal } from '../services/statusAwal.js'
+import TextInput from '../../components/form/TextInput.jsx'
+import PasswordInput from '../../components/form/PasswordInput.jsx'
+import SelectInput from '../../components/form/SelectInput.jsx'
+import SubmitButton from '../../components/form/SubmitButton.jsx'
+import OrmaLogo from '../../components/OrmaLogo.jsx'
+import Footer from '../../components/Footer.jsx'
+import UploadImagePreview from '../../components/UploadImagePreview.jsx'
+import { getOrganisasiByUniversitasAktif, getUniversitasAktif } from '../../services/orgApi.js'
+import { registerAnggota } from '../../api/register.js'
+import { simpanStatusAwal } from '../../services/statusAwal.js'
 import {
   requiredError,
   validatePhotoFile,
   validateRequiredFields,
-} from '../validation/rules.js'
-import '../styles/register-anggota.css'
+} from '../../validation/rules.js'
+import '../../styles/register-anggota.css'
 
 const initialValues = {
   nama: '',

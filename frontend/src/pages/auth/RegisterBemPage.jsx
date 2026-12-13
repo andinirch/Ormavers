@@ -1,22 +1,22 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import TextInput from '../components/form/TextInput.jsx'
-import SelectInput from '../components/form/SelectInput.jsx'
-import PasswordInput from '../components/form/PasswordInput.jsx'
-import SubmitButton from '../components/form/SubmitButton.jsx'
-import FormMessage from '../components/form/FormMessage.jsx'
-import OrmaLogo from '../components/OrmaLogo.jsx'
-import Footer from '../components/Footer.jsx'
-import UploadImagePreview from '../components/UploadImagePreview.jsx'
+import TextInput from '../../components/form/TextInput.jsx'
+import SelectInput from '../../components/form/SelectInput.jsx'
+import PasswordInput from '../../components/form/PasswordInput.jsx'
+import SubmitButton from '../../components/form/SubmitButton.jsx'
+import FormMessage from '../../components/form/FormMessage.jsx'
+import OrmaLogo from '../../components/OrmaLogo.jsx'
+import Footer from '../../components/Footer.jsx'
+import UploadImagePreview from '../../components/UploadImagePreview.jsx'
 import {
   validateDocumentFile,
   validatePhotoFile,
   validateRequiredFields,
-} from '../validation/rules.js'
-import { registerBem } from '../api/register.js'
-import { simpanStatusAwal } from '../services/statusAwal.js'
-import { getUniversitas } from '../services/orgApi.js'
-import '../styles/register-bem.css'
+} from '../../validation/rules.js'
+import { registerBem } from '../../api/register.js'
+import { simpanStatusAwal } from '../../services/statusAwal.js'
+import { getUniversitas } from '../../services/orgApi.js'
+import '../../styles/register-bem.css'
 
 const initialValues = {
   idUniversitas: '',

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import AdminIcon from '../components/admin/AdminIcon.jsx'
-import PageHeader from '../components/PageHeader.jsx'
-import BidangSelect from '../components/BidangSelect.jsx'
-import { getBidangOrganisasi } from '../api/organizationManagement.js'
-import { getDirectoryOrganizations, searchOrganizations } from '../services/orgApi.js'
-import '../styles/organization-directory.css'
+import AdminIcon from '../../components/admin/AdminIcon.jsx'
+import PageHeader from '../../components/PageHeader.jsx'
+import BidangSelect from '../../components/BidangSelect.jsx'
+import { getBidangOrganisasi } from '../../api/organizationManagement.js'
+import { getDirectoryOrganizations, searchOrganizations } from '../../services/orgApi.js'
+import '../../styles/organization-directory.css'
 
 const ORG_TYPE_LABELS = {
   BEM: 'Badan Eksekutif Mahasiswa (BEM)',

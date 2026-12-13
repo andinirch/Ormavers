@@ -21,7 +21,7 @@ function initials(name) {
   return name?.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase() || '—'
 }
 
-function DashboardPage() {
+function DashboardSuperAdminPage() {
   const [summary, setSummary] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -145,4 +145,4 @@ function DashboardPage() {
     </main>
   )
 }
-export default DashboardPage
+export default DashboardSuperAdminPage

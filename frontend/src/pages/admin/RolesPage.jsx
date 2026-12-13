@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useAdminData } from '../../services/useAdminData.jsx'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
-import { RoleForm } from '../../components/adminForms.jsx'
+import { RoleForm } from '../../components/admin/adminForms.jsx'
 import '../../styles/roles-page.css'
 
 const ROLE_LABELS = {

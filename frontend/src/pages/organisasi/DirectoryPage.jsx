@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getCachedDirectoryCounts, getDirectoryOrganizationCounts, getDirectoryUniversities } from '../services/orgApi.js'
-import { DirectorySkeleton } from '../components/skeletons'
-import PageHeader from '../components/PageHeader.jsx'
-import { showError, showRateLimitError } from '../utils/alerts.js'
-import '../styles/directory.css'
+import { getCachedDirectoryCounts, getDirectoryOrganizationCounts, getDirectoryUniversities } from '../../services/orgApi.js'
+import { DirectorySkeleton } from '../../components/skeletons'
+import PageHeader from '../../components/PageHeader.jsx'
+import { showError, showRateLimitError } from '../../utils/alerts.js'
+import '../../styles/directory.css'
 
 function UniversityLogo({ university }) {
   const [failed, setFailed] = useState(false)
