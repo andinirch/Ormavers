@@ -13,6 +13,7 @@ const icons = {
   bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></>,
   search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>,
   eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
+  'eye-off': <><path d="M10.7 5.1A9.5 9.5 0 0 1 12 5c5 0 9 4.5 9 7a11.6 11.6 0 0 1-1.7 3.1" /><path d="M6.6 6.6A11.5 11.5 0 0 0 3 12c0 2.5 4 7 9 7a9.4 9.4 0 0 0 4.6-1.2" /><path d="m2 2 20 20" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>,
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
   'filter-funnel': <path d="M4 5h16l-6.5 7.2V18l-5 2v-7.8L4 5Z" />,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></>,

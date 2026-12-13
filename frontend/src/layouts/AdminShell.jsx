@@ -34,7 +34,7 @@ function AdminShell() {
       { to: '/admin/verifikasi-bem', label: 'Daftar Registrasi BEM', icon: 'shield' },
       { to: '/admin/direktori', label: 'Direktori Organisasi', icon: 'university' },
       { to: '/admin/laporan-konten', label: 'Laporan Konten', icon: 'flag' },
-      { to: '#', label: 'Akun Dikenai Sanksi', icon: 'user-x', disabled: true },
+      { to: '/admin/akun-sanksi', label: 'Akun Dikenai Sanksi', icon: 'user-x' },
       { to: '#', label: 'Data Master', icon: 'sliders', disabled: true },
       { to: '/admin/jelajah-event', label: 'Jelajah Event', icon: 'compass' },
     ],
