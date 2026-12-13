@@ -40,8 +40,8 @@ import DashboardOrganisasiPage from './pages/verifikasi/DashboardOrganisasiPage.
 import DashboardAnggotaPage from './pages/verifikasi/DashboardAnggotaPage.jsx'
 import ChatPage from './pages/chat/ChatPage.jsx'
 import MasterDataPage from './pages/admin/MasterDataPage.jsx'
-import RequireAuth from './context/RequireAuth.jsx'
-import AccessGuard from './context/AccessGuard.jsx'
+import RequireAuth from './components/guards/RequireAuth.jsx'
+import AccessGuard from './components/guards/AccessGuard.jsx'
 
 function App() {
   return (

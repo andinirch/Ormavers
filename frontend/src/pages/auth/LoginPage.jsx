@@ -8,7 +8,7 @@ import PlatformLogo from '../../components/PlatformLogo.jsx'
 import { isNonEmpty, requiredError } from '../../validation/rules.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import '../../styles/login.css'
-import { hapusStatusAwal } from '../../services/statusAwal.js'
+import { hapusStatusAwal } from '../../utils/statusAwal.js'
 
 function VerifiedMark() {
   return (

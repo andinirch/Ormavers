@@ -10,23 +10,14 @@ import { parseLocalDateTime, resolveEventStatus } from '../../utils/eventStatus.
 import '../../styles/admin.css'
 import '../../styles/event-management.css'
 import '../../styles/organization-dashboard.css'
+import { eventPoster, eventStatusLabel } from '../../utils/eventDisplay.js'
 
 function formatDate(value) {
   const date = parseLocalDateTime(value)
   return date ? date.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
 }
 
-function eventPoster(event) {
-  const poster = event.poster_utama || event.poster
-  const raw = typeof poster === 'string' ? poster : poster?.url || poster?.path_file || ''
-  if (!raw) return ''
-  if (/^https?:/i.test(raw)) return assetUrl(raw)
-  return assetUrl(String(raw).startsWith('/storage/') ? raw : `/storage/${String(raw).replace(/^\/+/, '')}`)
-}
 
-function eventStatusLabel(status) {
-  return status.key === 'dibuka' ? 'Pendaftaran Dibuka' : status.label
-}
 
 function DashboardOrganisasiPage() {
   const [dashboard, setDashboard] = useState(null)

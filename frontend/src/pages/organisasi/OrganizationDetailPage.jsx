@@ -7,7 +7,7 @@ import ImageLightbox from '../../components/ImageLightbox.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import ReportContentModal from '../../components/ReportContentModal.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { getOrganizationDetail } from '../../services/orgApi.js'
+import { getOrganizationDetail } from '../../api/orgApi.js'
 import '../../styles/organization-directory.css'
 
 function toDocumentationArray(value) {

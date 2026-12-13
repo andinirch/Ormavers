@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { PageIntro } from './DashboardSuperAdminPage.jsx'
-import { useAdminData } from '../../services/useAdminData.jsx'
+import { useAdminData } from '../../context/useAdminData.jsx'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import { UserForm } from '../../components/admin/adminForms.jsx'
 import '../../styles/users-page.css'

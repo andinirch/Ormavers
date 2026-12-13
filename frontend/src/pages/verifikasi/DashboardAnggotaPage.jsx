@@ -5,11 +5,12 @@ import PageHeader from '../../components/PageHeader.jsx'
 import { getProfile } from '../../api/profile.js'
 import { getExploredEvents } from '../../api/eventExploration.js'
 import { assetUrl } from '../../api/api.js'
-import { getOrganizationDetail } from '../../services/orgApi.js'
+import { getOrganizationDetail } from '../../api/orgApi.js'
 import { parseLocalDateTime, resolveEventStatus } from '../../utils/eventStatus.js'
 import '../../styles/admin.css'
 import '../../styles/event-management.css'
 import '../../styles/organization-dashboard.css'
+import { eventPoster, eventStatusLabel } from '../../utils/eventDisplay.js'
 
 function formatDateTime(value) {
   const date = parseLocalDateTime(value)
@@ -30,17 +31,7 @@ function jenisLabel(value) {
   return JENIS_LABEL[String(value ?? '').toLowerCase()] || value || 'Organisasi'
 }
 
-function eventPoster(event) {
-  const poster = event.poster || event.poster_utama
-  const raw = typeof poster === 'string' ? poster : poster?.url || poster?.path_file || ''
-  if (!raw) return ''
-  if (/^https?:/i.test(raw)) return assetUrl(raw)
-  return assetUrl(String(raw).startsWith('/storage/') ? raw : `/storage/${String(raw).replace(/^\/+/, '')}`)
-}
 
-function eventStatusLabel(status) {
-  return status.key === 'dibuka' ? 'Pendaftaran Dibuka' : status.label
-}
 
 function DashboardAnggotaPage() {
   const [dashboard, setDashboard] = useState(null)

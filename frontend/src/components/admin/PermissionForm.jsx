@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import AdminIcon from './admin/AdminIcon.jsx'
+import AdminIcon from './AdminIcon.jsx'
 
 function PermissionForm({ item, onClose, onSubmit }) {
   const [name, setName] = useState(item?.name ?? '')

@@ -14,8 +14,8 @@ import {
   validateRequiredFields,
 } from '../../validation/rules.js'
 import { registerBem } from '../../api/register.js'
-import { simpanStatusAwal } from '../../services/statusAwal.js'
-import { getUniversitas } from '../../services/orgApi.js'
+import { simpanStatusAwal } from '../../utils/statusAwal.js'
+import { getUniversitas } from '../../api/orgApi.js'
 import '../../styles/register-bem.css'
 
 const initialValues = {

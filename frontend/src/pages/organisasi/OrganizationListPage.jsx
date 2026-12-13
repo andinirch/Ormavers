@@ -4,7 +4,7 @@ import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import BidangSelect from '../../components/BidangSelect.jsx'
 import { getBidangOrganisasi } from '../../api/organizationManagement.js'
-import { getDirectoryOrganizations, searchOrganizations } from '../../services/orgApi.js'
+import { getDirectoryOrganizations, searchOrganizations } from '../../api/orgApi.js'
 import '../../styles/organization-directory.css'
 
 const ORG_TYPE_LABELS = {
