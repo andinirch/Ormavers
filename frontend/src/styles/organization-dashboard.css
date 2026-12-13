@@ -274,3 +274,34 @@
   .member-dashboard-page .member-section .member-event-card:nth-child(n+2),
   .organization-event-card:nth-child(n+2){display:none}
 }
+
+/* Dashboard Anggota: ukuran lebih ringkas */
+.member-section__heading h2{font-size:1.25rem;margin-bottom:.7rem}
+.member-section__heading--row a{font-size:.8rem}
+.member-dashboard-page>section.member-section{margin-top:.25rem}
+
+.member-organization-card{padding:.9rem 1.2rem;gap:1rem}
+.member-organization-card__logo{width:3.4rem;height:3.4rem}
+.member-organization-card__title h3{font-size:1.05rem}
+.member-organization-card__body p{font-size:.8rem}
+.member-organization-card__action{padding:.45rem .9rem;font-size:.76rem}
+
+.member-event-card{padding:.6rem;gap:.5rem}
+.member-event-card__poster{aspect-ratio:2/1}
+.member-event-card__body{gap:.3rem}
+.member-event-card__body h3{font-size:.88rem}
+.member-event-card__meta .event-card__pill{font-size:.68rem;padding:.2rem .55rem}
+.member-event-card__scope,.member-event-card__date,.member-event-card__organizer{font-size:.74rem}
+.member-event-card__footer{padding-top:.6rem}
+.member-event-card__action{padding:.4rem .5rem;font-size:.74rem}
+
+/* Transisi masuk Dashboard Anggota */
+.member-dashboard-page{animation:org-dashboard-in .35s ease both}
+.member-dashboard-page>*{animation:org-dashboard-in .4s ease both}
+.member-dashboard-page>*:nth-child(2){animation-delay:.06s}
+.member-dashboard-page>*:nth-child(3){animation-delay:.12s}
+.member-event-card{animation:org-dashboard-in .4s ease both}
+.member-event-card:nth-child(2){animation-delay:.08s}
+.member-event-card:nth-child(3){animation-delay:.16s}
+.member-event-card:nth-child(4){animation-delay:.24s}
+@media (prefers-reduced-motion:reduce){.member-dashboard-page,.member-dashboard-page>*,.member-event-card{animation:none}}

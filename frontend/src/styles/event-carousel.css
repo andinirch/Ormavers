@@ -1,0 +1,22 @@
+.event-carousel{position:relative;container-type:inline-size}
+.event-carousel__track{--cols:3;--gap:1rem;display:flex;gap:var(--gap);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-inline:16px;scrollbar-width:none;padding:8px 16px 28px;margin:-8px -16px -28px}
+.event-carousel__track::-webkit-scrollbar{display:none}
+.event-carousel__track>*{flex:0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));min-width:0;scroll-snap-align:start}
+@container (min-width:1300px){.event-carousel__track{--cols:4}}
+@container (max-width:720px){.event-carousel__track{--cols:2}}
+@container (max-width:460px){.event-carousel__track{--cols:1}}
+
+.event-carousel__nav{position:absolute;top:38%;z-index:3;display:grid;place-items:center;width:2.6rem;height:2.6rem;border:1px solid #dbe5ff;border-radius:50%;background:#fff;color:#2563eb;cursor:pointer;box-shadow:0 8px 20px -6px rgba(37,99,235,.35);transition:background .18s ease,color .18s ease,transform .18s ease}
+.event-carousel__nav:hover{background:#2563eb;color:#fff;transform:scale(1.08)}
+.event-carousel__nav:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.event-carousel__nav--prev{left:-.6rem}
+.event-carousel__nav--next{right:-.6rem}
+@media (prefers-reduced-motion:reduce){.event-carousel__track{scroll-behavior:auto}.event-carousel__nav{transition:none}}
+
+/* Lebar kartu tetap, lebih ramping */
+.event-carousel__track>*{flex:0 0 17rem}
+.event-carousel .bem-event-card__title{font-size:.92rem}
+.event-carousel .bem-event-card__date{font-size:.78rem}
+
+/* Kunci lebar kartu */
+.event-carousel .event-carousel__track>.bem-event-card{flex:0 0 15rem;width:15rem;min-width:0;max-width:15rem}

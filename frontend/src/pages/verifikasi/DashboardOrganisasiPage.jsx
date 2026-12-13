@@ -6,7 +6,7 @@ import { getOrganizationIdentity } from '../../api/organizationManagement.js'
 import { getMyEvents } from '../../api/eventManagement.js'
 import { getIncomingInvitations } from '../../api/eventInvitation.js'
 import { assetUrl } from '../../api/api.js'
-import { parseLocalDateTime } from '../../utils/eventStatus.js'
+import { parseLocalDateTime, resolveEventStatus } from '../../utils/eventStatus.js'
 import '../../styles/admin.css'
 import '../../styles/event-management.css'
 import '../../styles/organization-dashboard.css'
@@ -22,6 +22,10 @@ function eventPoster(event) {
   if (!raw) return ''
   if (/^https?:/i.test(raw)) return assetUrl(raw)
   return assetUrl(String(raw).startsWith('/storage/') ? raw : `/storage/${String(raw).replace(/^\/+/, '')}`)
+}
+
+function eventStatusLabel(status) {
+  return status.key === 'dibuka' ? 'Pendaftaran Dibuka' : status.label
 }
 
 function DashboardOrganisasiPage() {
@@ -105,7 +109,7 @@ function DashboardOrganisasiPage() {
 
           <section className="admin-panel">
             <div className="admin-panel-heading"><div><h2>Event Terbaru</h2><p>Event terbaru yang tersedia untuk organisasi Anda.</p></div><Link to="/verifikasi/kelola-event">Lihat Semua Event</Link></div>
-            {events.length ? <div className="organization-event-grid">{events.map((event) => <article className="organization-event-card" key={event.id_event || event.id}><div className="organization-event-card__poster">{eventPoster(event) ? <img src={eventPoster(event)} alt="" onError={(e) => { e.currentTarget.style.display = 'none' }} /> : <AdminIcon name="image" size={24} />}</div><div className="organization-event-card__body"><span className={`event-card__pill is-status ${event.status_event === 'selesai' ? 'is-done' : 'is-open'}`}>{event.status_event === 'selesai' ? 'Selesai' : 'Aktif'}</span><h3>{event.judul || 'Event tanpa judul'}</h3><p><AdminIcon name="calendar" size={14} /> {formatDate(event.tanggal_event)}</p><p className="organization-event-card__location"><AdminIcon name="map-pin" size={14} /><span>{event.location_name || event.lokasi || 'Lokasi belum ditentukan'}</span></p><div><Link className="admin-button admin-button--muted" to={`/verifikasi/kelola-event/${event.id_event || event.id}`}>Detail</Link><Link className="admin-button" to={`/verifikasi/kelola-event/${event.id_event || event.id}/edit`}>Kelola</Link></div></div></article>)}</div> : <div className="admin-empty organization-dashboard-empty"><strong>Belum ada event</strong><span>Event terbaru akan muncul setelah organisasi membuatnya.</span></div>}
+            {events.length ? <div className="organization-event-grid">{events.map((event) => <article className="organization-event-card" key={event.id_event || event.id}><div className="organization-event-card__poster">{eventPoster(event) ? <img src={eventPoster(event)} alt="" onError={(e) => { e.currentTarget.style.display = 'none' }} /> : <AdminIcon name="image" size={24} />}</div><div className="organization-event-card__body"><span className={`event-card__pill is-status ${resolveEventStatus(event).className}`}><span className="event-card__pill-dot" aria-hidden="true" /> {eventStatusLabel(resolveEventStatus(event))}</span><h3>{event.judul || 'Event tanpa judul'}</h3><p><AdminIcon name="calendar" size={14} /> {formatDate(event.tanggal_event)}</p><p className="organization-event-card__location"><AdminIcon name="map-pin" size={14} /><span>{event.location_name || event.lokasi || 'Lokasi belum ditentukan'}</span></p><div><Link className="admin-button admin-button--muted" to={`/verifikasi/kelola-event/${event.id_event || event.id}`}>Detail</Link><Link className="admin-button" to={`/verifikasi/kelola-event/${event.id_event || event.id}/edit`}>Kelola</Link></div></div></article>)}</div> : <div className="admin-empty organization-dashboard-empty"><strong>Belum ada event</strong><span>Event terbaru akan muncul setelah organisasi membuatnya.</span></div>}
           </section>
         </>
       )}

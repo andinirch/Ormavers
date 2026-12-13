@@ -6,7 +6,7 @@ import { getProfile } from '../../api/profile.js'
 import { getExploredEvents } from '../../api/eventExploration.js'
 import { assetUrl } from '../../api/api.js'
 import { getOrganizationDetail } from '../../services/orgApi.js'
-import { parseLocalDateTime } from '../../utils/eventStatus.js'
+import { parseLocalDateTime, resolveEventStatus } from '../../utils/eventStatus.js'
 import '../../styles/admin.css'
 import '../../styles/event-management.css'
 import '../../styles/organization-dashboard.css'
@@ -36,6 +36,10 @@ function eventPoster(event) {
   if (!raw) return ''
   if (/^https?:/i.test(raw)) return assetUrl(raw)
   return assetUrl(String(raw).startsWith('/storage/') ? raw : `/storage/${String(raw).replace(/^\/+/, '')}`)
+}
+
+function eventStatusLabel(status) {
+  return status.key === 'dibuka' ? 'Pendaftaran Dibuka' : status.label
 }
 
 function DashboardAnggotaPage() {
@@ -90,7 +94,7 @@ function DashboardAnggotaPage() {
               <article className="member-organization-card">
                 <div className="member-organization-card__logo">{organization.logo ? <img src={assetUrl(organization.logo)} alt={`Logo ${organization.nama_organisasi}`} /> : <AdminIcon name="building" size={28} />}</div>
                 <div className="member-organization-card__body">
-                  <div className="member-organization-card__title"><h3>{organization.nama_organisasi}</h3><span className="admin-badge admin-badge--aktif">Anggota Aktif</span></div>
+                  <div className="member-organization-card__title"><h3>{organization.nama_organisasi}</h3></div>
                   <p>{organization.nama_universitas || '—'}</p>
                   <p>{jenisLabel(organization.jenis_organisasi)}{periode ? ` • Periode ${periode}` : ''}</p>
                 </div>
@@ -104,7 +108,7 @@ function DashboardAnggotaPage() {
               <article className="member-event-card" key={event.id_event || event.id}>
                 <div className="member-event-card__poster">{eventPoster(event) ? <img src={eventPoster(event)} alt="" onError={(e) => { e.currentTarget.style.display = 'none' }} /> : <AdminIcon name="image" size={24} />}</div>
                 <div className="member-event-card__body">
-                  <div className="member-event-card__meta"><span className="event-card__pill is-status is-open">Aktif</span><span className="member-event-card__scope">{event.jangkauan === 'multi_universitas' ? 'Umum' : 'Internal'}</span></div>
+                  <div className="member-event-card__meta"><span className={`event-card__pill is-status ${resolveEventStatus(event).className}`}><span className="event-card__pill-dot" aria-hidden="true" /> {eventStatusLabel(resolveEventStatus(event))}</span><span className="member-event-card__scope">{event.jangkauan === 'multi_universitas' ? 'Umum' : 'Internal'}</span></div>
                   <h3>{event.judul || 'Event tanpa judul'}</h3>
                   <p className="member-event-card__date"><AdminIcon name="calendar" size={14} /> {formatDateTime(event.tanggal_event)}</p>
                   {event.organisasi?.nama_organisasi ? <p className="member-event-card__organizer">Diselenggarakan oleh {event.organisasi.nama_organisasi}</p> : null}
