@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import TextInput from '../components/form/TextInput.jsx'
-import PasswordInput from '../components/form/PasswordInput.jsx'
-import SubmitButton from '../components/form/SubmitButton.jsx'
-import FormMessage from '../components/form/FormMessage.jsx'
-import PlatformLogo from '../components/PlatformLogo.jsx'
-import { isNonEmpty, requiredError } from '../validation/rules.js'
-import { useAuth } from '../context/AuthContext.jsx'
-import '../styles/login.css'
-import { hapusStatusAwal } from '../services/statusAwal.js'
+import TextInput from '../../components/form/TextInput.jsx'
+import PasswordInput from '../../components/form/PasswordInput.jsx'
+import SubmitButton from '../../components/form/SubmitButton.jsx'
+import FormMessage from '../../components/form/FormMessage.jsx'
+import PlatformLogo from '../../components/PlatformLogo.jsx'
+import { isNonEmpty, requiredError } from '../../validation/rules.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+import '../../styles/login.css'
+import { hapusStatusAwal } from '../../services/statusAwal.js'
 
 function VerifiedMark() {
   return (

@@ -1,14 +1,14 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import AppShell from './layouts/AppShell.jsx'
-import RegistrationStatusPage from './pages/RegistrationStatusPage.jsx'
+import RegistrationStatusPage from './pages/auth/RegistrationStatusPage.jsx'
 import AuthLayout from './components/AuthLayout.jsx'
-import LoginPage from './pages/LoginPage.jsx'
-import RegisterBemPage from './pages/RegisterBemPage.jsx'
-import RegisterHmjUkmPage from './pages/RegisterHmjUkmPage.jsx'
-import RegisterAnggotaPage from './pages/RegisterAnggotaPage.jsx'
+import LoginPage from './pages/auth/LoginPage.jsx'
+import RegisterBemPage from './pages/auth/RegisterBemPage.jsx'
+import RegisterHmjUkmPage from './pages/auth/RegisterHmjUkmPage.jsx'
+import RegisterAnggotaPage from './pages/auth/RegisterAnggotaPage.jsx'
 import AdminShell from './layouts/AdminShell.jsx'
-import DashboardPage from './pages/admin/DashboardPage.jsx'
+import DashboardSuperAdminPage from './pages/admin/DashboardSuperAdminPage.jsx'
 import DashboardAdministratorPage from './pages/admin/DashboardAdministratorPage.jsx'
 import UsersPage from './pages/admin/UsersPage.jsx'
 import RolesPage from './pages/admin/RolesPage.jsx'
@@ -20,12 +20,12 @@ import ContentReportDetailPage from './pages/admin/ContentReportDetailPage.jsx'
 import AccountSanctionPage from './pages/admin/AccountSanctionPage.jsx'
 import SanctionedAccountsPage from './pages/admin/SanctionedAccountsPage.jsx'
 import SanctionedAccountDetailPage from './pages/admin/SanctionedAccountDetailPage.jsx'
-import OrganizationProfilePage from './pages/OrganizationProfilePage.jsx'
-import DirectoryPage from './pages/DirectoryPage.jsx'
-import OrganizationListPage from './pages/OrganizationListPage.jsx'
-import OrganizationDetailPage from './pages/OrganizationDetailPage.jsx'
-import OrganizationManagementPage from './pages/OrganizationManagementPage.jsx'
-import OrganizationPortfolioPage from './pages/OrganizationPortfolioPage.jsx'
+import OrganizationProfilePage from './pages/organisasi/OrganizationProfilePage.jsx'
+import DirectoryPage from './pages/organisasi/DirectoryPage.jsx'
+import OrganizationListPage from './pages/organisasi/OrganizationListPage.jsx'
+import OrganizationDetailPage from './pages/organisasi/OrganizationDetailPage.jsx'
+import OrganizationManagementPage from './pages/organisasi/OrganizationManagementPage.jsx'
+import OrganizationPortfolioPage from './pages/organisasi/OrganizationPortfolioPage.jsx'
 import OrganizationEventPage from './pages/event/OrganizationEventPage.jsx'
 import EventFormPage from './pages/event/EventFormPage.jsx'
 import OrganizationEventDetailPage from './pages/event/OrganizationEventDetailPage.jsx'
@@ -78,7 +78,7 @@ function App() {
              <Route path="/admin/data-master" element={<MasterDataPage />} />
           </Route>
           <Route element={<AccessGuard roles={['super_admin']} />}>
-            <Route path="/superadmin" element={<DashboardPage />} />
+            <Route path="/superadmin" element={<DashboardSuperAdminPage />} />
             <Route path="/superadmin/pengguna" element={<UsersPage />} />
             <Route path="/admin-panel/activities" element={<ActivityLogPage />} />
           </Route>

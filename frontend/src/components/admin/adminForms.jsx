@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useAdminData } from '../services/useAdminData.jsx'
-import AdminIcon from './admin/AdminIcon.jsx'
-import PasswordInput from './form/PasswordInput.jsx'
+import { useAdminData } from '../../services/useAdminData.jsx'
+import AdminIcon from './AdminIcon.jsx'
+import PasswordInput from '../form/PasswordInput.jsx'
 
 const ROLE_BAWAAN = ['super_admin', 'administrator', 'akun_bem', 'akun_hmj_ukm', 'anggota']
 const PERMISSION_MODULES = [

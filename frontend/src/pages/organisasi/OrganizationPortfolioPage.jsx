@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import Swal from 'sweetalert2'
-import AdminIcon from '../components/admin/AdminIcon.jsx'
-import ImageWithFallback from '../components/ImageWithFallback.jsx'
-import ImageLightbox from '../components/ImageLightbox.jsx'
-import PageHeader from '../components/PageHeader.jsx'
-import { useObjectUrl } from '../hooks/useObjectUrl.js'
-import { assetUrl } from '../api/api.js'
+import AdminIcon from '../../components/admin/AdminIcon.jsx'
+import ImageWithFallback from '../../components/ImageWithFallback.jsx'
+import ImageLightbox from '../../components/ImageLightbox.jsx'
+import PageHeader from '../../components/PageHeader.jsx'
+import { useObjectUrl } from '../../hooks/useObjectUrl.js'
+import { assetUrl } from '../../api/api.js'
 
 function toDocumentationArray(value) {
   if (Array.isArray(value)) return value.filter(Boolean)
@@ -21,8 +21,8 @@ function normalizePortfolioItems(items) {
       .filter(Boolean),
   }))
 }
-import { listOrganizationPortfolios, getOrganizationPortfolio, createOrganizationPortfolio, updateOrganizationPortfolio, deleteOrganizationPortfolio } from '../api/organizationManagement.js'
-import '../styles/organization-portfolio.css'
+import { listOrganizationPortfolios, getOrganizationPortfolio, createOrganizationPortfolio, updateOrganizationPortfolio, deleteOrganizationPortfolio } from '../../api/organizationManagement.js'
+import '../../styles/organization-portfolio.css'
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024
 const EMPTY_FORM = { judul: '', tahun: '', deskripsi: '', youtube_url: '' }

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import Swal from 'sweetalert2'
-import AdminIcon from '../components/admin/AdminIcon.jsx'
-import ImageWithFallback from '../components/ImageWithFallback.jsx'
-import ImageLightbox from '../components/ImageLightbox.jsx'
-import PageHeader from '../components/PageHeader.jsx'
-import ReportContentModal from '../components/ReportContentModal.jsx'
-import { useAuth } from '../context/AuthContext.jsx'
-import { getOrganizationDetail } from '../services/orgApi.js'
-import '../styles/organization-directory.css'
+import AdminIcon from '../../components/admin/AdminIcon.jsx'
+import ImageWithFallback from '../../components/ImageWithFallback.jsx'
+import ImageLightbox from '../../components/ImageLightbox.jsx'
+import PageHeader from '../../components/PageHeader.jsx'
+import ReportContentModal from '../../components/ReportContentModal.jsx'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { getOrganizationDetail } from '../../services/orgApi.js'
+import '../../styles/organization-directory.css'
 
 function toDocumentationArray(value) {
   if (Array.isArray(value)) return value.filter(Boolean)

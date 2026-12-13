@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
-import { useAuth } from '../context/AuthContext.jsx'
-import { getProfile, updatePassword, updateProfile, uploadProfilePhoto } from '../api/profile.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { getProfile, updatePassword, updateProfile, uploadProfilePhoto } from '../../api/profile.js'
 
-import { getMyRegistrationStatus } from '../services/registrationStatusApi.js'
-import { findBemInduk, findBemIndukInfo, getOrganizationDetail } from '../services/orgApi.js'
+import { getMyRegistrationStatus } from '../../services/registrationStatusApi.js'
+import { findBemInduk, findBemIndukInfo, getOrganizationDetail } from '../../services/orgApi.js'
 import Swal from 'sweetalert2'
-import AdminIcon from '../components/admin/AdminIcon.jsx'
-import ImageLightbox from '../components/ImageLightbox.jsx'
-import PasswordInput from '../components/form/PasswordInput.jsx'
-import PageHeader from '../components/PageHeader.jsx'
-import { useObjectUrl } from '../hooks/useObjectUrl.js'
-import '../styles/profile.css'
+import AdminIcon from '../../components/admin/AdminIcon.jsx'
+import ImageLightbox from '../../components/ImageLightbox.jsx'
+import PasswordInput from '../../components/form/PasswordInput.jsx'
+import PageHeader from '../../components/PageHeader.jsx'
+import { useObjectUrl } from '../../hooks/useObjectUrl.js'
+import '../../styles/profile.css'
 
 function resolveAssetUrl(url) {
   if (!url) return null
