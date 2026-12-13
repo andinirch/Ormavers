@@ -207,7 +207,7 @@ class LaporanKonten extends Model
     }
 
     /**
-     * ORMV-1-37: Ambil data konten (event atau portofolio) jika masih tersedia.
+     * ORMV-1-37: Ambil data konten (event atau portofolio) beserta poster/dokumentasi jika masih tersedia.
      */
     public static function getKonten(string $jenisKonten, ?int $idEvent, ?int $idPortofolio): ?array
     {
@@ -216,7 +216,10 @@ class LaporanKonten extends Model
                 return null;
             }
 
-            $event = Event::query()->find($idEvent);
+            $event = Event::query()
+                ->with(['posterUtama', 'posters'])
+                ->find($idEvent);
+
             if (! $event) {
                 return null;
             }
@@ -226,6 +229,7 @@ class LaporanKonten extends Model
                 'id'              => $event->id,
                 'judul'           => $event->judul ?? null,
                 'status_moderasi' => $event->status_moderasi ?? 'aktif',
+                'poster_utama'    => $event->posterUtama?->toArray(),
                 'data'            => $event->toArray(),
             ];
         }
@@ -235,7 +239,10 @@ class LaporanKonten extends Model
                 return null;
             }
 
-            $portofolio = Portofolio::query()->find($idPortofolio);
+            $portofolio = Portofolio::query()
+                ->with(['event.posterUtama'])
+                ->find($idPortofolio);
+
             if (! $portofolio) {
                 return null;
             }
@@ -245,6 +252,7 @@ class LaporanKonten extends Model
                 'id'              => $portofolio->id_portofolio,
                 'judul'           => $portofolio->judul ?? null,
                 'status_moderasi' => $portofolio->status_moderasi ?? 'aktif',
+                'dokumentasi'     => $portofolio->dokumentasi,
                 'data'            => $portofolio->toArray(),
             ];
         }
@@ -479,9 +487,9 @@ class LaporanKonten extends Model
     /**
      * ORMV-1-40: Tolak laporan konten dan pulihkan status konten jika sebelumnya disuspend.
      */
-    public static function tolakLaporan(int $idLaporan, int $idPenggunaAdmin): array
+    public static function tolakLaporan(int $idLaporan, int $idPenggunaAdmin, ?string $alasan = null): array
     {
-        return DB::transaction(function () use ($idLaporan, $idPenggunaAdmin) {
+        return DB::transaction(function () use ($idLaporan, $idPenggunaAdmin, $alasan) {
             $laporan = self::where('id_laporan', $idLaporan)
                 ->lockForUpdate()
                 ->first();
@@ -549,11 +557,16 @@ class LaporanKonten extends Model
                 }
             }
 
+            $alasanBersih = $alasan !== null ? trim($alasan) : '';
+            $keteranganLog = $alasanBersih !== ''
+                ? 'Tolak laporan: ' . $alasanBersih
+                : 'Tolak laporan';
+
             // 3. INSERT INTO log_aktivitas
             $logAktivitas = LogAktivitas::create([
                 'id_pengguna'     => $idPenggunaAdmin,
                 'jenis_aktivitas' => 'moderasi',
-                'keterangan'      => 'Tolak laporan',
+                'keterangan'      => $keteranganLog,
                 'waktu_aktivitas' => now(),
             ]);
 
@@ -562,6 +575,7 @@ class LaporanKonten extends Model
                 'laporan'           => $laporan->fresh(['organisasiTerlapor:id_organisasi,nama_organisasi,jenis_organisasi']),
                 'konten'            => $kontenRingkas,
                 'konten_dipulihkan' => $kontenDipulihkan,
+                'alasan'            => $alasanBersih !== '' ? $alasanBersih : null,
                 'log_aktivitas'     => $logAktivitas,
             ];
         });

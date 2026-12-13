@@ -507,9 +507,9 @@ class LaporanService
     /**
      * ORMV-1-40: Tolak laporan konten dan pulihkan konten jika sebelumnya disuspend.
      */
-    public function tolakLaporan(int $idLaporan, Pengguna $admin): array
+    public function tolakLaporan(int $idLaporan, Pengguna $admin, ?string $alasan = null): array
     {
-        $hasil = LaporanKonten::tolakLaporan($idLaporan, (int) $admin->id_pengguna);
+        $hasil = LaporanKonten::tolakLaporan($idLaporan, (int) $admin->id_pengguna, $alasan);
 
         if ($hasil['status'] === 'not_found') {
             return [
@@ -537,6 +537,7 @@ class LaporanService
                 'laporan'           => $hasil['laporan'],
                 'konten'            => $hasil['konten'],
                 'konten_dipulihkan' => $hasil['konten_dipulihkan'],
+                'alasan'            => $hasil['alasan'],
             ],
         ];
     }

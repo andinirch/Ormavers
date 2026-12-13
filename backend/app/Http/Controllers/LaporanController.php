@@ -242,7 +242,15 @@ class LaporanController extends Controller
      */
     public function tolak(Request $request, int $id): JsonResponse
     {
-        $result = $this->laporanService->tolakLaporan($id, $request->user());
+        $validated = $request->validate([
+            'alasan' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $result = $this->laporanService->tolakLaporan(
+            $id,
+            $request->user(),
+            $validated['alasan'] ?? null
+        );
 
         if (isset($result['error'])) {
             return response()->json([
