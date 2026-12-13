@@ -6,7 +6,7 @@ import {
   listMemberRequests,
   getMemberKtm,
   rejectMemberRequest,
-} from '../../services/verification/verificationApi.js'
+} from '../../api/verificationApi.js'
 import {
   ConfirmationModal,
   Toast,

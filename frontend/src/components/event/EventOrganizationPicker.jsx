@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AdminIcon from '../admin/AdminIcon.jsx'
 import { assetUrl } from '../../api/api.js'
-import { getUniversitas, searchOrganizations } from '../../services/orgApi.js'
+import { getUniversitas, searchOrganizations } from '../../api/orgApi.js'
 
 function OrgLogo({ src, name }) {
   const [failed, setFailed] = useState(false)

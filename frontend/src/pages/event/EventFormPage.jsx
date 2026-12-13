@@ -1,4 +1,4 @@
-import { getMyRegistrationStatus } from '../../services/registrationStatusApi.js'
+import { getMyRegistrationStatus } from '../../api/registrationStatusApi.js'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import Swal from 'sweetalert2'

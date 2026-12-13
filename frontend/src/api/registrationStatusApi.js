@@ -1,4 +1,4 @@
-import api from '../api/api.js'
+import api from './api.js'
 
 // Kotak unggah ulang mengikuti urutan tetap; hanya dokumen yang ditandai verifikator (dokumen_ditolak).
 export const DOKUMEN_UNGGAH_ULANG = {

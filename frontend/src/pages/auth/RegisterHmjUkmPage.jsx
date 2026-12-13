@@ -8,9 +8,9 @@ import SubmitButton from '../../components/form/SubmitButton.jsx'
 import OrmaLogo from '../../components/OrmaLogo.jsx'
 import Footer from '../../components/Footer.jsx'
 import UploadImagePreview from '../../components/UploadImagePreview.jsx'
-import { getUniversitasAktif } from '../../services/orgApi.js'
+import { getUniversitasAktif } from '../../api/orgApi.js'
 import { registerHmjUkm } from '../../api/register.js'
-import { simpanStatusAwal } from '../../services/statusAwal.js'
+import { simpanStatusAwal } from '../../utils/statusAwal.js'
 import {
   isNonEmpty,
   requiredError,

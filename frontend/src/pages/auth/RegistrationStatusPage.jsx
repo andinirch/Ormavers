@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import StatusCard from '../../components/status/StatusCard.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { ajukanUlangFotoKtm, getMyRegistrationStatus, resubmitSk } from '../../services/registrationStatusApi.js'
-import { ambilStatusAwal } from '../../services/statusAwal.js'
+import { ajukanUlangFotoKtm, getMyRegistrationStatus, resubmitSk } from '../../api/registrationStatusApi.js'
+import { ambilStatusAwal } from '../../utils/statusAwal.js'
 
 function RegistrationStatusPage() {
   const { user } = useAuth()

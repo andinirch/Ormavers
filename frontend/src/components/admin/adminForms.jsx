@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAdminData } from '../../services/useAdminData.jsx'
+import { useAdminData } from '../../context/useAdminData.jsx'
 import AdminIcon from './AdminIcon.jsx'
 import PasswordInput from '../form/PasswordInput.jsx'
 

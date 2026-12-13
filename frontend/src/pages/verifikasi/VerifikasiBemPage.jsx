@@ -12,13 +12,13 @@ import {
   listMemberRequests,
   rejectHmjRegistration,
   rejectMemberRequest,
-} from '../../services/verification/verificationApi.js'
+} from '../../api/verificationApi.js'
 import {
   ConfirmationModal,
   DocumentModal,
   Toast,
 } from '../../components/verification/VerificationPanel.jsx'
-import { clearOrganizationCaches } from '../../services/orgApi.js'
+import { clearOrganizationCaches } from '../../api/orgApi.js'
 import RejectDocumentOptions from '../../components/verification/RejectDocumentOptions.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 

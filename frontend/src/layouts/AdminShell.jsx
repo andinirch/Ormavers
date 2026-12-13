@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { AdminDataProvider } from '../services/adminData.jsx'
+import { AdminDataProvider } from '../context/AdminDataProvider.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import AdminIcon from '../components/admin/AdminIcon.jsx'
 import Sidebar from '../components/Sidebar.jsx'

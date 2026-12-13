@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { Link } from 'react-router-dom'
-import { useAdminData } from '../../services/useAdminData.jsx'
+import { useAdminData } from '../../context/useAdminData.jsx'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
-import PermissionForm from '../../components/PermissionForm.jsx'
+import PermissionForm from '../../components/admin/PermissionForm.jsx'
 import '../../styles/permission-page.css'
 
 const MODULES = {

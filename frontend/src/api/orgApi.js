@@ -1,5 +1,5 @@
-import api, { assetUrl, responseData } from '../api/api.js'
-import { clearCache, clearCacheByPrefix, getFromCache, setInCache } from './cacheService.js'
+import api, { assetUrl, responseData } from './api.js'
+import { clearCache, clearCacheByPrefix, getFromCache, setInCache } from '../utils/cacheService.js'
 
 // Cache TTLs (dalam milliseconds)
 const CACHE_TTL_UNIVERSITAS = 10 * 60 * 1000 // 10 menit
