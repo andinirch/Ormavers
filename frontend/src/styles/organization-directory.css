@@ -944,6 +944,42 @@
   text-decoration: underline;
 }
 
+.organization-detail-portfolio-report {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 12px;
+  color: #dc2626;
+  background: #fff;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .2s, border-color .2s, transform .15s ease;
+}
+
+.organization-detail-portfolio-report:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.organization-detail-portfolio-report:active {
+  transform: scale(.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .organization-detail-portfolio-report {
+    transition: none;
+  }
+
+  .organization-detail-portfolio-report:active {
+    transform: none;
+  }
+}
+
 @media (max-width: 560px) {
   .organization-detail-portfolio-item {
     grid-template-columns: 1fr;

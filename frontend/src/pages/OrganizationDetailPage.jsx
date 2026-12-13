@@ -5,6 +5,8 @@ import AdminIcon from '../components/admin/AdminIcon.jsx'
 import ImageWithFallback from '../components/ImageWithFallback.jsx'
 import ImageLightbox from '../components/ImageLightbox.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import ReportContentModal from '../components/ReportContentModal.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { getOrganizationDetail } from '../services/orgApi.js'
 import '../styles/organization-directory.css'
 
@@ -117,6 +119,10 @@ function DetailPortfolioDescription({ text }) {
 }
 
 function OrganizationDetailPage() {
+  const { user, roles } = useAuth()
+  const roleNames = roles.map((role) => typeof role === 'string' ? role : role?.name).filter(Boolean)
+  const canReport = user?.peran === 'akun_organisasi'
+    && (roleNames.includes('akun_bem') || roleNames.includes('akun_hmj_ukm'))
   const openContact = (contact) => {
     const url = normalizeContactUrl(contact?.tautan)
     if (url) window.open(url, '_blank', 'noopener,noreferrer')
@@ -129,6 +135,7 @@ function OrganizationDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [lightbox, setLightbox] = useState(null)
+  const [reportTarget, setReportTarget] = useState(null)
   const portfolioGroups = groupPortfolioByYear(organization?.portfolio)
   const directoryRoot = pathname.startsWith('/superadmin/')
     ? '/superadmin/direktori'
@@ -272,6 +279,15 @@ function OrganizationDetailPage() {
                               <h4>{item.judul}</h4>
                               <DetailPortfolioDescription text={item.deskripsi} />
                               <DetailPortfolioYouTube url={item.youtube_url} title={item.judul} />
+                              {canReport && item.id_portofolio && (
+                                <button
+                                  type="button"
+                                  className="organization-detail-portfolio-report"
+                                  onClick={() => setReportTarget(item.id_portofolio)}
+                                >
+                                  <AdminIcon name="flag" size={14} /> Laporkan
+                                </button>
+                              )}
                             </div>
                           </article>
                         )
@@ -306,6 +322,14 @@ function OrganizationDetailPage() {
             </section>
           </aside>
         </div>
+      )}
+
+      {reportTarget && (
+        <ReportContentModal
+          jenisKonten="portofolio"
+          idKonten={reportTarget}
+          onClose={() => setReportTarget(null)}
+        />
       )}
 
       {lightbox && (

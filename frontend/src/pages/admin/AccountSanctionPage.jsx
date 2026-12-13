@@ -1,56 +1,82 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
+import { getSanctionForm, submitAccountSanction } from '../../api/accountSanctions.js'
 import '../../styles/account-sanction.css'
 
-const VIOLATION_HISTORY = [
-  { date: '12 Januari 2025', level: 'Rendah', title: 'Peringatan Tertulis & Pembinaan', description: 'Konten promosi acara tidak mencantumkan identitas panitia resmi.' },
-  { date: '04 November 2024', level: 'Sedang', title: 'Pembatasan Fitur Publikasi (7 Hari)', description: 'Penggunaan tautan eksternal yang tidak terverifikasi pada deskripsi kegiatan.' },
-  { date: '19 Agustus 2024', level: 'Rendah', title: 'Pernyataan Tidak Mengulangi', description: 'Duplikasi unggahan pengumuman kolaborasi lintas kampus.' },
-]
-
-const FEATURE_OPTIONS = ['Publikasi Acara & Konten', 'Profil Organisasi', 'Portofolio']
+const FEATURE_OPTIONS = ['Ajakan Kolaborasi', 'Unggah Event', 'Unggah Portofolio', 'Kelola Anggota']
 
 export default function AccountSanctionPage() {
   const { id } = useParams()
-  const [level, setLevel] = useState('sedang')
-  const [feature, setFeature] = useState(FEATURE_OPTIONS[0])
-  const [duration, setDuration] = useState('14')
+  const navigate = useNavigate()
+  const [form, setForm] = useState(null)
+  const [level, setLevel] = useState('')
+  const [feature, setFeature] = useState('')
+  const [duration, setDuration] = useState('')
   const [highAction, setHighAction] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const handleSubmit = (event) => {
+  useEffect(() => {
+    let active = true
+    getSanctionForm(id)
+      .then((result) => {
+        if (!active) return
+        const data = result?.data || {}
+        setForm(data)
+        setLevel(data.opsi_sanksi?.[0]?.tingkat || '')
+        setFeature(FEATURE_OPTIONS[0])
+      })
+      .catch((requestError) => { if (active) setError(requestError.response?.data?.message || 'Form sanksi gagal dimuat.') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [id])
+
+  if (loading) return <main className="admin-page account-sanction-page"><PageHeader title="Beri Sanksi Akun" breadcrumb={['Admin Panel', 'Laporan Konten', 'Beri Sanksi Akun']} icon="shield-check" backTo={`/admin/laporan-konten/${id}`} /><div className="account-sanction-card"><p>Memuat data sanksi...</p></div></main>
+  if (error || !form) return <main className="admin-page account-sanction-page"><PageHeader title="Beri Sanksi Akun" breadcrumb={['Admin Panel', 'Laporan Konten', 'Beri Sanksi Akun']} icon="shield-check" backTo={`/admin/laporan-konten/${id}`} /><div className="account-sanction-card"><p className="account-sanction-error">{error || 'Data form sanksi tidak tersedia.'}</p></div></main>
+
+  const organization = form.organisasi_terlapor || {}
+  const options = Array.isArray(form.opsi_sanksi) ? form.opsi_sanksi : []
+  const selectedOption = options.find((item) => item.tingkat === level)
+  const mediumOption = options.find((item) => item.tingkat === 'sedang')
+  const thresholdReached = Boolean(form.memenuhi_ambang_batas)
+  const history = form.riwayat_pelanggaran || []
+
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    setNotice('Sanksi siap diterapkan setelah endpoint backend tersedia.')
+    if (submitting) return
+    const bentuk = level === 'sedang' ? mediumOption?.bentuk?.[0] : level === 'tinggi' ? highAction : selectedOption?.bentuk?.[0]
+    if (!level || !bentuk || (level === 'sedang' && (!feature || !duration)) || (level === 'tinggi' && !highAction)) {
+      setError('Lengkapi pilihan sanksi sesuai tingkat yang dipilih.')
+      return
+    }
+    if (!window.confirm('Apakah Anda yakin ingin memberikan sanksi ini?')) return
+    setError('')
+    setNotice('')
+    setSubmitting(true)
+    try {
+      const result = await submitAccountSanction(id, { tingkat: level, bentuk, fitur: level === 'sedang' ? feature : null, jangka_waktu: level === 'sedang' ? Number(duration) : null })
+      setNotice(result?.message || 'Sanksi berhasil diberikan.')
+      setTimeout(() => navigate(`/admin/laporan-konten/${id}`, { replace: true }), 700)
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Sanksi gagal diberikan.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
-  return (
-    <main className="admin-page account-sanction-page">
-      <PageHeader title="Beri Sanksi Akun" breadcrumb={['Admin Panel', 'Laporan Konten', 'Beri Sanksi Akun']} icon="shield-check" backTo={`/admin/laporan-konten/${id}`} />
-      <div className="account-sanction-grid">
-        <div className="account-sanction-context">
-          <section className="account-sanction-card">
-            <h2>Organisasi Pemilik Konten</h2>
-            <div className="account-sanction-org"><span className="account-sanction-logo"><AdminIcon name="image" size={24} /></span><div><strong>BEM UMG</strong><span className="account-sanction-status">Dalam Peninjauan</span><small>Universitas Muhammadiyah Gresik</small></div></div>
-          </section>
-          <section className="account-sanction-card">
-            <div className="account-sanction-card-heading"><h2>Indikator Ambang Batas</h2><span className="account-sanction-threshold">3/3 Terpenuhi</span></div>
-            <p>Jumlah pelapor: 3 dari ambang batas 3</p><div className="account-sanction-progress"><span /></div>
-          </section>
-          <section className="account-sanction-card account-sanction-history"><h2>Riwayat Pelanggaran</h2><div className="account-sanction-timeline">{VIOLATION_HISTORY.map((item, index) => <article key={`${item.date}-${index}`}><span className={`account-sanction-timeline-dot${index === 0 ? ' is-current' : ''}`} /><div><div className="account-sanction-history-meta"><small>{item.date}</small><span>{item.level}</span></div><strong>{item.title}</strong><p>{item.description}</p></div></article>)}</div></section>
-        </div>
-        <form className="account-sanction-card account-sanction-form" onSubmit={handleSubmit}>
-          <h2>Pilih Tingkat Sanksi</h2><p className="account-sanction-helper">Tentukan tingkat sanksi yang sesuai berdasarkan riwayat pelanggaran dan jumlah laporan.</p>
-          <div className="account-sanction-options">
-            <label className={`account-sanction-option${level === 'rendah' ? ' is-selected' : ''}`}><input type="radio" name="level" value="rendah" checked={level === 'rendah'} onChange={() => setLevel('rendah')} /><span className="account-sanction-radio" /><span className="account-sanction-option-content"><span className="account-sanction-option-title"><strong>Rendah</strong>{level === 'rendah' && <em>Dipilih</em>}</span><small>Akun ditandai wajib mencentang pernyataan pada login berikutnya.</small></span></label>
-            <label className={`account-sanction-option${level === 'sedang' ? ' is-selected' : ''}`}><input type="radio" name="level" value="sedang" checked={level === 'sedang'} onChange={() => setLevel('sedang')} /><span className="account-sanction-radio" /><span className="account-sanction-option-content"><span className="account-sanction-option-title"><strong>Sedang</strong>{level === 'sedang' && <em>Dipilih</em>}</span><small>Pembatasan fitur diterapkan melalui hak akses selama jangka waktu yang ditentukan.</small><div className="account-sanction-fields"><div><label htmlFor="sanction-feature">Pilih fitur yang dibatasi</label><select id="sanction-feature" disabled={level !== 'sedang'} value={feature} onChange={(event) => setFeature(event.target.value)}>{FEATURE_OPTIONS.map((item) => <option key={item}>{item}</option>)}</select></div><div><label htmlFor="sanction-duration">Jangka waktu (dalam hari)</label><input id="sanction-duration" disabled={level !== 'sedang'} type="number" min="1" value={duration} onChange={(event) => setDuration(event.target.value)} /></div></div></span></label>
-            <label className={`account-sanction-option${level === 'tinggi' ? ' is-selected' : ''}`}><input type="radio" name="level" value="tinggi" checked={level === 'tinggi'} onChange={() => setLevel('tinggi')} /><span className="account-sanction-radio" /><span className="account-sanction-option-content"><span className="account-sanction-option-title"><strong>Tinggi</strong>{level === 'tinggi' && <em>Dipilih</em>}</span><small>Akun ditangguhkan atau dinonaktifkan.</small><div className="account-sanction-high-options"><label htmlFor="sanction-suspend"><input id="sanction-suspend" type="radio" name="highAction" value="ditangguhkan" checked={highAction === 'ditangguhkan'} disabled={level !== 'tinggi'} onChange={() => setHighAction('ditangguhkan')} />Penangguhan Sementara</label><label htmlFor="sanction-deactivate"><input id="sanction-deactivate" type="radio" name="highAction" value="nonaktif" checked={highAction === 'nonaktif'} disabled={level !== 'tinggi'} onChange={() => setHighAction('nonaktif')} />Penonaktifan Permanen</label></div></span></label>
-          </div>
-          {notice && <p className="account-sanction-notice" role="status">{notice}</p>}
-          <div className="account-sanction-actions"><Link to={`/admin/laporan-konten/${id}`} className="account-sanction-cancel">Batal</Link><button type="submit">Beri Sanksi</button></div>
-        </form>
+  return <main className="admin-page account-sanction-page">
+    <PageHeader title="Beri Sanksi Akun" breadcrumb={['Admin Panel', 'Laporan Konten', 'Beri Sanksi Akun']} icon="shield-check" backTo={`/admin/laporan-konten/${id}`} />
+    <div className="account-sanction-grid">
+      <div className="account-sanction-context">
+        <section className="account-sanction-card"><h2>Organisasi Pemilik Konten</h2><div className="account-sanction-org"><span className="account-sanction-logo"><AdminIcon name="image" size={24} /></span><div><strong>{organization.nama_organisasi || '-'}</strong><small>{organization.nama_universitas || organization.universitas?.nama_universitas || '-'}</small></div></div></section>
+        <section className="account-sanction-card"><div className="account-sanction-card-heading"><h2>Indikator Ambang Batas</h2><span className={`account-sanction-threshold${thresholdReached ? '' : ' account-sanction-threshold--unmet'}`}>{thresholdReached ? `${form.jumlah_pelapor}/${form.ambang_batas_pelapor} Terpenuhi` : 'Belum Terpenuhi'}</span></div><p>Jumlah pelapor: {form.jumlah_pelapor} dari ambang batas {form.ambang_batas_pelapor}</p><div className="account-sanction-progress"><span style={{ width: `${Math.min(100, (form.jumlah_pelapor / Math.max(1, form.ambang_batas_pelapor)) * 100)}%` }} /></div></section>
+        <section className="account-sanction-card account-sanction-history"><h2>Riwayat Pelanggaran</h2><div className="account-sanction-timeline">{history.map((item, index) => <article key={item.id_riwayat || index}><span className={`account-sanction-timeline-dot${index === 0 ? ' is-current' : ''}`} /><div><div className="account-sanction-history-meta"><small>{item.dicatat_pada || item.waktu || '-'}</small><span>{item.tingkat || '-'}</span></div><strong>{item.judul || item.jenis || '-'}</strong><p>{item.keterangan || item.deskripsi || '-'}</p></div></article>)}</div></section>
       </div>
-    </main>
-  )
+      <form className="account-sanction-card account-sanction-form" onSubmit={handleSubmit}>{!thresholdReached && <div className="account-sanction-banner" role="alert"><strong>Jumlah pelapor belum mencapai ambang batas</strong><p>Diperlukan minimal {Math.max(0, Number(form.ambang_batas_pelapor) - Number(form.jumlah_pelapor))} pelapor lagi sebelum sanksi akun dapat dijatuhkan.</p></div>}<h2>Pilih Tingkat Sanksi</h2><p className="account-sanction-helper">Tentukan tingkat sanksi yang sesuai berdasarkan riwayat pelanggaran dan jumlah laporan.</p><div className="account-sanction-options">{options.map((option) => <label className={`account-sanction-option${level === option.tingkat ? ' is-selected' : ''}`} key={option.tingkat}><input type="radio" name="level" value={option.tingkat} checked={level === option.tingkat} onChange={() => setLevel(option.tingkat)} /><span className="account-sanction-radio" /><span className="account-sanction-option-content"><span className="account-sanction-option-title"><strong>{option.label}</strong>{level === option.tingkat && <em>Dipilih</em>}</span>{option.tingkat === 'rendah' && <small>Akun wajib mencentang pernyataan pada login berikutnya.</small>}{option.tingkat === 'sedang' && <><small>Pembatasan fitur diterapkan melalui hak akses selama jangka waktu yang ditentukan.</small><div className="account-sanction-fields"><div><label htmlFor="sanction-feature">Pilih fitur yang dibatasi</label><select id="sanction-feature" disabled={level !== 'sedang'} value={feature} onChange={(event) => setFeature(event.target.value)}>{FEATURE_OPTIONS.map((item) => <option key={item} value={item}>{item}</option>)}</select></div><div><label htmlFor="sanction-duration">Jangka waktu (dalam hari)</label><input id="sanction-duration" disabled={level !== 'sedang'} type="number" min="1" value={duration} onChange={(event) => setDuration(event.target.value)} /></div></div></>}{option.tingkat === 'tinggi' && <><small>Akun ditangguhkan atau dinonaktifkan.</small><div className="account-sanction-high-options">{option.bentuk?.map((item) => <label key={item}><input type="radio" name="highAction" value={item} checked={highAction === item} disabled={level !== 'tinggi'} onChange={() => setHighAction(item)} />{item === 'penonaktifan' ? 'Penonaktifan Akun' : 'Penangguhan Sementara'}</label>)}</div></>}</span></label>)}</div>{error && <p className="account-sanction-error" role="alert">{error}</p>}{notice && <p className="account-sanction-notice" role="status">{notice}</p>}<div className="account-sanction-actions"><Link to={`/admin/laporan-konten/${id}`} className="account-sanction-cancel">Batal</Link><button type="submit" disabled={submitting}>{submitting ? 'Memproses...' : 'Beri Sanksi'}</button></div></form>
+    </div>
+  </main>
 }
