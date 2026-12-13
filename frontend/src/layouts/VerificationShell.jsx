@@ -128,13 +128,13 @@ function VerificationShell() {
       },
     })),
   }]
-  const defaultPath = contextKey === 'administrator' ? 'administrator' : contextKey === 'hmj' ? 'hmj' : contextKey === 'anggota' ? 'profil' : 'bem'
-  const bemDefaultPart = canUsePermission('verify hmj/ukm') ? 'hmj' : canUsePermission('verify members') ? 'anggota' : null
-  const defaultLink = contextKey === 'anggota'
-    ? '/profil'
-    : contextKey === 'bem' && bemDefaultPart
-      ? `/verifikasi/bem?bagian=${bemDefaultPart}`
-      : `/verifikasi/${defaultPath}`
+  const dashboardByContext = {
+    administrator: '/admin',
+    hmj: '/verifikasi/dashboard-organisasi',
+    anggota: '/dashboard-anggota',
+    bem: '/verifikasi/dashboard',
+  }
+  const defaultLink = dashboardByContext[contextKey] ?? dashboardByContext.bem
 
   const currentDateFormatted = new Date().toLocaleDateString('id-ID', {
     weekday: 'long',
@@ -144,7 +144,7 @@ function VerificationShell() {
   })
 
   if (pathname === '/verifikasi' || pathname === '/verifikasi/') {
-    return <Navigate to={defaultPath} replace />
+    return <Navigate to={defaultLink} replace />
   }
 
   return <div className="verification-shell">

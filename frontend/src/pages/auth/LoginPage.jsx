@@ -9,6 +9,7 @@ import { isNonEmpty, requiredError } from '../../validation/rules.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import '../../styles/login.css'
 import { hapusStatusAwal } from '../../utils/statusAwal.js'
+import { dashboardPath } from '../../utils/dashboardPath.js'
 
 function VerifiedMark() {
   return (
@@ -54,7 +55,6 @@ function LoginPage() {
       hapusStatusAwal()
       const loggedInUser = result?.data?.pengguna
       const loggedInRoles = (result?.data?.roles ?? []).map((role) => typeof role === 'string' ? role : role?.name)
-      const loggedInPermissions = result?.data?.permissions ?? []
       const redirect = searchParams.get('redirect')
       const isOrganizationOrMember = loggedInUser?.peran === 'akun_organisasi'
         || loggedInUser?.peran === 'anggota'
@@ -70,21 +70,7 @@ function LoginPage() {
       const safeRedirect = redirect === '/status-registrasi' && approvedStatusSeen ? null : redirect
       const destination = result?.data?.akses_terbatas || (isOrganizationOrMember && !approvedStatusSeen)
         ? '/status-registrasi'
-        : safeRedirect || (loggedInUser?.peran === 'super_admin'
-          ? '/superadmin'
-            : loggedInUser?.peran === 'administrator'
-              ? '/admin/verifikasi-bem'
-              : loggedInRoles.includes('akun_hmj_ukm')
-                ? '/verifikasi/hmj'
-                : loggedInRoles.includes('akun_bem') || loggedInUser?.peran === 'akun_organisasi'
-                  ? loggedInPermissions.includes('verify hmj/ukm')
-                    ? '/verifikasi/bem?bagian=hmj'
-                    : loggedInPermissions.includes('verify members')
-                      ? '/verifikasi/bem?bagian=anggota'
-                      : '/verifikasi/profil'
-                  : loggedInUser?.peran === 'anggota' || loggedInUser?.peran === 'member' || loggedInRoles.includes('anggota') || loggedInRoles.includes('member')
-                    ? '/profil'
-                    : '/')
+        : safeRedirect || dashboardPath(loggedInUser, loggedInRoles)
       navigate(destination, { replace: true })
     } catch (error) {
       setStatus('error')
