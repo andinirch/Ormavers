@@ -29,7 +29,10 @@ export default function EventLocationPicker({
   const mapRef = useRef(null)
   const markerRef = useRef(null)
   const onChangeRef = useRef(onChange)
-  onChangeRef.current = onChange
+
+  useEffect(() => {
+    onChangeRef.current = onChange
+  }, [onChange])
 
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)

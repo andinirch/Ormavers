@@ -15,3 +15,124 @@
 /* Topbar: label konteks terpotong dengan ellipsis, tidak mendorong ikon */
 .admin-context{min-width:0;flex:1 1 auto}
 .admin-context span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Dashboard Super Admin (ORMV-1-44): kartu ringkasan, diagram batang, tabel aktivitas */
+.admin-summary-grid--two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-summary--blue strong{color:var(--admin-primary)}
+.admin-dash-bars{display:flex;align-items:flex-end;justify-content:center;gap:clamp(2rem,8vw,5rem);padding:1.5rem 1.5rem 1.75rem}
+.admin-dash-bar{display:flex;flex-direction:column;align-items:center;gap:.5rem;flex:0 0 auto;width:5.5rem}
+.admin-dash-bar-value{font-size:1.1rem;line-height:1;color:var(--admin-text)}
+.admin-dash-bar-track{width:3.25rem;height:9rem;background:#eef0fb;border-radius:.5rem;display:flex;align-items:flex-end;overflow:hidden}
+.admin-dash-bar-fill{display:block;width:100%;background:var(--admin-primary);border-radius:.5rem .5rem 0 0}
+.admin-dash-bar-label{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#70778b}
+.admin-dash-time{font-family:var(--admin-font-mono);font-size:.72rem;color:var(--admin-text-muted);white-space:nowrap}
+.admin-dashboard-activity{margin-top:1.25rem}
+@media(max-width:48rem){
+  .admin-summary-grid--two{grid-template-columns:1fr}
+  .admin-dash-bars{gap:1.5rem;padding:1.25rem 1rem 1.5rem}
+  .admin-dash-bar{width:4.5rem}
+  .admin-dash-bar-track{width:2.75rem;height:7rem}
+}
+
+/* Dashboard Administrator (ORMV-1-44): kartu ringkasan berikon, kartu status, dua panel tabel */
+.admin-summary .admin-stat-icon{display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:.75rem;background:#e8eeff;color:var(--admin-primary);flex:none;line-height:0;align-self:center}
+.admin-summary .admin-stat-icon svg{display:block}
+.chat-topbar-link{padding:0;color:inherit;background:transparent;border:0;text-decoration:none;display:inline-grid;place-items:center;cursor:pointer}
+.chat-topbar-link:hover,.chat-topbar-link:focus-visible{color:var(--admin-primary)}
+.chat-topbar-link{position:relative}
+.admin-summary .admin-info-link{display:block;margin-top:.45rem}
+.admin-panel-heading a.admin-button{color:#fff;font-size:.85rem;font-weight:600;padding:.72rem 1.1rem;background:var(--admin-primary);border-radius:.6rem;white-space:nowrap}
+.admin-panel-heading a.admin-button:hover{background:var(--admin-primary-dark);color:#fff;text-decoration:none}
+.admin-dashboard-status{margin:0;padding:0 1.5rem 1.5rem}
+.admin-dashboard-status .report-status--ditindak{color:#15803d;border-color:#86efac;background:#dcfce7}
+.admin-dashboard-grid{display:flex;flex-direction:column;gap:1.25rem;margin-top:1.25rem}
+.admin-dashboard-grid .admin-empty{min-height:12rem}
+.admin-dashboard-grid>section:first-child .admin-table-wrap table,
+.admin-dashboard-grid>section:last-child .admin-table-wrap table{table-layout:fixed;width:100%}
+.admin-dashboard-grid>section:first-child th:nth-child(1){width:34%}
+.admin-dashboard-grid>section:first-child th:nth-child(2){width:24%}
+.admin-dashboard-grid>section:first-child th:nth-child(3){width:10%}
+.admin-dashboard-grid>section:first-child th:nth-child(4){width:16%}
+.admin-dashboard-grid>section:first-child th:nth-child(5){width:16%}
+.admin-dashboard-grid>section:last-child th:nth-child(1){width:30%}
+.admin-dashboard-grid>section:last-child th:nth-child(2){width:30%}
+.admin-dashboard-grid>section:last-child th:nth-child(3){width:24%}
+.admin-dashboard-grid>section:last-child th:nth-child(4){width:16%}
+.admin-dashboard-grid td:nth-child(3),
+.admin-dashboard-grid td:nth-child(4){white-space:nowrap}
+.admin-dashboard-grid>section:first-child td:nth-child(5){white-space:nowrap}
+.admin-dashboard-grid>section:first-child td:first-child strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+@media(max-width:48rem){
+  .admin-dashboard-grid .admin-table-wrap table{table-layout:auto;min-width:40rem}
+}
+
+/* Dashboard Administrator: tautan kecil rata kanan dengan garis tipis, kartu status lebih halus */
+.admin-dashboard-page .admin-summary{flex-wrap:wrap;align-content:flex-start}
+.admin-dashboard-page .admin-summary>.admin-info-link{flex:0 0 100%;margin-top:.9rem;padding-top:.6rem;border-top:1px solid #e5e7eb;text-align:right;font-size:.75rem;font-weight:600}
+.admin-dashboard-status .admin-stat-card .admin-info-link{display:block;margin-top:.9rem;padding-top:.6rem;border-top:1px solid rgba(15,23,42,.08);text-align:right;font-size:.75rem;font-weight:600}
+.admin-dashboard-status .report-status{background:#fff;border:1px solid #e5e7eb;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.admin-dashboard-status .report-status--menunggu{color:#b45309}
+.admin-dashboard-status .report-status--disuspend{color:#c2410c}
+.admin-dashboard-status .report-status--ditindak{color:#15803d}
+.admin-dashboard-status .report-status--ditolak{color:#b91c1c}
+.admin-dashboard-status .admin-stat-card{border:1px solid #e8eaf2;border-top-width:3px;box-shadow:none}
+.admin-dashboard-status .admin-stat-card--menunggu{background:#fffdf7;border-top-color:#f59e0b}
+.admin-dashboard-status .admin-stat-card--disuspend{background:#fffaf5;border-top-color:#f97316}
+.admin-dashboard-status .admin-stat-card--ditindak{background:#f7fdf9;border-top-color:#22c55e}
+.admin-dashboard-status .admin-stat-card--ditolak{background:#fff8f8;border-top-color:#ef4444}
+
+/* Dashboard Administrator: garis atas biru dan hover di kartu atas dan panel Laporan per Status */
+.admin-dashboard-page .admin-summary,.admin-dashboard-page>.admin-panel{border-top:4px solid #3b82f6;transition:all .2s ease}
+.admin-dashboard-page .admin-summary:hover,.admin-dashboard-page>.admin-panel:hover{border-top-color:#93c5fd;box-shadow:0 10px 15px -3px rgba(15,23,42,.12),0 4px 6px -4px rgba(15,23,42,.12)}
+
+/* Dashboard Administrator: garis atas biru dan hover di panel Laporan Menunggu Terbaru dan Pendaftaran BEM Menunggu */
+.admin-dashboard-grid>.admin-panel{border-top:4px solid #3b82f6;transition:all .2s ease}
+.admin-dashboard-grid>.admin-panel:hover{border-top-color:#93c5fd;box-shadow:0 10px 15px -3px rgba(15,23,42,.12),0 4px 6px -4px rgba(15,23,42,.12)}
+
+/* Dashboard Administrator: kotak status berwarna penuh, tanpa garis atas */
+.admin-dashboard-status .admin-stat-card{border-top-width:1px}
+.admin-dashboard-status .admin-stat-card--menunggu{background:#fffbeb;border-color:#fde68a}
+.admin-dashboard-status .admin-stat-card--disuspend{background:#fff7ed;border-color:#fed7aa}
+.admin-dashboard-status .admin-stat-card--ditindak{background:#f0fdf4;border-color:#bbf7d0}
+.admin-dashboard-status .admin-stat-card--ditolak{background:#fef2f2;border-color:#fecaca}
+.admin-dashboard-status .admin-stat-card--menunggu strong{color:#b45309}
+.admin-dashboard-status .admin-stat-card--disuspend strong{color:#c2410c}
+.admin-dashboard-status .admin-stat-card--ditindak strong{color:#15803d}
+.admin-dashboard-status .admin-stat-card--ditolak strong{color:#b91c1c}
+
+/* Dashboard Administrator: samakan garis atas dan hover dengan halaman Akun Dikenai Sanksi */
+.admin-dashboard-page .admin-summary,.admin-dashboard-page>.admin-panel,.admin-dashboard-grid>.admin-panel{border-top:3px solid #2563eb}
+.admin-dashboard-page .admin-summary:hover,.admin-dashboard-page>.admin-panel:hover,.admin-dashboard-grid>.admin-panel:hover{border-top-color:#bfdbfe;box-shadow:0 14px 30px -4px rgba(37,99,235,.10)}
+
+/* Dashboard Administrator: kolom Konten satu baris agar sejajar dengan kolom lain */
+.admin-dashboard-grid>section:first-child td:first-child .admin-chip-list{flex-wrap:nowrap;align-items:center;gap:.6rem}
+.admin-dashboard-grid>section:first-child td:first-child .admin-chip-list strong{display:block;flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.admin-dashboard-grid>section:first-child td:first-child .admin-chip-list .admin-chip{flex:none}
+
+/* Dashboard Administrator: transisi masuk halaman */
+@keyframes admin-dashboard-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.admin-dashboard-page>*{animation:admin-dashboard-in .35s ease-out backwards}
+.admin-dashboard-page>*:nth-child(2){animation-delay:.05s}
+.admin-dashboard-page>*:nth-child(3){animation-delay:.1s}
+.admin-dashboard-page>*:nth-child(4){animation-delay:.15s}
+@media(prefers-reduced-motion:reduce){.admin-dashboard-page>*{animation:none}}
+
+/* Dashboard Administrator: kotak status solid bold */
+.admin-dashboard-status .admin-stat-card--menunggu{background:#d97706;border-color:#d97706}
+.admin-dashboard-status .admin-stat-card--disuspend{background:#ea580c;border-color:#ea580c}
+.admin-dashboard-status .admin-stat-card--ditindak{background:#16a34a;border-color:#16a34a}
+.admin-dashboard-status .admin-stat-card--ditolak{background:#dc2626;border-color:#dc2626}
+.admin-dashboard-status .admin-stat-card strong{color:#fff}
+.admin-dashboard-status .admin-stat-card .admin-info-link{color:#fff;border-top-color:rgba(255,255,255,.35)}
+
+/* Dashboard Administrator: Menunggu berwarna biru agar beda dari Disuspend */
+.admin-dashboard-status .admin-stat-card--menunggu{background:#2563eb;border-color:#2563eb}
+.admin-dashboard-status .report-status--menunggu{color:#1d4ed8}
+
+/* Dashboard Administrator: tombol aksi tabel biru lembut */
+.admin-dashboard-grid td:last-child a,.admin-dashboard-grid td:last-child button{background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;font-weight:600;transition:all .2s ease}
+.admin-dashboard-grid td:last-child a:hover,.admin-dashboard-grid td:last-child button:hover{background:#2563eb;color:#fff;border-color:#2563eb}
+
+/* Dashboard Administrator: tombol aksi tabel biru solid */
+.admin-dashboard-grid td:last-child a,.admin-dashboard-grid td:last-child button{background:#2563eb;color:#fff;border-color:#2563eb}
+.admin-dashboard-grid td:last-child a:hover,.admin-dashboard-grid td:last-child button:hover{background:#1d4ed8;color:#fff;border-color:#1d4ed8}

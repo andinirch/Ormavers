@@ -5,7 +5,7 @@ import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import ImageWithFallback from '../../components/ImageWithFallback.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { getLiftRestrictionConfirmation, getReactivateConfirmation, getSanctionedAccount, liftFeatureRestriction, reactivateAccount } from '../../api/accountSanctions.js'
-import { SANCTION_STATUS, formatDateTime, formatShortDate } from './sanctionLabels.js'
+import { SANCTION_STATUS, formatDateTime, formatShortDate } from '../../utils/sanctionLabels.js'
 import '../../styles/content-reports.css'
 import '../../styles/sanctioned-accounts.css'
 

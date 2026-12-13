@@ -534,3 +534,34 @@
 
 .report-status--ditinjau { color: #854d0e; border-color: #fde047; background: #fef9c3; }
 .report-status--selesai { color: #166534; border-color: #86efac; background: #dcfce7; }
+
+/* ===== Navigasi tab bentuk pil (sama seperti Data Master) ===== */
+@keyframes reports-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+.content-reports-page .content-reports-tabs{display:flex;flex-wrap:nowrap;width:fit-content;max-width:100%;overflow-x:auto;gap:.35rem;padding:.35rem;margin-bottom:1.25rem;background:#fff;border:1px solid #e2e8f0;border-radius:.9rem;box-shadow:0 2px 8px -4px rgba(15,23,42,.12);animation:reports-in .8s cubic-bezier(.22,1,.36,1) both}
+.content-reports-page .content-reports-tabs button{flex:none;border:0;border-radius:.6rem;padding:.6rem 1.1rem;background:transparent;color:#64748b;font-size:.85rem;font-weight:600;white-space:nowrap;transition:background .4s ease,color .4s ease,box-shadow .4s ease,transform .25s ease}
+.content-reports-page .content-reports-tabs button:hover:not(.is-active){border:0;background:#eff6ff;color:#2563eb}
+.content-reports-page .content-reports-tabs button.is-active,.content-reports-page .content-reports-tabs button.is-active:hover{border:0;background:#2563eb;color:#fff;box-shadow:0 6px 14px -6px rgba(37,99,235,.6)}
+.content-reports-page .content-reports-tabs button:active{transform:scale(.96)}
+
+/* ===== Animasi halaman ===== */
+.content-reports-page .content-reports-panel{animation:reports-in .9s cubic-bezier(.22,1,.36,1) .15s both}
+.content-reports-page .reports-table tbody tr{transition:background .35s ease}
+.content-reports-page .reports-detail-link{transition:background .3s ease,border-color .3s ease,color .3s ease,transform .25s ease}
+.content-reports-page .reports-detail-link:hover{transform:translateY(-1px)}
+
+@media(prefers-reduced-motion:reduce){
+  .content-reports-page .content-reports-tabs,.content-reports-page .content-reports-panel{animation:none}
+}
+
+/* ===== Tombol Detail solid ===== */
+.content-reports-page .reports-detail-link{border:0;background:#2563eb;color:#fff;padding:.45rem .9rem;font-size:.8rem;font-weight:600}
+.content-reports-page .reports-detail-link:hover{background:#1d4ed8;border:0;color:#fff;box-shadow:0 6px 14px -6px rgba(37,99,235,.6)}
+.content-reports-page .reports-detail-link:active{transform:scale(.96)}
+
+/* ===== Kolom Aksi rata tengah ===== */
+.content-reports-page .reports-table th:last-child,
+.content-reports-page .reports-table td:last-child{text-align:center}
+
+/* ===== Pil jenis konten (Event) berwarna ===== */
+.content-reports-page .reports-table td small{border:1px solid #93c5fd;border-radius:999px;background:#dbeafe;color:#1d4ed8;padding:.2rem .6rem;font-size:.7rem;font-weight:600}

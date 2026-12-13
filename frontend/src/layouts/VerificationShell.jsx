@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getMyRegistrationStatus } from '../services/registrationStatusApi.js'
 import { verificationContexts } from '../services/verification/verificationApi.js'
@@ -13,6 +13,7 @@ import AdminIcon from '../components/admin/AdminIcon.jsx'
 import NotificationPanel from '../components/notifications/NotificationPanel.jsx'
 import FloatingNotificationPopup from '../components/notifications/FloatingNotificationPopup.jsx'
 import useNotifications from '../components/notifications/useNotifications.js'
+import useChatUnread from '../hooks/useChatUnread.js'
 
 const navigationByRole = {
   Administrator: [
@@ -20,6 +21,7 @@ const navigationByRole = {
     { to: '/verifikasi/direktori', label: 'Direktori Organisasi', icon: 'university', permission: 'view profile' },
   ],
   'Akun Organisasi BEM': [
+    { to: '/verifikasi/dashboard', label: 'Beranda', icon: 'grid', permission: 'view profile' },
     { to: '/verifikasi/direktori', label: 'Direktori Organisasi', icon: 'university', permission: 'view profile' },
     { to: '/jelajah-event', label: 'Jelajah Event', icon: 'compass', permission: 'view profile' },
     { to: '/verifikasi/bem?bagian=hmj', label: 'Daftar Registrasi HMJ/UKM', icon: 'shield', permission: 'verify hmj/ukm' },
@@ -30,6 +32,7 @@ const navigationByRole = {
     { to: '/verifikasi/profil', label: 'Profil Saya', icon: 'profile', permission: 'view profile' },
   ],
   'Akun Organisasi HMJ/UKM': [
+    { to: '/verifikasi/dashboard-organisasi', label: 'Beranda', icon: 'grid', permission: 'view profile' },
     { to: '/verifikasi/direktori', label: 'Direktori Organisasi', icon: 'university', permission: 'view profile' },
     { to: '/jelajah-event', label: 'Jelajah Event', icon: 'compass', permission: 'view profile' },
     { to: '/verifikasi/hmj', label: 'Daftar Permintaan Anggota', icon: 'users', permission: 'verify members' },
@@ -39,6 +42,7 @@ const navigationByRole = {
     { to: '/verifikasi/profil-hmj', label: 'Profil Saya', icon: 'profile', permission: 'view profile' },
   ],
   Anggota: [
+    { to: '/dashboard-anggota', label: 'Beranda', icon: 'grid', permission: 'view profile' },
     { to: '/direktori', label: 'Direktori Organisasi', icon: 'university', permission: 'view profile' },
     { to: '/jelajah-event', label: 'Jelajah Event', icon: 'compass', permission: 'view profile' },
     { to: '/profil', label: 'Profil Saya', icon: 'profile', permission: 'view profile' },
@@ -76,6 +80,7 @@ function VerificationShell() {
   const activeContext = verificationContexts[contextKey]
   const isSuperAdmin = roleNames.includes('super_admin') || user?.peran === 'super_admin'
   const canSeeNotifications = roleNames.includes('akun_bem') || roleNames.includes('akun_hmj_ukm')
+  const chatUnread = useChatUnread(canSeeNotifications)
   const canUsePermission = (permission) => isSuperAdmin || !permission || permissions.includes(permission)
   const [organizationName, setOrganizationName] = useState(null)
   const [notifOpen, setNotifOpen] = useState(false)
@@ -152,6 +157,7 @@ function VerificationShell() {
       </div>
       <div className="verification-account topbar-actions app-topbar__actions">
         {canSeeNotifications && <>
+          <NavLink to="/verifikasi/chat" className="verification-bell notification-bell chat-topbar-link" aria-label="Buka chat"><AdminIcon name="message" size={20} />{chatUnread > 0 && <i className="notification-count">{chatUnread > 99 ? '99+' : chatUnread}</i>}</NavLink>
           <button ref={bellRef} type="button" className="verification-bell notification-bell" aria-label="Buka notifikasi" aria-haspopup="dialog" onClick={() => setNotifOpen(true)}><AdminIcon name="bell" size={20} />{notifications.unread > 0 && <i className="notification-count">{notifications.unread > 99 ? '99+' : notifications.unread}</i>}</button>
           <span className="topbar-divider" aria-hidden="true" />
         </>}

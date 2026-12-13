@@ -9,6 +9,7 @@ import RegisterHmjUkmPage from './pages/RegisterHmjUkmPage.jsx'
 import RegisterAnggotaPage from './pages/RegisterAnggotaPage.jsx'
 import AdminShell from './layouts/AdminShell.jsx'
 import DashboardPage from './pages/admin/DashboardPage.jsx'
+import DashboardAdministratorPage from './pages/admin/DashboardAdministratorPage.jsx'
 import UsersPage from './pages/admin/UsersPage.jsx'
 import RolesPage from './pages/admin/RolesPage.jsx'
 import ActivityLogPage from './pages/admin/ActivityLogPage.jsx'
@@ -34,6 +35,11 @@ import VerificationShell from './layouts/VerificationShell.jsx'
 import VerifikasiAdministratorPage from './pages/verifikasi/VerifikasiAdministratorPage.jsx'
 import VerifikasiBemPageNew from './pages/verifikasi/VerifikasiBemPage.jsx'
 import VerifikasiHmjPage from './pages/verifikasi/VerifikasiHmjPage.jsx'
+import DashboardBemPage from './pages/verifikasi/DashboardBemPage.jsx'
+import DashboardOrganisasiPage from './pages/verifikasi/DashboardOrganisasiPage.jsx'
+import DashboardAnggotaPage from './pages/verifikasi/DashboardAnggotaPage.jsx'
+import ChatPage from './pages/chat/ChatPage.jsx'
+import MasterDataPage from './pages/admin/MasterDataPage.jsx'
 import RequireAuth from './context/RequireAuth.jsx'
 import AccessGuard from './context/AccessGuard.jsx'
 
@@ -55,7 +61,7 @@ function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AdminShell />}>
           <Route element={<AccessGuard roles={['administrator']} />}>
-            <Route path="/admin" element={<Navigate to="/admin/verifikasi-bem" replace />} />
+            <Route path="/admin" element={<DashboardAdministratorPage />} />
             <Route path="/admin/verifikasi-bem" element={<VerifikasiAdministratorPage />} />
             <Route path="/admin/direktori" element={<DirectoryPage />} />
             <Route path="/admin/direktori/universitas/:universityId" element={<OrganizationListPage />} />
@@ -67,7 +73,9 @@ function App() {
             <Route path="/admin/akun-sanksi/:id" element={<SanctionedAccountDetailPage />} />
             <Route path="/admin/jelajah-event" element={<EventExplorationPage />} />
             <Route path="/admin/jelajah-event/:id" element={<EventDetailPage />} />
-            <Route path="/admin/profil" element={<ProfilePage />} />
+             <Route path="/admin/profil" element={<ProfilePage />} />
+             <Route path="/admin/chat" element={<ChatPage />} />
+             <Route path="/admin/data-master" element={<MasterDataPage />} />
           </Route>
           <Route element={<AccessGuard roles={['super_admin']} />}>
             <Route path="/superadmin" element={<DashboardPage />} />
@@ -96,7 +104,8 @@ function App() {
             <Route path="direktori" element={<DirectoryPage />} />
             <Route path="direktori/universitas/:universityId" element={<OrganizationListPage />} />
             <Route path="direktori/universitas/:universityId/organisasi/:organizationId" element={<OrganizationDetailPage />} />
-            <Route path="/profil" element={<OrganizationProfilePage />} />
+             <Route path="/profil" element={<OrganizationProfilePage />} />
+             <Route path="/dashboard-anggota" element={<DashboardAnggotaPage />} />
           </Route>
         </Route>
         <Route path="/verifikasi" element={<VerificationShell />}>
@@ -115,6 +124,8 @@ function App() {
             <Route path="direktori/universitas/:universityId" element={<OrganizationListPage />} />
             <Route path="direktori/universitas/:universityId/organisasi/:organizationId" element={<OrganizationDetailPage />} />
             <Route path="bem" element={<VerifikasiBemPageNew />} />
+            <Route path="dashboard" element={<DashboardBemPage />} />
+            <Route path="chat" element={<ChatPage />} />
             <Route element={<AccessGuard permission="view profile" />}>
               <Route path="profil" element={<OrganizationProfilePage />} />
             </Route>
@@ -129,6 +140,8 @@ function App() {
             <Route path="direktori" element={<DirectoryPage />} />
             <Route path="direktori/universitas/:universityId" element={<OrganizationListPage />} />
             <Route path="direktori/universitas/:universityId/organisasi/:organizationId" element={<OrganizationDetailPage />} />
+            <Route path="dashboard-organisasi" element={<DashboardOrganisasiPage />} />
+            <Route path="chat" element={<ChatPage />} />
             <Route path="hmj" element={<VerifikasiHmjPage />} />
             <Route element={<AccessGuard permission="view profile" />}>
               <Route path="profil-hmj" element={<OrganizationProfilePage />} />
