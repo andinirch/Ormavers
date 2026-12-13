@@ -11,24 +11,34 @@ class AlasanPelaporanSeeder extends Seeder
     {
         $daftarAlasan = [
             [
-                'nama_alasan' => 'Konten Tidak Pantas / SARA',
-                'deskripsi'   => 'Konten mengandung ujaran kebencian, diskriminasi SARA, atau materi tidak pantas.',
+                'id_alasan_pelaporan' => 1,
+                'nama_alasan'         => 'Informasi acara palsu atau menyesatkan',
+                'deskripsi'           => 'Konten memuat informasi acara yang tidak benar, manipulatif, atau menyesatkan pengguna.',
             ],
             [
-                'nama_alasan' => 'Informasi Palsu / Menyesatkan',
-                'deskripsi'   => 'Konten memuat informasi kegiatan atau portofolio yang palsu atau menyesatkan.',
+                'id_alasan_pelaporan' => 2,
+                'nama_alasan'         => 'Kampanye politik praktis',
+                'deskripsi'           => 'Konten berisi aktivitas atau promosi kampanye politik praktis yang dilarang di lingkungan kampus.',
             ],
             [
-                'nama_alasan' => 'Spam atau Penipuan',
-                'deskripsi'   => 'Konten terindikasi spam, tautan berbahaya, atau penipuan.',
+                'id_alasan_pelaporan' => 3,
+                'nama_alasan'         => 'Spam atau promosi tidak relevan',
+                'deskripsi'           => 'Konten berupa spam, pengulangan tidak wajar, atau promosi di luar kegiatan organisasi.',
             ],
             [
-                'nama_alasan' => 'Pelanggaran Hak Cipta / Plagiarisme',
-                'deskripsi'   => 'Konten menggunakan karya, poster, atau dokumentasi pihak lain tanpa izin.',
+                'id_alasan_pelaporan' => 4,
+                'nama_alasan'         => 'Mengandung unsur SARA atau ujaran kebencian',
+                'deskripsi'           => 'Konten mengandung diskriminasi suku, agama, ras, antargolongan, atau ujaran kebencian.',
             ],
             [
-                'nama_alasan' => 'Lainnya',
-                'deskripsi'   => 'Alasan pelanggaran lainnya yang dijelaskan pada kolom keterangan.',
+                'id_alasan_pelaporan' => 5,
+                'nama_alasan'         => 'Konten tidak pantas atau melanggar aturan',
+                'deskripsi'           => 'Konten tidak pantas atau melanggar tata tertib maupun ketentuan platform.',
+            ],
+            [
+                'id_alasan_pelaporan' => 6,
+                'nama_alasan'         => 'Lainnya',
+                'deskripsi'           => 'Alasan pelaporan lainnya di luar kategori yang tersedia.',
             ],
         ];
 
@@ -36,7 +46,7 @@ class AlasanPelaporanSeeder extends Seeder
 
         foreach ($daftarAlasan as $item) {
             DB::table('alasan_pelaporan')->updateOrInsert(
-                ['nama_alasan' => $item['nama_alasan']],
+                ['id_alasan_pelaporan' => $item['id_alasan_pelaporan']],
                 [
                     'nama_alasan'     => $item['nama_alasan'],
                     'deskripsi'       => $item['deskripsi'],
