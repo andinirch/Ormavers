@@ -84,7 +84,7 @@ class SanksiAkun extends Model
         $laporan = LaporanKonten::query()
             ->with([
                 'organisasiTerlapor:id_organisasi,id_akun_organisasi,nama_organisasi,jenis_organisasi,status_organisasi',
-                'organisasiTerlapor.akunOrganisasi:id_pengguna,nama,email,status_akun,wajib_pernyataan',
+                'organisasiTerlapor.akunOrganisasi:id_pengguna,nama,username,status_akun,wajib_pernyataan',
             ])
             ->withCount('detailLaporan as jumlah_pelapor_tercatat')
             ->where('id_laporan', $idLaporan)
@@ -268,7 +268,7 @@ class SanksiAkun extends Model
                 'riwayat'             => $riwayat,
                 'riwayat_pelanggaran' => $riwayatTerbaru,
                 'pembatasan_fitur'    => $pembatasanFitur,
-                'akun_organisasi'     => $akunOrganisasi->fresh(['id_pengguna', 'nama', 'email', 'status_akun', 'wajib_pernyataan']),
+                'akun_organisasi'     => $akunOrganisasi->fresh(['id_pengguna', 'nama', 'username', 'status_akun', 'wajib_pernyataan']),
                 'notifikasi'          => $notifikasi,
                 'log_aktivitas'       => $logAktivitas,
             ];
@@ -342,7 +342,7 @@ class SanksiAkun extends Model
     public static function getDetailSanksi(int $idOrganisasi): ?array
     {
         $organisasi = Organisasi::query()
-            ->with('akunOrganisasi:id_pengguna,nama,email,status_akun,wajib_pernyataan')
+            ->with('akunOrganisasi:id_pengguna,nama,username,status_akun,wajib_pernyataan')
             ->where('id_organisasi', $idOrganisasi)
             ->first();
 

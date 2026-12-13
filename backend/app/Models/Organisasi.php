@@ -51,6 +51,11 @@ class Organisasi extends Model
         return $this->belongsTo(BidangOrganisasi::class, 'id_bidang', 'id_bidang');
     }
 
+    public function akunOrganisasi(): BelongsTo
+    {
+        return $this->belongsTo(Pengguna::class, 'id_akun_organisasi', 'id_pengguna');
+    }
+
     public function akun(): BelongsTo
     {
         return $this->belongsTo(Pengguna::class, 'id_akun_organisasi', 'id_pengguna');
