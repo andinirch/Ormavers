@@ -524,16 +524,14 @@ class EventService
 
         $now = now();
         $formatted = $rawEvents->map(function ($ev) use ($posters, $fallbackPosters, $kategoriList, $now) {
-            $mulai = $ev->periode_mulai ? Carbon::parse($ev->periode_mulai) : null;
-            $selesai = $ev->periode_selesai ? Carbon::parse($ev->periode_selesai) : null;
-
-            if ($mulai && $now->lt($mulai)) {
-                $statusPendaftaran = 'Belum Dibuka';
-            } elseif ($selesai && $now->gt($selesai)) {
-                $statusPendaftaran = 'Ditutup';
-            } else {
-                $statusPendaftaran = 'Dibuka';
-            }
+            $statusPendaftaran = Event::resolveStatusPendaftaran(
+                $ev->tanggal_event,
+                $ev->start_time,
+                $ev->end_time,
+                $ev->periode_mulai,
+                $ev->periode_selesai,
+                $now,
+            );
 
             $posterUtama = $posters->get($ev->id);
             if (! $posterUtama && isset($fallbackPosters[$ev->id])) {
@@ -556,8 +554,8 @@ class EventService
                 'nama_kategori'       => $kategori,
                 'tag'                 => $ev->tag,
                 'tautan_pendaftaran'  => $ev->tautan_pendaftaran,
-                'periode_mulai'       => $ev->periode_mulai,
-                'periode_selesai'     => $ev->periode_selesai,
+                'periode_mulai'       => $ev->periode_mulai ? Carbon::parse($ev->periode_mulai)->format('Y-m-d H:i:s') : null,
+                'periode_selesai'     => $ev->periode_selesai ? Carbon::parse($ev->periode_selesai)->format('Y-m-d H:i:s') : null,
                 'status_pendaftaran'  => $statusPendaftaran,
                 'jangkauan_publikasi' => $ev->jangkauan_publikasi,
                 'token_sharelink'     => $ev->token_sharelink,
@@ -620,8 +618,10 @@ class EventService
         $rawTanggal = $event->getRawOriginal('tanggal_event');
 
         $data = $event->toArray();
-        $data['tanggal_event'] = $rawTanggal ? Carbon::parse($rawTanggal)->format('Y-m-d') : null;
-        $data['waktu_event']   = $rawTanggal ? Carbon::parse($rawTanggal)->format('Y-m-d H:i:s') : null;
+        $data['tanggal_event']   = $rawTanggal ? Carbon::parse($rawTanggal)->format('Y-m-d') : null;
+        $data['waktu_event']     = $rawTanggal ? Carbon::parse($rawTanggal)->format('Y-m-d H:i:s') : null;
+        $data['periode_mulai']   = $event->periode_mulai ? Carbon::parse($event->periode_mulai)->format('Y-m-d H:i:s') : null;
+        $data['periode_selesai'] = $event->periode_selesai ? Carbon::parse($event->periode_selesai)->format('Y-m-d H:i:s') : null;
         $data['peran_organisasi'] = $peran;
 
         return [
@@ -861,12 +861,14 @@ class EventService
                 'judul'               => $ev->judul,
                 'deskripsi'           => $ev->deskripsi,
                 'tanggal_event'       => $ev->tanggal_event ? Carbon::parse($ev->tanggal_event)->format('Y-m-d') : null,
+                'start_time'          => $ev->start_time,
+                'end_time'            => $ev->end_time,
                 'id_kategori'         => $ev->id_kategori,
                 'kategori'            => $ev->kategori?->nama_kategori,
                 'nama_kategori'       => $ev->kategori?->nama_kategori,
                 'status_pendaftaran'  => $ev->status_pendaftaran,
-                'periode_mulai'       => $ev->periode_mulai?->format('Y-m-d H:i:s') ?? (string) $ev->periode_mulai,
-                'periode_selesai'     => $ev->periode_selesai?->format('Y-m-d H:i:s') ?? (string) $ev->periode_selesai,
+                'periode_mulai'       => $ev->periode_mulai ? Carbon::parse($ev->periode_mulai)->format('Y-m-d H:i:s') : null,
+                'periode_selesai'     => $ev->periode_selesai ? Carbon::parse($ev->periode_selesai)->format('Y-m-d H:i:s') : null,
                 'jangkauan_publikasi' => $ev->jangkauan_publikasi,
                 'tautan_pendaftaran'  => $ev->tautan_pendaftaran,
                 'token_sharelink'     => $ev->token_sharelink,

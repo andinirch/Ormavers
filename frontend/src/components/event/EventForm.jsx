@@ -7,12 +7,13 @@ import FormMessage from '../form/FormMessage.jsx'
 import AdminIcon from '../admin/AdminIcon.jsx'
 import EventOrganizationPicker from './EventOrganizationPicker.jsx'
 import DateTimeField from './DateTimeField.jsx'
+import TimeField from './TimeField.jsx'
 import EventSentInvitations from './EventSentInvitations.jsx'
 import EventLocationPicker from './EventLocationPicker.jsx'
 import ImageLightbox from '../ImageLightbox.jsx'
 import { useObjectUrls } from '../../hooks/useObjectUrl.js'
 import { assetUrl } from '../../api/api.js'
-import { parseLocalDateTime } from '../../utils/eventStatus.js'
+import { nowWib, parseLocalDateTime } from '../../utils/eventStatus.js'
 
 const MAX_POSTERS = 3
 const MAX_POSTER_BYTES = 2 * 1024 * 1024
@@ -58,13 +59,18 @@ function normalizeDateTime(value) {
   return cleaned.length === 16 ? `${cleaned}:00` : cleaned
 }
 
-// Backend masih memvalidasi tanggal_event sebagai datetime. Gabungkan tanggal
-// dengan jam mulai event (fallback jam selesai/akhir hari) agar payload tetap valid.
-function eventDateTimeValue(dateValue, startTime, endTime) {
+// Batas akhir pelaksanaan event: tanggal + jam selesai (fallback jam mulai,
+// lalu akhir hari). Dipakai untuk validasi periode pendaftaran.
+function eventEndDateTimeValue(dateValue, startTime, endTime) {
   const date = sliceDate(dateValue)
   if (!date) return ''
-  const time = sliceTime(startTime) || sliceTime(endTime) || '23:59'
+  const time = sliceTime(endTime) || sliceTime(startTime) || '23:59'
   return `${date} ${time}:00`
+}
+
+function todayInputValue() {
+  const today = nowWib()
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
 }
 
 function normalizeFormValues(raw) {
@@ -197,13 +203,13 @@ function EventForm({ organisasiPembuat = null,
 
   const validate = () => {
     const next = {}
-    const tanggalEventPayload = eventDateTimeValue(values.tanggal_event, values.start_time, values.end_time)
+    const eventEndPayload = eventEndDateTimeValue(values.tanggal_event, values.start_time, values.end_time)
     if (!values.judul.trim()) next.judul = 'Judul event wajib diisi.'
     if (!values.deskripsi.trim()) next.deskripsi = 'Deskripsi event wajib diisi.'
     if (!values.tanggal_event) next.tanggal_event = 'Tanggal event wajib diisi.'
     else if (values.tanggal_event !== initialTanggal.current) {
-      const eventDate = parseLocalDateTime(tanggalEventPayload)
-      if (eventDate && eventDate < new Date()) next.tanggal_event = 'Tanggal dan jam event tidak boleh sebelum waktu sekarang.'
+      const eventDate = parseLocalDateTime(eventEndPayload)
+      if (eventDate && eventDate < nowWib()) next.tanggal_event = 'Tanggal event tidak boleh sebelum waktu sekarang.'
     }
     if (!values.id_kategori) next.id_kategori = 'Kategori event wajib dipilih.'
     else if (isCustomCategory && !values.tag.trim()) next.tag = 'Tag wajib diisi untuk kategori Lainnya.'
@@ -212,9 +218,9 @@ function EventForm({ organisasiPembuat = null,
     if (values.periode_mulai && values.periode_selesai && values.periode_selesai <= values.periode_mulai) {
       next.periode_selesai = 'Periode selesai harus setelah periode mulai.'
     }
-    if (values.periode_selesai && tanggalEventPayload) {
+    if (values.periode_selesai && eventEndPayload) {
       const periodeSelesai = normalizeDateTime(values.periode_selesai)
-      if (periodeSelesai > tanggalEventPayload) {
+      if (periodeSelesai > eventEndPayload) {
         next.periode_selesai = 'Periode selesai harus sebelum atau sama dengan waktu pelaksanaan event.'
       }
     }
@@ -235,7 +241,7 @@ function EventForm({ organisasiPembuat = null,
     formData.append('judul', values.judul.trim())
     formData.append('deskripsi', values.deskripsi.trim())
     if (values.tanggal_event !== initialTanggal.current) {
-      formData.append('tanggal_event', eventDateTimeValue(values.tanggal_event, values.start_time, values.end_time))
+      formData.append('tanggal_event', sliceDate(values.tanggal_event))
     }
     formData.append('start_time', sliceTime(values.start_time))
     formData.append('end_time', sliceTime(values.end_time))
@@ -293,7 +299,15 @@ function EventForm({ organisasiPembuat = null,
 
           <div className="event-form__row3">
             <FormField id="ev-tanggal" label="Tanggal event" required error={errors.tanggal_event}>
-              <DateTimeField id="ev-tanggal" name="tanggal_event" value={values.tanggal_event} onChange={update} hasError={Boolean(errors.tanggal_event)} disallowPast dateOnly placeholder="Pilih tanggal" />
+              <input
+                id="ev-tanggal"
+                name="tanggal_event"
+                type="date"
+                className="form-input"
+                value={values.tanggal_event}
+                onChange={update}
+                min={todayInputValue()}
+              />
             </FormField>
 
             <FormField id="ev-periode" label="Periode pendaftaran" required error={errors.periode_mulai || errors.periode_selesai}>
@@ -308,24 +322,24 @@ function EventForm({ organisasiPembuat = null,
 
           <div className="event-form__row">
             <FormField id="ev-start-time" label="Jam mulai event" error={errors.start_time}>
-              <input
+              <TimeField
                 id="ev-start-time"
                 name="start_time"
-                type="time"
-                className="form-input"
                 value={values.start_time}
                 onChange={update}
+                hasError={Boolean(errors.start_time)}
+                ariaLabel="Jam mulai event WIB"
               />
             </FormField>
 
             <FormField id="ev-end-time" label="Jam selesai event" error={errors.end_time}>
-              <input
+              <TimeField
                 id="ev-end-time"
                 name="end_time"
-                type="time"
-                className="form-input"
                 value={values.end_time}
                 onChange={update}
+                hasError={Boolean(errors.end_time)}
+                ariaLabel="Jam selesai event WIB"
               />
             </FormField>
           </div>

@@ -1,12 +1,14 @@
-// Helper status event yang dihitung dari waktu lokal perangkat (WIB).
+// Helper status event yang dihitung dari wall-clock Asia/Jakarta (WIB).
 //
-// String datetime dari API bisa berbentuk "YYYY-MM-DD HH:mm:ss" atau ISO
-// ("YYYY-MM-DDTHH:mm:ss.000000Z"). Komponen tanggal/jam sengaja dibaca
-// langsung dan dibangun sebagai Date lokal, bukan di-parse sebagai UTC,
-// supaya jam tidak bergeser 7 jam karena suffix "Z"/offset.
+// String datetime dari API bisa berbentuk "YYYY-MM-DD HH:mm:ss" (naive, WIB)
+// atau ISO ("YYYY-MM-DDTHH:mm:ss.000000Z"). String naive diperlakukan sebagai
+// WIB, sedangkan ISO dengan suffix "Z"/offset dikonversi ke WIB lebih dulu,
+// supaya jam tidak bergeser 7 jam karena konversi UTC browser.
 
 const DATE_TIME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/
 const TIME_PATTERN = /^(\d{2}):(\d{2})/
+const TIMEZONE_SUFFIX_PATTERN = /(?:Z|[+-]\d{2}:?\d{2})$/i
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000
 
 export const EVENT_STATUS = {
   selesai: { key: 'selesai', label: 'Selesai', className: 'is-done' },
@@ -33,9 +35,38 @@ function parseParts(value) {
   }
 }
 
-// Mengembalikan Date lokal dari komponen datetime API.
+function hasTimezoneSuffix(value) {
+  return TIMEZONE_SUFFIX_PATTERN.test(String(value ?? '').trim())
+}
+
+// Konversi instant (UTC/offset) menjadi komponen wall-clock Asia/Jakarta (WIB, UTC+7).
+function wibWallClockParts(instant) {
+  const shifted = new Date(instant.getTime() + WIB_OFFSET_MS)
+  return {
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate(),
+    hour: shifted.getUTCHours(),
+    minute: shifted.getUTCMinutes(),
+    second: shifted.getUTCSeconds(),
+  }
+}
+
+// Mengembalikan Date yang komponen lokalnya merepresentasikan wall-clock WIB.
+// String naive ("YYYY-MM-DD HH:mm:ss") dianggap WIB; string ISO dengan suffix
+// "Z"/offset dikonversi dulu ke WIB agar tidak bergeser 7 jam.
 export function parseLocalDateTime(value) {
-  const parts = parseParts(value)
+  if (!value) return null
+  const raw = String(value).trim()
+
+  if (hasTimezoneSuffix(raw)) {
+    const instant = new Date(raw)
+    if (Number.isNaN(instant.getTime())) return null
+    const wib = wibWallClockParts(instant)
+    return new Date(wib.year, wib.month - 1, wib.day, wib.hour, wib.minute, wib.second, 0)
+  }
+
+  const parts = parseParts(raw)
   if (!parts) return null
   const date = new Date(
     parts.year,
@@ -49,10 +80,16 @@ export function parseLocalDateTime(value) {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+// Waktu "sekarang" dalam wall-clock WIB agar perbandingan status konsisten.
+export function nowWib(date = new Date()) {
+  const wib = wibWallClockParts(date)
+  return new Date(wib.year, wib.month - 1, wib.day, wib.hour, wib.minute, wib.second, 0)
+}
+
 // Batas akhir acara: tanggal_event + end_time, atau akhir hari bila end_time kosong.
 export function getEventEnd(event) {
-  const parts = parseParts(event?.tanggal_event ?? event?.tanggalEvent)
-  if (!parts) return null
+  const parsed = parseLocalDateTime(event?.tanggal_event ?? event?.tanggalEvent)
+  if (!parsed) return null
 
   const endValue = event?.end_time ?? event?.endTime
   const match = TIME_PATTERN.exec(String(endValue ?? '').trim())
@@ -60,11 +97,19 @@ export function getEventEnd(event) {
   const minute = match ? Number(match[2]) : 59
   const second = 59
 
-  const date = new Date(parts.year, parts.month - 1, parts.day, hour, minute, second, 0)
+  const date = new Date(
+    parsed.getFullYear(),
+    parsed.getMonth(),
+    parsed.getDate(),
+    hour,
+    minute,
+    second,
+    0,
+  )
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-export function resolveEventStatus(event, now = new Date()) {
+export function resolveEventStatus(event, now = nowWib()) {
   const eventEnd = getEventEnd(event)
   if (eventEnd && now.getTime() > eventEnd.getTime()) return EVENT_STATUS.selesai
 

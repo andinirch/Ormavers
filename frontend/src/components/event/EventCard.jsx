@@ -49,7 +49,9 @@ function EventCard({
   const poster = resolvePoster(event.poster)
   const kategori = event.namaKategori || event.tag || 'Tanpa kategori'
   const isPembuat = event.peran === 'pembuat'
-  const tanggal = formatShort(event.tanggalEvent, true, true) || 'Tanggal tidak tersedia'
+  const tanggalDate = formatShort(event.tanggalEvent, true, false) || 'Tanggal tidak tersedia'
+  const jamMulai = event.startTime ? String(event.startTime).slice(0, 5).replace(':', '.') : ''
+  const tanggal = jamMulai ? `${tanggalDate}, ${jamMulai} WIB` : tanggalDate
   const status = resolveEventStatus(event)
   const isSelesai = status.key === 'selesai'
   // Pembuat selalu boleh (event selesai); kolaborator hanya jika sudah diterima

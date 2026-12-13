@@ -6,6 +6,7 @@ import PageHeader from '../../components/PageHeader.jsx'
 import EventForm from '../../components/event/EventForm.jsx'
 import { createEvent, getEventCategories, getEventDetail, updateEvent } from '../../api/eventManagement.js'
 import { sortCategories } from '../../utils/categoryConstants.js'
+import { parseLocalDateTime } from '../../utils/eventStatus.js'
 import '../../styles/event-management.css'
 
 function errorMessage(error, fallback) {
@@ -14,15 +15,18 @@ function errorMessage(error, fallback) {
   return first ?? error.response?.data?.message ?? fallback
 }
 
+const pad = (n) => String(n).padStart(2, '0')
+
 function toDateTimeInput(value) {
-  if (!value) return ''
-  return String(value).replace(' ', 'T').slice(0, 16)
+  const date = parseLocalDateTime(value)
+  if (!date) return ''
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 function toDateInput(value) {
-  if (!value) return ''
-  const match = /^(\d{4}-\d{2}-\d{2})/.exec(String(value).trim())
-  return match ? match[1] : ''
+  const date = parseLocalDateTime(value)
+  if (!date) return ''
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
 function EventFormPage() {

@@ -56,24 +56,79 @@ class Event extends Model
     }
 
     /**
-     * Hitung status pendaftaran otomatis berdasarkan waktu saat ini:
-     * - Belum Dibuka : now < periode_mulai
-     * - Dibuka       : periode_mulai <= now <= periode_selesai
-     * - Ditutup      : now > periode_selesai
+     * Batas akhir acara: tanggal_event + end_time, atau akhir hari bila end_time kosong.
      */
-    public function getStatusPendaftaranAttribute(): string
+    public static function batasAkhirEvent($tanggalEvent, $endTime): ?Carbon
     {
-        $now = Carbon::now();
+        if (! $tanggalEvent) {
+            return null;
+        }
 
-        if ($this->periode_mulai && $now->lt($this->periode_mulai)) {
+        $tanggal = $tanggalEvent instanceof \DateTimeInterface
+            ? Carbon::instance($tanggalEvent)
+            : Carbon::parse($tanggalEvent);
+
+        $waktuAkhir = '23:59:59';
+        if ($endTime) {
+            $endTime = trim((string) $endTime);
+            if (preg_match('/^(\d{1,2}):(\d{2})(?::\d{2})?$/', $endTime, $m)) {
+                $waktuAkhir = sprintf('%02d:%02d:59', (int) $m[1], (int) $m[2]);
+            }
+        }
+
+        return $tanggal->copy()->setTimeFromTimeString($waktuAkhir);
+    }
+
+    /**
+     * Hitung status pendaftaran otomatis berdasarkan waktu saat ini (Asia/Jakarta):
+     * - Selesai      : now > tanggal_event + end_time (atau akhir hari)
+     * - Belum Dibuka : now < periode_mulai
+     * - Ditutup      : now > periode_selesai
+     * - Dibuka       : berada di dalam rentang periode pendaftaran
+     */
+    public static function resolveStatusPendaftaran(
+        $tanggalEvent,
+        $startTime,
+        $endTime,
+        $periodeMulai,
+        $periodeSelesai,
+        ?Carbon $now = null,
+    ): string {
+        $now = $now ? $now->copy() : Carbon::now();
+
+        $batasAkhir = self::batasAkhirEvent($tanggalEvent, $endTime);
+        if ($batasAkhir && $now->gt($batasAkhir)) {
+            return 'Selesai';
+        }
+
+        $mulai = $periodeMulai instanceof \DateTimeInterface
+            ? Carbon::instance($periodeMulai)
+            : ($periodeMulai ? Carbon::parse($periodeMulai) : null);
+
+        $selesai = $periodeSelesai instanceof \DateTimeInterface
+            ? Carbon::instance($periodeSelesai)
+            : ($periodeSelesai ? Carbon::parse($periodeSelesai) : null);
+
+        if ($mulai && $now->lt($mulai)) {
             return 'Belum Dibuka';
         }
 
-        if ($this->periode_selesai && $now->gt($this->periode_selesai)) {
+        if ($selesai && $now->gt($selesai)) {
             return 'Ditutup';
         }
 
         return 'Dibuka';
+    }
+
+    public function getStatusPendaftaranAttribute(): string
+    {
+        return self::resolveStatusPendaftaran(
+            $this->tanggal_event,
+            $this->start_time,
+            $this->end_time,
+            $this->periode_mulai,
+            $this->periode_selesai,
+        );
     }
 
     public function getHasKolaborasiAttribute(): bool

@@ -24,9 +24,34 @@ class StoreEventRequest extends FormRequest
                 }
             }
         }
+
+        $eventEnd = $this->buildEventEnd();
+        if ($eventEnd !== null) {
+            $merge['event_end'] = $eventEnd;
+        }
+
         if (! empty($merge)) {
             $this->merge($merge);
         }
+    }
+
+    /**
+     * Bangun batas akhir pelaksanaan event: tanggal_event + end_time
+     * (fallback jam mulai, lalu akhir hari) untuk validasi periode pendaftaran.
+     */
+    protected function buildEventEnd(): ?string
+    {
+        $tanggal = trim((string) $this->input('tanggal_event'));
+        if (! preg_match('/^(\d{4}-\d{2}-\d{2})/', $tanggal, $dateMatch)) {
+            return null;
+        }
+
+        $endTime = trim((string) ($this->input('end_time') ?: $this->input('start_time')));
+        $time = preg_match('/^(\d{1,2}):(\d{2})/', $endTime, $timeMatch)
+            ? sprintf('%02d:%02d:00', (int) $timeMatch[1], (int) $timeMatch[2])
+            : '23:59:59';
+
+        return $dateMatch[1] . ' ' . $time;
     }
 
     public function rules(): array
@@ -35,7 +60,7 @@ class StoreEventRequest extends FormRequest
         return [
             'judul'               => ['sometimes', 'required', 'string', 'max:255'],
             'deskripsi'           => ['sometimes', 'required', 'string'],
-            'tanggal_event'       => ['required', 'date', 'after_or_equal:now'],
+            'tanggal_event'       => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'start_time'          => ['nullable', 'date_format:H:i'],
             'end_time'            => ['nullable', 'date_format:H:i', 'after_or_equal:start_time'],
             'location_name'       => ['nullable', 'string', 'max:255'],
@@ -45,7 +70,7 @@ class StoreEventRequest extends FormRequest
             'tag'                 => ['nullable', 'required_without:id_kategori', 'string', 'max:255'],
             'tautan_pendaftaran'  => ['required', 'url', 'max:500'],
             'periode_mulai'       => ['required', 'date'],
-            'periode_selesai'     => ['required', 'date', 'after_or_equal:periode_mulai', 'before_or_equal:tanggal_event'],
+            'periode_selesai'     => ['required', 'date', 'after_or_equal:periode_mulai', 'before_or_equal:event_end'],
             'jangkauan_publikasi' => ['required', 'in:internal,satu_universitas,multi_universitas'],
 
             // Poster: minimal 1, maksimal 3 file, JPG/JPEG, maks 2MB (2048 KB)
@@ -66,9 +91,10 @@ class StoreEventRequest extends FormRequest
             'judul.required'                    => 'Judul event wajib diisi',
             'judul.max'                         => 'Judul event maksimal 255 karakter',
             'deskripsi.required'                => 'Deskripsi event wajib diisi',
-            'tanggal_event.after_or_equal'      => 'Tanggal dan jam event tidak boleh sebelum waktu saat ini',
+            'tanggal_event.after_or_equal'      => 'Tanggal event tidak boleh sebelum hari ini',
             'tanggal_event.required'            => 'Tanggal event wajib diisi',
             'tanggal_event.date'                => 'Format tanggal event tidak valid',
+            'tanggal_event.date_format'         => 'Format tanggal event harus YYYY-MM-DD',
             'start_time.date_format'            => 'Format jam mulai event harus HH:MM',
             'end_time.date_format'              => 'Format jam selesai event harus HH:MM',
             'end_time.after_or_equal'           => 'Jam selesai event harus sama dengan atau setelah jam mulai',
