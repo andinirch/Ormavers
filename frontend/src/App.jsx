@@ -39,7 +39,6 @@ import DashboardBemPage from './pages/dashboard/DashboardBemPage.jsx'
 import DashboardOrganisasiPage from './pages/dashboard/DashboardOrganisasiPage.jsx'
 import DashboardAnggotaPage from './pages/dashboard/DashboardAnggotaPage.jsx'
 import ChatPage from './pages/chat/ChatPage.jsx'
-import MasterDataPage from './pages/admin/MasterDataPage.jsx'
 import RequireAuth from './components/guards/RequireAuth.jsx'
 import AccessGuard from './components/guards/AccessGuard.jsx'
 
@@ -75,7 +74,6 @@ function App() {
             <Route path="/admin/jelajah-event/:id" element={<EventDetailPage />} />
              <Route path="/admin/profil" element={<ProfilePage />} />
              <Route path="/admin/chat" element={<ChatPage />} />
-             <Route path="/admin/data-master" element={<MasterDataPage />} />
           </Route>
           <Route element={<AccessGuard roles={['super_admin']} />}>
             <Route path="/superadmin" element={<DashboardSuperAdminPage />} />

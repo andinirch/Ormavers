@@ -31,7 +31,6 @@ function AdminShell() {
       { to: '/admin/direktori', label: 'Direktori Organisasi', icon: 'university' },
       { to: '/admin/laporan-konten', label: 'Laporan Konten', icon: 'flag' },
       { to: '/admin/akun-sanksi', label: 'Akun Dikenai Sanksi', icon: 'user-x' },
-       { to: '/admin/data-master', label: 'Data Master', icon: 'sliders' },
        { to: '/admin/jelajah-event', label: 'Jelajah Event', icon: 'compass' },
     ],
   }] : []

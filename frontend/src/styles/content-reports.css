@@ -535,7 +535,7 @@
 .report-status--ditinjau { color: #854d0e; border-color: #fde047; background: #fef9c3; }
 .report-status--selesai { color: #166534; border-color: #86efac; background: #dcfce7; }
 
-/* ===== Navigasi tab bentuk pil (sama seperti Data Master) ===== */
+/* ===== Navigasi tab bentuk pil ===== */
 @keyframes reports-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 
 .content-reports-page .content-reports-tabs{display:flex;flex-wrap:nowrap;width:fit-content;max-width:100%;overflow-x:auto;gap:.35rem;padding:.35rem;margin-bottom:1.25rem;background:#fff;border:1px solid #e2e8f0;border-radius:.9rem;box-shadow:0 2px 8px -4px rgba(15,23,42,.12);animation:reports-in .8s cubic-bezier(.22,1,.36,1) both}
