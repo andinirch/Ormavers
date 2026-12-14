@@ -201,14 +201,18 @@ class DashboardModel
             ->where('id_organisasi', $organisasi->id_organisasi)
             ->count();
 
+        $ringkasanAnggota = self::getRingkasanAnggotaOrganisasi((int) $organisasi->id_organisasi);
+
         return [
-            'organisasi_saya'     => $organisasi,
-            'event_terbaru'       => $eventTerbaru,
-            'jumlah_hmj_ukm'      => $daftarHmjUkm->count(),
-            'daftar_hmj_ukm'      => $daftarHmjUkm,
-            'jumlah_event_dibuat' => $jumlahEventDibuat,
-            'belum_ada_event'     => $eventTerbaru->isEmpty(),
-            'belum_ada_hmj_ukm'   => $daftarHmjUkm->isEmpty(),
+            'organisasi_saya'         => $organisasi,
+            'event_terbaru'           => $eventTerbaru,
+            'jumlah_hmj_ukm'          => $daftarHmjUkm->count(),
+            'daftar_hmj_ukm'          => $daftarHmjUkm,
+            'jumlah_event_dibuat'     => $jumlahEventDibuat,
+            'jumlah_anggota'          => $ringkasanAnggota['jumlah_anggota'],
+            'jumlah_anggota_menunggu' => $ringkasanAnggota['jumlah_anggota_menunggu'],
+            'belum_ada_event'         => $eventTerbaru->isEmpty(),
+            'belum_ada_hmj_ukm'       => $daftarHmjUkm->isEmpty(),
         ];
     }
 
@@ -280,6 +284,8 @@ class DashboardModel
             ->limit(3)
             ->get();
 
+        $ringkasanAnggota = self::getRingkasanAnggotaOrganisasi((int) $organisasi->id_organisasi);
+
         return [
             'organisasi_saya' => $organisasi,
             'event_terbaru'   => $eventTerbaru,
@@ -288,6 +294,8 @@ class DashboardModel
                 'mendatang' => $eventMendatang,
                 'selesai'   => $eventSelesai,
             ],
+            'jumlah_anggota'          => $ringkasanAnggota['jumlah_anggota'],
+            'jumlah_anggota_menunggu' => $ringkasanAnggota['jumlah_anggota_menunggu'],
             'jumlah_ajakan_menunggu'  => $jumlahAjakanMenunggu,
             'ajakan_terbaru_menunggu' => $ajakanTerbaruMenunggu,
             'belum_ada_event'         => $eventTerbaru->isEmpty(),
@@ -431,5 +439,23 @@ class DashboardModel
             ->orderByDesc('event.id')
             ->limit(5)
             ->get();
+    }
+
+    /**
+     * Hitung jumlah anggota aktif (disetujui) dan menunggu persetujuan milik organisasi.
+     */
+    protected static function getRingkasanAnggotaOrganisasi(int $idOrganisasi): array
+    {
+        $statusCounts = Keanggotaan::query()
+            ->select('status_keanggotaan', DB::raw('COUNT(*) as jumlah'))
+            ->where('id_organisasi', $idOrganisasi)
+            ->whereIn('status_keanggotaan', ['disetujui', 'menunggu'])
+            ->groupBy('status_keanggotaan')
+            ->pluck('jumlah', 'status_keanggotaan');
+
+        return [
+            'jumlah_anggota'          => (int) ($statusCounts['disetujui'] ?? 0),
+            'jumlah_anggota_menunggu' => (int) ($statusCounts['menunggu'] ?? 0),
+        ];
     }
 }
