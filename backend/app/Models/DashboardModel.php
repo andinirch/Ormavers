@@ -149,7 +149,7 @@ class DashboardModel
             )
             ->where('organisasi.jenis_organisasi', 'BEM')
             ->where('pendaftaran_organisasi.status_pendaftaran', 'menunggu')
-            ->orderByDesc('pendaftaran_organisasi.dibuat_pada')
+            ->orderByDesc('pendaftaran_organisasi.tanggal_pendaftaran')
             ->orderByDesc('pendaftaran_organisasi.id_pendaftaran_organisasi')
             ->limit(5)
             ->get();
@@ -246,13 +246,8 @@ $jumlahEventDibuat = Event::query()
 
         $eventSelesai = Event::query()
             ->where('id_organisasi', $organisasi->id_organisasi)
-            ->where(function (Builder $query) use ($now) {
-                $query->where('status_event', 'selesai')
-                    ->orWhere(function (Builder $sub) use ($now) {
-                        $sub->whereNotNull('tanggal_event')
-                            ->where('tanggal_event', '<', $now);
-                    });
-            })
+            ->whereNotNull('tanggal_event')
+            ->where('tanggal_event', '<', $now)
             ->count();
 
         $eventMendatang = max(0, $totalEvent - $eventSelesai);
@@ -267,7 +262,7 @@ $jumlahEventDibuat = Event::query()
             ->join('event', 'event.id', '=', 'ajakan.id_event')
             ->join('organisasi as pengirim', 'pengirim.id_organisasi', '=', 'ajakan.id_organisasi_pengirim')
             ->select(
-                'ajakan.id_ajakan',
+                'ajakan.id as id_ajakan',
                 'ajakan.id_event',
                 'event.judul as judul_event',
                 'event.tanggal_event',
@@ -279,7 +274,7 @@ $jumlahEventDibuat = Event::query()
                 'ajakan.dibuat_pada'
             )
             ->orderByDesc('ajakan.dibuat_pada')
-            ->orderByDesc('ajakan.id_ajakan')
+            ->orderByDesc('ajakan.id')
             ->limit(3)
             ->get();
 
@@ -318,7 +313,7 @@ $jumlahEventDibuat = Event::query()
                 'organisasi.jenis_organisasi',
                 'organisasi.logo',
                 'universitas.nama_universitas',
-                'keanggotaan.peran_anggota',
+                \Illuminate\Support\Facades\DB::raw("'anggota' as peran_anggota"),
                 'keanggotaan.status_keanggotaan'
             )
             ->where('keanggotaan.id_pengguna', $idPengguna)
@@ -354,19 +349,18 @@ $jumlahEventDibuat = Event::query()
                 'organisasi.jenis_organisasi',
                 'event.judul',
                 'event.tanggal_event',
-                'event.jangkauan',
-                'event.status_event',
+                'event.jangkauan_publikasi',
                 'event.status_moderasi',
                 'event.dibuat_pada'
             )
             ->where('event.status_moderasi', 'aktif')
             ->where(function (Builder $query) use ($idOrganisasi, $idUniversitas) {
                 $query->where('event.id_organisasi', $idOrganisasi)
-                    ->orWhere('event.jangkauan', 'multi_universitas');
+                    ->orWhere('event.jangkauan_publikasi', 'multi_universitas');
 
                 if ($idUniversitas !== null) {
                     $query->orWhere(function (Builder $sub) use ($idUniversitas) {
-                        $sub->where('event.jangkauan', 'satu_universitas')
+                        $sub->where('event.jangkauan_publikasi', 'satu_universitas')
                             ->where('organisasi.id_universitas', $idUniversitas);
                     });
                 }
@@ -403,18 +397,17 @@ $jumlahEventDibuat = Event::query()
                 'organisasi.jenis_organisasi',
                 'event.judul',
                 'event.tanggal_event',
-                'event.jangkauan',
-                'event.status_event',
+                'event.jangkauan_publikasi',
                 'event.status_moderasi',
                 'event.dibuat_pada'
             )
             ->where('event.status_moderasi', 'aktif')
             ->where(function (Builder $query) use ($orgIds, $univIds) {
-                $query->where('event.jangkauan', 'multi_universitas');
+                $query->where('event.jangkauan_publikasi', 'multi_universitas');
 
                 if (! empty($univIds)) {
                     $query->orWhere(function (Builder $sub) use ($univIds) {
-                        $sub->where('event.jangkauan', 'satu_universitas')
+                        $sub->where('event.jangkauan_publikasi', 'satu_universitas')
                             ->whereIn('organisasi.id_universitas', $univIds);
                     });
                 }
