@@ -42,3 +42,111 @@
   transform: none !important;
 }
 
+
+/* Pop up konfirmasi keluar */
+.logout-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(3px);
+  animation: logout-modal-fade 0.2s ease both;
+}
+
+.logout-modal__box {
+  width: min(24rem, 100%);
+  padding: 1.75rem 1.5rem 1.5rem;
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 30px 70px -24px rgba(15, 23, 42, 0.5);
+  text-align: center;
+  animation: logout-modal-pop 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.logout-modal__icon {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.logout-modal__icon .admin-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.logout-modal__box h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.2rem;
+  color: #0f172a;
+}
+
+.logout-modal__box p {
+  margin: 0 0 1.4rem;
+  color: #64748b;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.logout-modal__actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.logout-modal__btn {
+  flex: 1;
+  min-height: 2.6rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.logout-modal__btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.logout-modal__btn--ghost {
+  border-color: #e2e8f0;
+  background: #fff;
+  color: #334155;
+}
+
+.logout-modal__btn--ghost:hover:not(:disabled) {
+  background: #f8fafc;
+}
+
+.logout-modal__btn--danger {
+  background: #dc2626;
+  color: #fff;
+}
+
+.logout-modal__btn--danger:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+@keyframes logout-modal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes logout-modal-pop {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logout-modal,
+  .logout-modal__box { animation: none; }
+}
