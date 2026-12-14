@@ -54,7 +54,23 @@ function ContentPreviewImage({ kind, id, title }) {
 
 function pickContentImage(konten) {
   if (!konten) return ''
-  const candidates = [konten.poster, konten.posters?.[0], konten.media?.[0], konten.gambar, konten.foto, konten.thumbnail, konten.poster_url, konten.gambar_url, konten.foto_url]
+  const candidates = [
+    konten.poster_utama,
+    konten.dokumentasi,
+    konten.poster,
+    konten.posters?.[0],
+    konten.data?.poster_utama,
+    konten.data?.posters?.[0],
+    konten.data?.dokumentasi,
+    konten.data?.event?.poster_utama,
+    konten.media?.[0],
+    konten.gambar,
+    konten.foto,
+    konten.thumbnail,
+    konten.poster_url,
+    konten.gambar_url,
+    konten.foto_url,
+  ]
   for (const item of candidates) {
     if (!item) continue
     const raw = typeof item === 'string' ? item : item.url || item.path_file || item.path || ''
@@ -62,7 +78,6 @@ function pickContentImage(konten) {
   }
   return ''
 }
-
 function normalizeDetail(payload) {
   const laporan = payload?.laporan || {}
   const konten = payload?.konten || null
