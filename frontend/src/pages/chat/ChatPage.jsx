@@ -37,6 +37,24 @@ function messageTime(value) {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
 }
 
+function dayKey(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '' : date.toDateString()
+}
+
+// Penanda hari di antara pesan: Hari ini, Kemarin, nama hari (7 hari terakhir), atau tanggal lengkap.
+function dayLabel(value) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const diffDays = Math.round((startOf(new Date()) - startOf(date)) / 86400000)
+  if (diffDays === 0) return 'Hari ini'
+  if (diffDays === 1) return 'Kemarin'
+  if (diffDays > 1 && diffDays < 7) return date.toLocaleDateString('id-ID', { weekday: 'long' })
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
 function opponentOf(item) {
   return item?.lawan_bicara ?? item?.opponent ?? {}
 }
@@ -64,6 +82,15 @@ function ChatAvatar({ item, large = false }) {
   return <span className={`chat-avatar${large ? ' chat-avatar--large' : ''}`}>
     {logo && failedLogo !== logo ? <img src={logo} alt="" onError={() => setFailedLogo(logo)} /> : <span>{name.charAt(0).toUpperCase()}</span>}
     {!large && item?.status_online && <i aria-label="Online" />}
+  </span>
+}
+
+function ReadTick({ read }) {
+  const label = read ? 'Sudah dibaca' : 'Terkirim'
+  return <span className={`chat-tick${read ? ' is-read' : ''}`} title={label} aria-label={label}>
+    <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {read ? <><path d="M1 8.5l3 3 6.5-6.5" /><path d="M7 11l1.5 1.5L15 6" /></> : <path d="M3 8.5l3 3 7-7" />}
+    </svg>
   </span>
 }
 
@@ -95,7 +122,7 @@ function ChatPage() {
     // The initial request and polling synchronize the page with the server.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadConversations(true).catch(() => { if (active) setError('Percakapan gagal dimuat.') }).finally(() => { if (active) setLoading(false) })
-    const timer = window.setInterval(() => { if (!document.hidden) loadConversations(false).catch(() => {}) }, 12000)
+    const timer = window.setInterval(() => { if (!document.hidden) loadConversations(false).catch(() => {}) }, 2000)
     return () => { active = false; window.clearInterval(timer) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -111,6 +138,16 @@ function ChatPage() {
       if (active) setActiveConversation(unwrapConversation(result))
     }).catch(() => { if (active) setError('Riwayat pesan gagal dimuat.') }).finally(() => { if (active) setDetailLoading(false) })
     return () => { active = false }
+  }, [selectedId])
+
+  useEffect(() => {
+    if (!selectedId) return undefined
+    let active = true
+    const timer = window.setInterval(() => {
+      if (document.hidden) return
+      getConversation(selectedId).then((result) => { if (active) setActiveConversation(unwrapConversation(result)) }).catch(() => {})
+    }, 2000)
+    return () => { active = false; window.clearInterval(timer) }
   }, [selectedId])
 
   useEffect(() => {
@@ -173,7 +210,7 @@ function ChatPage() {
         <div className="chat-list">{loading ? <div className="chat-empty">Memuat percakapan...</div> : filtered.length ? filtered.map((item) => <button type="button" className={`chat-row${conversationId(item) === selectedId ? ' is-selected' : ''}`} key={conversationId(item)} onClick={() => setSelectedId(conversationId(item))}><ChatAvatar item={item} /><span className="chat-row-content"><strong>{opponentName(item)}</strong><small>{item.pesan_terakhir?.isi || item.pesan_terakhir?.pesan || 'Belum ada pesan'}</small></span><span className="chat-row-meta"><time>{formatTime(item.pesan_terakhir?.dikirim_pada || item.diperbarui_pada)}</time>{Number(item.jumlah_belum_dibaca) > 0 && <b>{item.jumlah_belum_dibaca}</b>}</span></button>) : <div className="chat-empty">Belum ada percakapan.</div>}</div>
       </section>
       <section className="chat-detail admin-panel" aria-label="Detail percakapan">
-        {opponent ? <><header className="chat-detail-header"><ChatAvatar item={opponent} large /><div><h2>{opponentName(opponent)}</h2><span className={opponent.status_online ? 'is-online' : ''}>{opponent.status_online ? 'Online' : 'Offline'}</span></div></header><div className="chat-messages">{detailLoading ? <div className="chat-empty">Memuat pesan...</div> : messages.length ? messages.map((item) => { const outgoing = item.sisi_pengirim === activeConversation?.percakapan?.sisi_pengguna || item.is_milik_pengguna; return <div className={`chat-message ${outgoing ? 'is-outgoing' : 'is-incoming'}`} key={item.id_pesan || item.id}><div>{item.isi || item.isi_pesan}</div><time>{messageTime(item.dikirim_pada)}</time></div> }) : <div className="chat-empty">Belum ada pesan. Mulai percakapan dengan {opponentName(opponent)}.</div>}</div><form className="chat-composer" onSubmit={handleSend}><input value={message} onChange={(event) => setMessage(event.target.value)} placeholder={messages.length ? 'Tulis pesan...' : 'Tulis balasan...'} /><button className="admin-button" type="submit" disabled={sending || !message.trim()}>Kirim</button></form></> : <div className="chat-detail-empty"><AdminIcon name="message" size={36} /><strong>Pilih percakapan</strong><span>Pilih percakapan di sebelah kiri untuk mulai berkirim pesan.</span></div>}
+        {opponent ? <><header className="chat-detail-header"><ChatAvatar item={opponent} large /><div><h2>{opponentName(opponent)}</h2><span className={opponent.status_online ? 'is-online' : ''}>{opponent.status_online ? 'Online' : 'Offline'}</span></div></header><div className="chat-messages">{detailLoading ? <div className="chat-empty">Memuat pesan...</div> : messages.length ? messages.flatMap((item, index) => { const outgoing = item.sisi_pengirim === activeConversation?.percakapan?.sisi_pengguna || item.is_milik_pengguna; const bubble = <div className={`chat-message ${outgoing ? 'is-outgoing' : 'is-incoming'}`} key={item.id_pesan || item.id}><div>{item.isi || item.isi_pesan}</div><time>{messageTime(item.dikirim_pada)}{outgoing && <ReadTick read={Boolean(item.sudah_dibaca || item.dibaca_pada)} />}</time></div>; const showDay = Boolean(dayKey(item.dikirim_pada)) && (index === 0 || dayKey(item.dikirim_pada) !== dayKey(messages[index - 1].dikirim_pada)); return showDay ? [<div className="chat-day" key={`day-${item.id_pesan || item.id}`}><span>{dayLabel(item.dikirim_pada)}</span></div>, bubble] : [bubble] }) : <div className="chat-empty">Belum ada pesan. Mulai percakapan dengan {opponentName(opponent)}.</div>}</div><form className="chat-composer" onSubmit={handleSend}><input value={message} onChange={(event) => setMessage(event.target.value)} placeholder={messages.length ? 'Tulis pesan...' : 'Tulis balasan...'} /><button className="admin-button" type="submit" disabled={sending || !message.trim()}>Kirim</button></form></> : <div className="chat-detail-empty"><AdminIcon name="message" size={36} /><strong>Pilih percakapan</strong><span>Pilih percakapan di sebelah kiri untuk mulai berkirim pesan.</span></div>}
       </section>
     </div>
   </main>

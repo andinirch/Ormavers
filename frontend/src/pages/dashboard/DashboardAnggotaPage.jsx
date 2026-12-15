@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
-import PageHeader from '../../components/PageHeader.jsx'
 import { getProfile } from '../../api/profile.js'
 import { getExploredEvents } from '../../api/eventExploration.js'
 import { assetUrl } from '../../api/api.js'
@@ -76,23 +75,41 @@ function DashboardAnggotaPage() {
 
   return (
     <main className="admin-page member-dashboard-page">
-      <PageHeader title="Dashboard Anggota" subtitle="Pantau keanggotaan organisasi dan temukan event terbaru di sekitar kampus Anda." icon="grid" />
       {loading ? <div className="admin-empty"><strong>Memuat dashboard...</strong><span>Menarik data keanggotaan dan event terbaru.</span></div> : error || !dashboard ? <div className="admin-empty"><strong>{error || 'Dashboard tidak tersedia'}</strong><span>Muat ulang halaman untuk mencoba kembali.</span></div> : (
         <>
-          <section className="member-section member-organization-panel">
-            <div className="member-section__heading"><h2>Organisasi Saya</h2></div>
-            {organization ? (
-              <article className="member-organization-card">
-                <div className="member-organization-card__logo">{organization.logo ? <img src={assetUrl(organization.logo)} alt={`Logo ${organization.nama_organisasi}`} /> : <AdminIcon name="building" size={28} />}</div>
-                <div className="member-organization-card__body">
-                  <div className="member-organization-card__title"><h3>{organization.nama_organisasi}</h3></div>
-                  <p>{organization.nama_universitas || '—'}</p>
-                  <p>{jenisLabel(organization.jenis_organisasi)}{periode ? ` • Periode ${periode}` : ''}</p>
+          <article className="org-hero">
+            <div className="org-hero__top">
+              <div className="org-hero__top-text">
+                <strong>Dashboard Anggota</strong>
+                <span>Pantau keanggotaan organisasi dan temukan event terbaru di sekitar kampus Anda.</span>
+              </div>
+            </div>
+            <div className="org-hero__body">
+              {organization ? (
+                <div className="org-hero__main">
+                  <div className="org-hero__identity">
+                    <div className="org-hero__logo">
+                      {organization.logo ? <img src={assetUrl(organization.logo)} alt={`Logo ${organization.nama_organisasi}`} /> : <AdminIcon name="building" size={28} />}
+                    </div>
+                    <div className="org-hero__text">
+                      <h2>{organization.nama_organisasi}</h2>
+                      <p><AdminIcon name="university" size={15} /> {organization.nama_universitas || 'Universitas belum tersedia'}</p>
+                    </div>
+                  </div>
+                  <div className="org-hero__foot">
+                    <span><AdminIcon name="calendar" size={14} /> {jenisLabel(organization.jenis_organisasi)}{periode ? ` • Periode ${periode}` : ''}</span>
+                    <Link className="org-hero__link" to={`/direktori/universitas/${organization.id_universitas}/organisasi/${organization.id_organisasi}`}>Lihat Detail Organisasi →</Link>
+                  </div>
                 </div>
-                <Link className="member-organization-card__action" to={`/direktori/universitas/${organization.id_universitas}/organisasi/${organization.id_organisasi}`}>Lihat Detail Organisasi</Link>
-              </article>
-            ) : <div className="admin-empty member-dashboard-empty"><strong>Belum ada organisasi</strong><span>Organisasi yang disetujui akan muncul di sini.</span></div>}
-          </section>
+              ) : (
+                <div className="org-hero__empty">
+                  <strong>Belum ada organisasi</strong>
+                  <span>Organisasi yang disetujui akan muncul di sini.</span>
+                </div>
+              )}
+            </div>
+          </article>
+
           <section className="member-section">
             <div className="member-section__heading member-section__heading--row"><h2>Event Terbaru</h2><Link to="/jelajah-event">Lihat Semua Event</Link></div>
             {events.length ? <div className="member-event-grid">{events.map((event) => (

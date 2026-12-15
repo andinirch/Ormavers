@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
-import PageHeader from '../../components/PageHeader.jsx'
+import { getDashboard } from '../../api/dashboard.js'
 import { getOrganizationIdentity } from '../../api/organizationManagement.js'
 import { getMyEvents } from '../../api/eventManagement.js'
 import { getIncomingInvitations } from '../../api/eventInvitation.js'
@@ -11,6 +11,7 @@ import '../../styles/admin.css'
 import '../../styles/event-management.css'
 import '../../styles/organization-dashboard.css'
 import { eventPoster, eventStatusLabel } from '../../utils/eventDisplay.js'
+import { EventDonutCard, AnggotaStat } from '../../components/dashboard/OrgStatCards.jsx'
 
 function formatDate(value) {
   const date = parseLocalDateTime(value)
@@ -74,23 +75,39 @@ function DashboardOrganisasiPage() {
 
   return (
     <main className="admin-page organization-dashboard-page">
-      <PageHeader title="Dashboard Organisasi" subtitle="Ringkasan aktivitas, statistik event, dan status organisasi Anda." icon="grid" />
+
       {loading ? <div className="admin-empty"><strong>Memuat dashboard...</strong><span>Menarik data organisasi dan event terbaru.</span></div> : error || !dashboard ? <div className="admin-empty"><strong>{error || 'Dashboard tidak tersedia'}</strong><span>Muat ulang halaman untuk mencoba kembali.</span></div> : (
         <>
-          <article className="admin-panel organization-profile-card">
-            <div className="organization-profile-card__logo">{identity.logo ? <img src={assetUrl(identity.logo)} alt={`Logo ${identity.nama_organisasi ?? ''}`} /> : <AdminIcon name="building" size={28} />}</div>
-            <div className="organization-profile-card__body">
-              <div className="organization-profile-card__heading"><h2>{identity.nama_organisasi || 'Organisasi'}</h2></div>
-              <p><AdminIcon name="university" size={15} /> {identity.universitas?.nama_universitas || identity.nama_universitas || '—'}</p>
-              <p><AdminIcon name="calendar" size={15} /> Periode Kepengurusan {periode ?? '—'}</p>
-              <Link className="admin-info-link" to="/verifikasi/profil-organisasi">Lihat Profil Lengkap →</Link>
+          <article className="org-hero">
+            <div className="org-hero__top">
+              <div className="org-hero__top-text">
+                <strong>Dashboard Organisasi</strong>
+                <span>Ringkasan aktivitas, statistik event, dan status organisasi Anda.</span>
+              </div>
+              <span className="org-hero__verified">● Organisasi Terverifikasi</span>
+            </div>
+            <div className="org-hero__body">
+              <div className="org-hero__main">
+                <div className="org-hero__identity">
+                  <div className="org-hero__logo">
+                    {identity.logo ? <img src={assetUrl(identity.logo)} alt={`Logo ${identity.nama_organisasi ?? ''}`} /> : <AdminIcon name="building" size={28} />}
+                  </div>
+                  <div className="org-hero__text">
+                    <h2>{identity.nama_organisasi || 'Organisasi'}</h2>
+                    <p><AdminIcon name="university" size={15} /> {identity.universitas?.nama_universitas || identity.nama_universitas || '—'}</p>
+                  </div>
+                </div>
+                <div className="org-hero__foot">
+                  <span><AdminIcon name="calendar" size={14} /> Periode Kepengurusan {periode ?? '—'}</span>
+                  <Link className="org-hero__link" to="/verifikasi/profil-organisasi">Lihat Profil Lengkap →</Link>
+                </div>
+              </div>
+              <AnggotaStat />
             </div>
           </article>
 
-          <div className="organization-stat-grid">
-            {[['Total Event', stats.total, 'Seluruh event organisasi.', 'calendar'], ['Event Mendatang', stats.mendatang, 'Event yang belum berlangsung.', 'clock'], ['Event Selesai', stats.selesai, 'Event yang telah selesai.', 'check']].map(([label, value, note, icon]) => (
-              <article className="admin-stat-card organization-stat-card" key={label}><span className="organization-stat-card__icon"><AdminIcon name={icon} size={19} /></span><div><span>{label}</span><strong>{Number(value) || 0}</strong><small>{note}</small></div></article>
-            ))}
+          <div className="org-chart-row org-chart-row--single">
+            <EventDonutCard stats={stats} />
           </div>
 
           <section className="admin-panel">

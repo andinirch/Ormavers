@@ -28,3 +28,11 @@
 .chat-detail{animation:chat-in .9s cubic-bezier(.22,1,.36,1) .15s both}
 .chat-message{animation:chat-msg-in .5s cubic-bezier(.22,1,.36,1) both}
 @media(prefers-reduced-motion:reduce){.chat-conversations,.chat-detail,.chat-message{animation:none}}
+
+/* Penanda hari di antara pesan */
+.chat-day{display:flex;justify-content:center;align-self:stretch;width:100%;margin:.9rem 0 .4rem}
+.chat-day span{padding:.2rem .8rem;border-radius:999px;background:#e8eefc;color:#475569;font-size:.72rem;font-weight:600}
+
+/* Tanda terkirim / sudah dibaca pada pesan keluar */
+.chat-tick{display:inline-flex;vertical-align:-3px;margin-left:.3rem;color:#94a3b8}
+.chat-tick.is-read{color:#2563eb}

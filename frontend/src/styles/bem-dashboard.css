@@ -213,3 +213,253 @@
 
 /* Jarak antar bagian: kartu BEM, HMJ/UKM, Event Terbaru */
 .bem-dashboard-page{gap:2rem}
+
+/* Kartu ringkasan berbentuk grafik donat: profil satu baris penuh, lalu tiga kartu grafik */
+.bem-dashboard-top{display:flex;flex-direction:column;gap:1rem}
+.bem-chart-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem}
+.bem-chart-card{display:flex;flex-direction:column;gap:1rem;padding:1.1rem 1.4rem;box-sizing:border-box}
+.bem-chart-card__head{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.bem-chart-card__label{font-size:.75rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--admin-text-muted)}
+.bem-chart-card__icon{display:grid;place-items:center;width:2.25rem;height:2.25rem;flex:none;border-radius:50%}
+.bem-chart-card__icon--indigo{background:#e0e7ff;color:#4f46e5}
+.bem-chart-card__icon--teal{background:#ccfbf1;color:#0d9488}
+.bem-chart-card__icon--amber{background:#fef3c7;color:#b45309}
+.bem-chart-card__body{display:flex;align-items:center;gap:1.1rem}
+.bem-donut{position:relative;width:5.25rem;height:5.25rem;flex:none;border-radius:50%;display:grid;place-items:center}
+.bem-donut::after{content:"";position:absolute;inset:1.05rem;border-radius:50%;background:#fff}
+.bem-donut__total{position:relative;z-index:1;font-size:1.5rem;font-weight:700;line-height:1}
+.bem-donut__total--indigo{color:#4f46e5}
+.bem-donut__total--teal{color:#0d9488}
+.bem-donut__total--amber{color:#b45309}
+.bem-legend{display:flex;flex-direction:column;gap:.4rem;flex:1;min-width:0;margin:0;padding:0;list-style:none}
+.bem-legend li{display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--admin-text-muted)}
+.bem-legend__dot{width:.6rem;height:.6rem;flex:none;border-radius:50%}
+.bem-legend__value{margin-left:auto;font-weight:700;color:#0f172a}
+.bem-legend li.is-zero .bem-legend__value{color:#94a3b8}
+.bem-chart-card__note{margin:0;font-size:.75rem;color:var(--admin-text-muted)}
+.bem-dashboard-page .bem-chart-card--pending{border:1.5px dashed #93c5fd;border-top:3px dashed #93c5fd}
+@media(max-width:36rem){
+  .bem-chart-row{grid-template-columns:1fr}
+}
+
+/* Dashboard BEM: kartu biru lebar (profil + jumlah anggota) dan dua kartu angka dengan bar */
+.bem-hero{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding:1.5rem 1.75rem;border-radius:1rem;background:#2563eb;color:#fff;box-shadow:0 14px 30px -12px rgba(37,99,235,.45)}
+.bem-hero__main{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.bem-hero__identity{display:flex;align-items:center;gap:1rem;min-width:0}
+.bem-hero__logo{width:3.5rem;height:3.5rem;flex:none;display:grid;place-items:center;border-radius:50%;background:#fff;color:#2563eb;overflow:hidden;padding:.2rem;box-sizing:border-box}
+.bem-hero__logo img{width:100%;height:100%;object-fit:contain;border-radius:50%;display:block}
+.bem-hero__text{min-width:0}
+.bem-hero__text h2{margin:0;font-size:1.45rem;letter-spacing:-.02em;color:#fff;word-break:break-word}
+.bem-hero__text p{margin:.2rem 0 0;font-size:.85rem;color:#dbeafe}
+.bem-hero__foot{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem}
+.bem-hero__foot span{display:inline-flex;align-items:center;gap:.4rem;font-size:.8rem;color:#dbeafe}
+.bem-hero__link{display:inline-block;padding:.35rem .85rem;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:.8rem;font-weight:600;text-decoration:none;transition:background .2s ease}
+.bem-hero__link:hover{background:rgba(255,255,255,.28)}
+.bem-hero__count{flex:none;min-width:9.5rem;padding:1rem 1.5rem;border-radius:.9rem;background:rgba(255,255,255,.16);text-align:center;display:flex;flex-direction:column;gap:.35rem}
+.bem-hero__count span{font-size:.78rem;color:#dbeafe}
+.bem-hero__count strong{font-size:2.75rem;line-height:1;font-weight:700;color:#fff}
+.bem-hero__count small{font-size:.7rem;color:#dbeafe}
+
+.bem-dashboard-top .bem-chart-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bem-stat-card{display:flex;flex-direction:column;gap:.35rem;padding:1.2rem 1.4rem;box-sizing:border-box}
+.bem-stat-card__label{font-size:.82rem;font-weight:600;color:var(--admin-text-muted)}
+.bem-stat-card__total{font-size:2.4rem;line-height:1;font-weight:700;color:#0f172a;margin:.4rem 0 .6rem}
+.bem-stat-bar{display:flex;gap:2px;height:.65rem;border-radius:999px;overflow:hidden;background:#e5e7eb}
+.bem-stat-bar i{display:block;height:100%}
+.bem-stat-legend{display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin:.75rem 0 0;padding:0;list-style:none}
+.bem-stat-legend li{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--admin-text-muted)}
+.bem-stat-legend b{color:#0f172a}
+.bem-stat-legend .is-zero b{color:#94a3b8}
+
+@media(max-width:48rem){
+  .bem-hero{flex-direction:column;align-items:flex-start;padding:1.25rem}
+  .bem-hero__count{align-self:stretch}
+  .bem-dashboard-top .bem-chart-row{grid-template-columns:1fr}
+}
+
+/* Dashboard BEM: header menyatu di kartu biru (baris atas + isi) */
+.bem-hero{display:block;padding:0;overflow:hidden}
+.bem-hero__top{display:flex;align-items:center;gap:1rem;padding:.9rem 1.75rem;border-bottom:1px solid rgba(255,255,255,.25)}
+.bem-hero__top-text{display:flex;flex-direction:column;gap:.1rem;min-width:0}
+.bem-hero__top-text strong{font-size:.95rem;font-weight:700;color:#fff}
+.bem-hero__top-text span{font-size:.78rem;color:#dbeafe}
+.bem-hero__verified{margin-left:auto;flex:none;padding:.3rem .8rem;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:.72rem;font-weight:600;white-space:nowrap}
+.bem-hero__body{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding:1.25rem 1.75rem 1.5rem}
+@media(max-width:48rem){
+  .bem-hero__top{flex-wrap:wrap;padding:.9rem 1.25rem}
+  .bem-hero__verified{margin-left:0}
+  .bem-hero__body{flex-direction:column;align-items:flex-start;padding:1.25rem}
+}
+
+/* Kartu HMJ/UKM: logo besar di atas, nama di bawah (tengah) */
+.bem-org-grid{gap:1rem}
+.bem-unit-card{display:flex;flex-direction:column;align-items:center;gap:.8rem;padding:1.25rem .9rem 1.1rem;min-width:0;box-sizing:border-box;text-align:center;background:#fff;border:1px solid var(--admin-border);border-radius:.9rem;transition:border-color .2s ease,box-shadow .2s ease}
+.bem-unit-card:hover{border-color:#bfdbfe;box-shadow:0 14px 30px -4px rgba(37,99,235,.10)}
+.bem-unit-card__logo{width:4rem;height:4rem;flex:none;display:grid;place-items:center;border-radius:50%;background:#fff;border:1px solid #e5e7eb;color:#2563eb;overflow:hidden;padding:.2rem;box-sizing:border-box;box-shadow:0 0 0 3px #dbeafe}
+.bem-unit-card__logo--ukm{box-shadow:0 0 0 3px #ccfbf1}
+.bem-unit-card__logo img{width:100%;height:100%;object-fit:contain;border-radius:50%;display:block}
+.bem-unit-card__name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em;font-size:.88rem;line-height:1.3;word-break:break-word}
+@media(max-width:48rem){
+  .bem-org-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Donut chart statistik Dashboard BEM */
+.bem-stat-card{
+  display:flex;
+  flex-direction:column;
+  gap:1rem;
+  min-width:0;
+  padding:1.2rem 1.4rem;
+  box-sizing:border-box;
+}
+.bem-stat-card__label{
+  font-size:.82rem;
+  font-weight:600;
+  color:var(--admin-text-muted);
+}
+.bem-stat-card__content{
+  display:flex;
+  align-items:center;
+  gap:1.25rem;
+  min-width:0;
+}
+.bem-stat-donut{
+  width:6.1rem;
+  height:6.1rem;
+  flex:none;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+}
+.bem-stat-donut__inner{
+  width:72%;
+  height:72%;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  background:#fff;
+}
+.bem-stat-donut__inner strong{
+  color:#0f172a;
+  font-size:1.65rem;
+  line-height:1;
+  font-weight:700;
+}
+.bem-stat-legend{
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  gap:.45rem;
+  min-width:0;
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.bem-stat-legend li{
+  display:grid;
+  grid-template-columns:9px minmax(0,1fr) auto;
+  align-items:center;
+  gap:.5rem;
+  font-size:.78rem;
+  color:var(--admin-text-muted);
+}
+.bem-legend__dot{
+  width:9px;
+  height:9px;
+  border-radius:50%;
+}
+.bem-stat-legend b{color:#0f172a}
+.bem-stat-legend .is-zero b{color:#94a3b8}
+
+@media(max-width:48rem){
+  .bem-stat-card__content{gap:.8rem}
+  .bem-stat-donut{width:5.5rem;height:5.5rem}
+}
+
+/* HMJ/UKM: avatar lingkaran biru dengan aksen minimalis */
+.bem-unit-list{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));
+  justify-items:center;
+  align-items:start;
+  gap:1.5rem 1rem;
+  padding:1rem 1.5rem 1.5rem;
+}
+.bem-unit-pill{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:.7rem;
+  width:100%;
+  min-width:0;
+  padding:0 .5rem;
+  border:0;
+  background:transparent;
+  text-align:center;
+  box-sizing:border-box;
+}
+.bem-unit-pill__logo{
+  width:4.5rem;
+  height:4.5rem;
+  flex:none;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  border-radius:50%;
+  background:#2563eb;
+  box-sizing:border-box;
+}
+.bem-unit-pill__logo-inner{
+  width:100%;
+  height:100%;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  border-radius:50%;
+  background:transparent;
+  color:#fff;
+}
+.bem-unit-pill__logo-inner img{
+  width:100%;
+  height:100%;
+  padding:0;
+  object-fit:contain;
+  object-position:center;
+  border-radius:50%;
+  box-sizing:border-box;
+  display:block;
+}
+.bem-unit-pill__logo-inner strong{
+  color:#fff;
+  font-size:1.2rem;
+  font-weight:700;
+  line-height:1;
+}
+.bem-unit-pill__name{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:.45rem;
+  width:100%;
+  color:#1f2937;
+  font-size:1rem;
+  line-height:1.35;
+  font-weight:600;
+  overflow-wrap:anywhere;
+}
+.bem-unit-pill__name::after{
+  content:"";
+  display:block;
+  width:1.8rem;
+  height:3px;
+  border-radius:999px;
+  background:#2563eb;
+}
+@media(max-width:48rem){
+  .bem-unit-list{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:1.25rem .5rem;
+    padding:1rem 1.25rem 1.25rem;
+  }
+  .bem-unit-pill__logo{width:4rem;height:4rem}
+}

@@ -7,7 +7,7 @@ import { getNotifications, getUnreadNotificationCount, markAllNotificationsRead,
 import { getIncomingInvitations } from '../../api/eventInvitation.js'
 import { getExploredEvent } from '../../api/eventExploration.js'
 
-const POLL_INTERVAL_MS = 12000
+const POLL_INTERVAL_MS = 5000
 const MAX_POPUPS = 3
 
 const titles = {
@@ -27,7 +27,7 @@ const icons = {
   pengingat_event: 'clock',
 }
 
-function relativeTime(value) {
+export function relativeTime(value) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
   const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000))
@@ -356,7 +356,7 @@ export default function useNotifications() {
   }, [enqueuePopup])
 
   const markRead = async (item) => {
-    if (!item.read && item.id) {
+    if (!item.read && item.id && !item.isChat) {
       setItems((current) => current.map((entry) => (entry.id === item.id ? { ...entry, read: true } : entry)))
       setUnreadFromApi((count) => Math.max(0, count - 1))
       try {

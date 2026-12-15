@@ -12,7 +12,6 @@ import EventLocationPicker from '../../components/event/EventLocationPicker.jsx'
 import { assetUrl } from '../../api/api.js'
 import { deleteEvent, getEventDetail } from '../../api/eventManagement.js'
 import { cancelCollaboration, cancelInvitation, getEventInvitations } from '../../api/eventInvitation.js'
-import { createEventSharelink } from '../../api/eventExploration.js'
 import { resolveEventStatus } from '../../utils/eventStatus.js'
 import { getMyRegistrationStatus } from '../../api/registrationStatusApi.js'
 import { pushFloatingPopup } from '../../components/notifications/useNotifications.js'
@@ -120,14 +119,13 @@ function OrganizationEventDetailPage() {
     setLoading(true)
     setError('')
     try {
-      const [detailResult, invitationsResult] = await Promise.all([
-        getEventDetail(eventId),
-        getEventInvitations(eventId),
-      ])
+      const detailResult = await getEventDetail(eventId)
       const detail = unwrap(detailResult)
-      if (detail?.peran_organisasi && detail.peran_organisasi !== 'pembuat') {
+      if (!detail?.peran_organisasi) {
         throw Object.assign(new Error('Akses ditolak'), { response: { status: 403 } })
       }
+      // Daftar ajakan hanya boleh dilihat pembuat; kolaborator memakai mode baca saja.
+      const invitationsResult = detail.peran_organisasi === 'pembuat' ? await getEventInvitations(eventId) : null
       setEvent(detail)
       setActivePosterIndex(0)
       const list = Array.isArray(invitationsResult?.data) ? invitationsResult.data : []
@@ -136,7 +134,7 @@ function OrganizationEventDetailPage() {
     } catch (requestError) {
       setError(
         requestError.response?.status === 403
-          ? 'Event ini hanya dapat dikelola oleh akun organisasi pembuatnya.'
+          ? 'Event ini hanya dapat dilihat oleh organisasi yang terlibat di dalamnya.'
           : errorMessage(requestError, 'Detail event gagal dimuat.')
       )
     } finally {
@@ -144,8 +142,10 @@ function OrganizationEventDetailPage() {
     }
   }
 
+  const isPembuat = event?.peran_organisasi === 'pembuat'
+
   const pollInvitations = useCallback(async () => {
-    if (!eventId || pollingRef.current) return
+    if (!eventId || !isPembuat || pollingRef.current) return
     pollingRef.current = true
     try {
       const invitationsResult = await getEventInvitations(eventId)
@@ -175,7 +175,7 @@ function OrganizationEventDetailPage() {
     } finally {
       pollingRef.current = false
     }
-  }, [eventId, event?.judul])
+  }, [eventId, event?.judul, isPembuat])
 
   useEffect(() => {
     prevStatusesRef.current = null
@@ -282,28 +282,6 @@ function OrganizationEventDetailPage() {
     }
   }
 
-  const handleShare = async () => {
-    try {
-      await createEventSharelink(eventId)
-      const shareUrl = `${window.location.origin}/jelajah-event/${eventId}`
-      await navigator.clipboard.writeText(shareUrl)
-      await Swal.fire({
-        icon: 'success',
-        title: 'Tautan Tersalin!',
-        text: 'Tautan publik event telah disalin ke clipboard.',
-        confirmButtonColor: '#2563eb',
-      })
-    } catch {
-      const shareUrl = `${window.location.origin}/jelajah-event/${eventId}`
-      await Swal.fire({
-        icon: 'info',
-        title: 'Bagikan Event',
-        html: `<p style="margin-bottom:8px">Salin tautan event berikut:</p><input type="text" readonly value="${shareUrl}" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" onclick="this.select()" />`,
-        confirmButtonColor: '#2563eb',
-      })
-    }
-  }
-
   if (loading) {
     return (
       <main className="event-management-page">
@@ -344,7 +322,7 @@ function OrganizationEventDetailPage() {
   <main className="event-management-page event-detail-management-page">
     <PageHeader
       title="Detail Event"
-      subtitle="Kelola informasi event serta organisasi yang terlibat."
+      subtitle={isPembuat ? 'Kelola informasi event serta organisasi yang terlibat.' : 'Informasi event yang kamu ikuti sebagai kolaborator.'}
       breadcrumb={['Ormavers', 'Kelola Event', 'Detail Event']}
       icon="calendar"
       backTo="/verifikasi/kelola-event"
@@ -426,7 +404,7 @@ function OrganizationEventDetailPage() {
             <span className={`event-card__pill is-status ${status.className}`}>
               <span className="event-card__pill-dot" aria-hidden="true" /> {status.label}
             </span>
-            <span className="event-card__pill is-role is-owner">Pembuat</span>
+            <span className={`event-card__pill is-role${isPembuat ? ' is-owner' : ''}`}>{isPembuat ? 'Pembuat' : 'Kolaborator'}</span>
           </div>
 
           <h1>{event.judul}</h1>
@@ -486,6 +464,7 @@ function OrganizationEventDetailPage() {
             />
           )}
 
+          {isPembuat && (
           <div className="event-detail-management-actions">
             <Link className="event-card__btn is-neutral" to={`/verifikasi/kelola-event/${event.id}/edit`}>
               <AdminIcon name="edit" size={16} /> Ubah
@@ -497,18 +476,13 @@ function OrganizationEventDetailPage() {
             >
               <AdminIcon name="trash" size={16} /> Hapus
             </button>
-            <button
-              type="button"
-              className="event-card__btn is-primary"
-              onClick={handleShare}
-            >
-              <AdminIcon name="share" size={16} /> Bagikan
-            </button>
           </div>
+          )}
         </div>
       </section>
 
       {/* Card Kolaborator & Undangan */}
+      {isPembuat && (
       <section className="event-collaboration-management card">
         <header>
           <div>
@@ -617,6 +591,7 @@ function OrganizationEventDetailPage() {
           )}
         </div>
       </section>
+      )}
 
       {/* Preview Poster Event */}
       {showPosterPreview && posterUrl(currentPoster) && (

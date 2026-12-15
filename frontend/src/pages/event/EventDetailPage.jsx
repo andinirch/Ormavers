@@ -53,7 +53,7 @@ function ErrorState({ notFound, retry, backTo, backLabel }) {
   )
 }
 function ShareModal({ onClose }) { const [copied, setCopied] = useState(false); const url = window.location.href; const copy = async () => { try { await navigator.clipboard.writeText(url) } catch { void 0 } setCopied(true); setTimeout(() => setCopied(false), 2000) }; return <div className="exploration-modal-backdrop" role="presentation" onClick={onClose}><div className="exploration-share-modal" role="dialog" aria-modal="true" aria-labelledby="share-title" onClick={(eventClick) => eventClick.stopPropagation()}><h2 id="share-title">Bagikan Event</h2><div className="exploration-share-input"><input value={url} readOnly aria-label="Tautan event" /><button onClick={copy}>{copied ? 'Tersalin!' : 'Salin tautan'}</button></div><p className="exploration-share-helper"><AdminIcon name="info" size={12} /> Tautan hanya dapat dibuka oleh pengguna yang sudah login dan terverifikasi.</p><div className="exploration-share-footer"><button className="exploration-share-close" onClick={onClose}>Tutup</button></div></div></div> }
-function DetailContent({ event, onShare, canReport, onReport }) {
+function DetailContent({ event, onShare, canReport, onReport, showActions = true }) {
   const [zoomOpen, setZoomOpen] = useState(false)
   const [posterDirection, setPosterDirection] = useState(null)
   const status = resolveEventStatus(event)
@@ -130,6 +130,7 @@ function DetailContent({ event, onShare, canReport, onReport }) {
           )}
         </div>
 
+        {showActions && (
         <div className="exploration-detail-actions">
                     {canReport && (
             <button type="button" className="exploration-report-button" onClick={onReport}>
@@ -140,6 +141,7 @@ function DetailContent({ event, onShare, canReport, onReport }) {
             <LineIcon type="share" /> Bagikan
           </button>
         </div>
+        )}
       </div>
 
       <aside className="exploration-detail-sidebar">
@@ -275,6 +277,7 @@ export default function EventDetailPage({ shareToken = null }) {
           setShareOpen(true)
         }}
         canReport={canReport}
+        showActions={fromSource !== 'kelola-event'}
         onReport={() => setReportOpen(true)}
       />
       {shareOpen && <ShareModal event={event} onClose={() => setShareOpen(false)} />}
