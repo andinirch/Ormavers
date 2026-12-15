@@ -121,7 +121,8 @@ class DashboardModel
             ->orderByDesc('id_laporan')
             ->limit(5)
             ->get()
-            ->map(function (LaporanKonten $laporan) {
+            ->map(function ($laporan) {
+                /** @var LaporanKonten $laporan */
                 $judulKonten = $laporan->jenis_konten === LaporanKonten::JENIS_EVENT
                     ? ($laporan->event?->judul ?? 'Konten telah dihapus')
                     : ($laporan->portofolio?->judul ?? 'Konten telah dihapus');
@@ -313,7 +314,7 @@ $jumlahEventDibuat = Event::query()
                 'organisasi.jenis_organisasi',
                 'organisasi.logo',
                 'universitas.nama_universitas',
-                \Illuminate\Support\Facades\DB::raw("'anggota' as peran_anggota"),
+                DB::raw("'anggota' as peran_anggota"),
                 'keanggotaan.status_keanggotaan'
             )
             ->where('keanggotaan.id_pengguna', $idPengguna)
