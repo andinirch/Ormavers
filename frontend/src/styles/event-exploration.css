@@ -529,7 +529,7 @@
   min-width: 150px;
 }
 
-.exploration-date-filter__button {
+.exploration-date-filter .dtf__btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -547,7 +547,7 @@
   cursor: pointer;
 }
 
-.exploration-date-filter__button:hover {
+.exploration-date-filter .dtf__btn:hover {
   border-color: #60a5fa;
 }
 
@@ -1244,4 +1244,63 @@
   .exploration-report-button:active {
     transform: none;
   }
+}
+
+/* FIX: kalender filter tanggal Jelajah Event */
+.exploration-date-filter .dtf__panel.exploration-date-filter__panel {
+  width: 320px;
+  max-width: min(320px, calc(100vw - 32px));
+  min-width: 0;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.exploration-date-filter__panel .dtf__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.exploration-date-filter__panel .dtf__wd {
+  min-width: 0;
+  width: 100%;
+  padding: 4px 0;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.exploration-date-filter__panel .dtf__day {
+  width: 100%;
+  max-width: 36px;
+  min-width: 0;
+  height: 36px;
+  justify-self: center;
+  box-sizing: border-box;
+}
+
+.exploration-date-filter__panel .dtf__foot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.exploration-date-filter__panel .dtf__foot button {
+  min-width: 0;
+  padding: 6px 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* FIX: posisi popup kalender agar tidak terpotong sisi kanan */
+.exploration-date-filter .dtf__panel.exploration-date-filter__panel {
+  left: auto !important;
+  right: 0 !important;
+  width: 320px;
+  max-width: min(320px, calc(100vw - 32px));
+  transform: none;
 }
