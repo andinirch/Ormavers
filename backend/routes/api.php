@@ -4,6 +4,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdministratorController;
 use App\Http\Controllers\AkunSanksiController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\LupaPasswordController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\VerifikasiAnggotaController;
@@ -63,6 +64,18 @@ Route::get('/public/universitas/{id_universitas}/organisasi-lengkap', [PublicOrg
 
 Route::post('/auth/login', [AuthController::class, 'login'])
     ->middleware('throttle:login');
+
+// Lupa Password (ORMV-1-46)
+Route::prefix('auth/lupa-password')->group(function () {
+    Route::post('/cek-username', [LupaPasswordController::class, 'cekUsername'])
+        ->middleware('throttle:10,1');
+    Route::post('/verifikasi-anggota', [LupaPasswordController::class, 'verifikasiAnggota'])
+        ->middleware('throttle:5,1');
+    Route::post('/verifikasi-organisasi', [LupaPasswordController::class, 'verifikasiOrganisasi'])
+        ->middleware('throttle:5,1');
+    Route::post('/reset', [LupaPasswordController::class, 'resetPassword'])
+        ->middleware('throttle:5,1');
+});
 
 Route::post('/register/bem', [RegistrasiBemController::class, 'submitRegistration'])
     ->middleware('throttle:registrasi-bem');
@@ -145,7 +158,7 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'role:super_admin'])
     ->whereNumber('id');
     });
 
-// Administrator — Verifikasi BEM & Moderasi Event
+// Administrator â€” Verifikasi BEM & Moderasi Event
 Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:administrator'])
     ->prefix('admin')
     ->group(function () {
@@ -201,7 +214,7 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:administrator'])
             ->whereNumber('id');
     });
 
-// Akun Organisasi BEM — Verifikasi HMJ/UKM
+// Akun Organisasi BEM â€” Verifikasi HMJ/UKM
 Route::middleware(['auth:sanctum', 'akun.aktif', 'role:akun_bem'])
     ->prefix('org/registrations/hmj-ukm')
     ->group(function () {
@@ -216,7 +229,7 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'role:akun_bem'])
             ->whereNumber('id');
     });
 
-// Akun Organisasi (BEM / HMJ / UKM) — Verifikasi Anggota
+// Akun Organisasi (BEM / HMJ / UKM) â€” Verifikasi Anggota
 Route::middleware(['auth:sanctum', 'akun.aktif', 'role:akun_bem|akun_hmj_ukm'])
     ->prefix('org/member-requests')
     ->group(function () {
@@ -231,7 +244,7 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'role:akun_bem|akun_hmj_ukm'])
             ->whereNumber('id');
     });
 
-// Akun Organisasi — Ubah Deskripsi Organisasi (ORMV-1-12), Tambah Portofolio (ORMV-1-13), Ubah Portofolio (ORMV-1-14), & Hapus Portofolio (ORMV-1-15), Kelola Kontak (ORMV-1-16), Kelola Identitas Organisasi (ORMV-1-17)
+// Akun Organisasi â€” Ubah Deskripsi Organisasi (ORMV-1-12), Tambah Portofolio (ORMV-1-13), Ubah Portofolio (ORMV-1-14), & Hapus Portofolio (ORMV-1-15), Kelola Kontak (ORMV-1-16), Kelola Identitas Organisasi (ORMV-1-17)
 Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:akun_organisasi'])
     ->prefix('organisasi')
     ->group(function () {
@@ -313,7 +326,7 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:akun_organisasi'])
         Route::post('/laporan', [LaporanController::class, 'kirimLaporan']);
     });
 
-// Admin Panel — Manajemen Role & Permission & Ringkasan
+// Admin Panel â€” Manajemen Role & Permission & Ringkasan
 Route::middleware(['auth:sanctum', 'akun.aktif'])
     ->prefix('admin-panel')
     ->group(function () {
