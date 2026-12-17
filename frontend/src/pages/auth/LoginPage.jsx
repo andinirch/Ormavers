@@ -162,6 +162,7 @@ function LoginPage() {
                   <SubmitButton>Masuk</SubmitButton>
                 </div>
               </form>
+              <p className="auth-alt"><Link to="/lupa-password">Lupa Password</Link></p>
               <p className="login-card__alternative">Belum punya akun?</p>
               <div className="login-register-links">
                 <Link to="/registrasi/bem">Daftar BEM</Link>

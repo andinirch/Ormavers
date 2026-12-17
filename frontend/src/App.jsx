@@ -4,6 +4,7 @@ import AppShell from './layouts/AppShell.jsx'
 import RegistrationStatusPage from './pages/auth/RegistrationStatusPage.jsx'
 import AuthLayout from './components/AuthLayout.jsx'
 import LoginPage from './pages/auth/LoginPage.jsx'
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.jsx'
 import RegisterBemPage from './pages/auth/RegisterBemPage.jsx'
 import RegisterHmjUkmPage from './pages/auth/RegisterHmjUkmPage.jsx'
 import RegisterAnggotaPage from './pages/auth/RegisterAnggotaPage.jsx'
@@ -49,6 +50,7 @@ function App() {
       <Route element={<AppShell />}>
         <Route path="/status-registrasi" element={<RegistrationStatusPage />} />
       </Route>
+      <Route path="/lupa-password" element={<ForgotPasswordPage />} />
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/registrasi/bem" element={<RegisterBemPage />} />
