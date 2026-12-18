@@ -33,6 +33,120 @@ class SanksiAkun extends Model
     public const AKSI_AKTIFKAN_AKUN = 'aktifkan_akun';
     public const AKSI_CABUT_PEMBATASAN = 'cabut_pembatasan';
 
+    public const FITUR_KOLABORASI_UNDANGAN = 'kolaborasi_undangan';
+    public const FITUR_POST_KONTEN_EVENT = 'post_konten_event';
+    public const FITUR_UPLOAD_PORTOFOLIO = 'upload_portofolio';
+
+    public const DAFTAR_FITUR_DIBATASI = [
+        self::FITUR_KOLABORASI_UNDANGAN => 'Tidak bisa kolaborasi dan undangan',
+        self::FITUR_POST_KONTEN_EVENT   => 'Tidak bisa post konten/event',
+        self::FITUR_UPLOAD_PORTOFOLIO   => 'Tidak bisa upload portofolio',
+    ];
+
+    public const MIN_JANGKA_WAKTU_PEMBATASAN = 1;
+    public const MAKS_JANGKA_WAKTU_PEMBATASAN = 7;
+    public const DURASI_PENANGGUHAN_HARI = 7;
+
+    public static function labelFitur(string $fitur): string
+    {
+        return self::DAFTAR_FITUR_DIBATASI[$fitur] ?? $fitur;
+    }
+
+    public static function opsiFiturDibatasi(): array
+    {
+        $opsi = [];
+        foreach (self::DAFTAR_FITUR_DIBATASI as $kode => $label) {
+            $opsi[] = [
+                'kode'  => $kode,
+                'label' => $label,
+            ];
+        }
+
+        return $opsi;
+    }
+
+    /**
+     * Selesaikan sanksi penangguhan sementara yang sudah melewati berlaku_sampai.
+     */
+    public static function selesaikanPenangguhanKedaluwarsa(?int $idOrganisasi = null): void
+    {
+        $query = self::query()
+            ->where('tingkat_sanksi', self::TINGKAT_TINGGI)
+            ->where('bentuk_sanksi', self::BENTUK_PENANGGUHAN)
+            ->where('status_sanksi', self::STATUS_AKTIF)
+            ->whereNotNull('berlaku_sampai')
+            ->where('berlaku_sampai', '<=', now());
+
+        if ($idOrganisasi !== null) {
+            $query->where('id_organisasi', $idOrganisasi);
+        }
+
+        $sanksiList = $query->get(['id_sanksi', 'id_organisasi']);
+
+        if ($sanksiList->isEmpty()) {
+            return;
+        }
+
+        DB::transaction(function () use ($sanksiList) {
+            $idsSanksi = $sanksiList->pluck('id_sanksi')->all();
+            $idsOrg = $sanksiList->pluck('id_organisasi')->unique()->values()->all();
+
+            self::whereIn('id_sanksi', $idsSanksi)
+                ->where('status_sanksi', self::STATUS_AKTIF)
+                ->update(['status_sanksi' => self::STATUS_SELESAI]);
+
+            foreach ($idsOrg as $idOrg) {
+                $masihAdaSanksiTinggi = self::query()
+                    ->where('id_organisasi', $idOrg)
+                    ->where('tingkat_sanksi', self::TINGKAT_TINGGI)
+                    ->where('status_sanksi', self::STATUS_AKTIF)
+                    ->exists();
+
+                if ($masihAdaSanksiTinggi) {
+                    continue;
+                }
+
+                $idAkun = Organisasi::where('id_organisasi', $idOrg)->value('id_akun_organisasi');
+                if ($idAkun) {
+                    Pengguna::where('id_pengguna', $idAkun)
+                        ->where('status_akun', 'ditangguhkan')
+                        ->update([
+                            'status_akun'      => 'aktif',
+                            'wajib_pernyataan' => true,
+                        ]);
+                }
+            }
+        });
+    }
+
+    /**
+     * Periksa apakah penangguhan sementara pengguna masih berlaku; pulihkan otomatis jika sudah kedaluwarsa.
+     */
+    public static function cekAtauSelesaikanPenangguhan(Pengguna $pengguna): ?self
+    {
+        if ($pengguna->status_akun !== 'ditangguhkan') {
+            return null;
+        }
+
+        $idOrganisasi = Organisasi::where('id_akun_organisasi', $pengguna->id_pengguna)->value('id_organisasi');
+        if ($idOrganisasi) {
+            self::selesaikanPenangguhanKedaluwarsa((int) $idOrganisasi);
+            $pengguna->refresh();
+        }
+
+        if ($pengguna->status_akun !== 'ditangguhkan' || ! $idOrganisasi) {
+            return null;
+        }
+
+        return self::query()
+            ->where('id_organisasi', (int) $idOrganisasi)
+            ->where('tingkat_sanksi', self::TINGKAT_TINGGI)
+            ->where('bentuk_sanksi', self::BENTUK_PENANGGUHAN)
+            ->where('status_sanksi', self::STATUS_AKTIF)
+            ->orderByDesc('id_sanksi')
+            ->first();
+    }
+
     protected $fillable = [
         'id_organisasi',
         'id_laporan',
@@ -171,17 +285,22 @@ class SanksiAkun extends Model
             }
 
             $now = now();
-            $berlakuSampai = ($tingkat === self::TINGKAT_SEDANG && $jangkaWaktu)
-                ? $now->copy()->addDays($jangkaWaktu)
+            $jangkaWaktuFinal = match (true) {
+                $tingkat === self::TINGKAT_SEDANG => $jangkaWaktu,
+                $tingkat === self::TINGKAT_TINGGI && $bentuk === self::BENTUK_PENANGGUHAN => self::DURASI_PENANGGUHAN_HARI,
+                default => null,
+            };
+            $berlakuSampai = $jangkaWaktuFinal
+                ? $now->copy()->addDays($jangkaWaktuFinal)
                 : null;
 
             $keteranganFinal = trim((string) $keterangan);
             if ($keteranganFinal === '') {
                 $keteranganFinal = match ($tingkat) {
                     self::TINGKAT_RENDAH => 'Sanksi pembinaan: akun wajib mencentang pernyataan kepatuhan pada login berikutnya.',
-                    self::TINGKAT_SEDANG => "Sanksi pembatasan fitur ({$fitur}) selama {$jangkaWaktu} hari.",
+                    self::TINGKAT_SEDANG => 'Sanksi pembatasan fitur (' . self::labelFitur((string) $fitur) . ") selama {$jangkaWaktuFinal} hari.",
                     self::TINGKAT_TINGGI => $bentuk === self::BENTUK_PENANGGUHAN
-                        ? 'Sanksi tingkat tinggi: akun organisasi ditangguhkan sementara.'
+                        ? 'Sanksi tingkat tinggi: akun organisasi ditangguhkan sementara selama ' . self::DURASI_PENANGGUHAN_HARI . ' hari.'
                         : 'Sanksi tingkat tinggi: akun organisasi dinonaktifkan.',
                     default              => "Sanksi tingkat {$tingkat} ({$bentuk}).",
                 };
@@ -195,7 +314,7 @@ class SanksiAkun extends Model
                 'tingkat_sanksi' => $tingkat,
                 'bentuk_sanksi'  => $bentuk,
                 'fitur_dibatasi' => $tingkat === self::TINGKAT_SEDANG ? $fitur : null,
-                'jangka_waktu'   => $tingkat === self::TINGKAT_SEDANG ? $jangkaWaktu : null,
+                'jangka_waktu'   => $jangkaWaktuFinal,
                 'berlaku_sampai' => $berlakuSampai,
                 'keterangan'     => $keteranganFinal,
                 'status_sanksi'  => self::STATUS_AKTIF,
@@ -280,6 +399,9 @@ class SanksiAkun extends Model
      */
     public static function getAkunDikenaiSanksi(): array
     {
+        PembatasanFitur::nonaktifkanKedaluwarsa();
+        self::selesaikanPenangguhanKedaluwarsa();
+
         $organisasiList = Organisasi::query()
             ->select(
                 'organisasi.id_organisasi',
@@ -314,11 +436,27 @@ class SanksiAkun extends Model
             ->where('aktif', true)
             ->orderByDesc('dibuat_pada')
             ->get()
+            ->each(fn ($item) => $item->setAttribute('label_fitur', self::labelFitur($item->fitur)))
             ->groupBy('id_organisasi');
 
-        return $organisasiList->map(function ($org) use ($pembatasanMap) {
+        $penangguhanMap = self::query()
+            ->select('id_sanksi', 'id_organisasi', 'jangka_waktu', 'berlaku_sampai')
+            ->whereIn('id_organisasi', $idsOrganisasi)
+            ->where('tingkat_sanksi', self::TINGKAT_TINGGI)
+            ->where('bentuk_sanksi', self::BENTUK_PENANGGUHAN)
+            ->where('status_sanksi', self::STATUS_AKTIF)
+            ->orderByDesc('id_sanksi')
+            ->get()
+            ->groupBy('id_organisasi');
+
+        return $organisasiList->map(function ($org) use ($pembatasanMap, $penangguhanMap) {
             $pembatasanAktif = $pembatasanMap->get($org->id_organisasi, collect())->values();
             $pembatasanUtama = $pembatasanAktif->first();
+            $penangguhanAktif = $penangguhanMap->get($org->id_organisasi)?->first();
+            $jangkaWaktu = $pembatasanUtama?->jangka_waktu
+                ?? ($org->status_akun === 'ditangguhkan' ? $penangguhanAktif?->jangka_waktu : null);
+            $berlakuSampai = $pembatasanUtama?->berlaku_sampai
+                ?? ($org->status_akun === 'ditangguhkan' ? $penangguhanAktif?->berlaku_sampai : null);
 
             return [
                 'id_organisasi'         => (int) $org->id_organisasi,
@@ -327,8 +465,9 @@ class SanksiAkun extends Model
                 'status_akun'           => $org->status_akun,
                 'wajib_pernyataan'      => (bool) $org->wajib_pernyataan,
                 'fitur'                 => $pembatasanUtama?->fitur,
-                'jangka_waktu'          => $pembatasanUtama?->jangka_waktu,
-                'berlaku_sampai'        => $pembatasanUtama?->berlaku_sampai,
+                'label_fitur'           => $pembatasanUtama ? self::labelFitur($pembatasanUtama->fitur) : null,
+                'jangka_waktu'          => $jangkaWaktu,
+                'berlaku_sampai'        => $berlakuSampai,
                 'pembatasan_fitur'      => $pembatasanAktif,
                 'bisa_aktifkan_akun'    => in_array($org->status_akun, ['ditangguhkan', 'dinonaktifkan'], true),
                 'bisa_cabut_pembatasan' => $pembatasanAktif->isNotEmpty(),
@@ -341,6 +480,9 @@ class SanksiAkun extends Model
      */
     public static function getDetailSanksi(int $idOrganisasi): ?array
     {
+        PembatasanFitur::nonaktifkanKedaluwarsa($idOrganisasi);
+        self::selesaikanPenangguhanKedaluwarsa($idOrganisasi);
+
         $organisasi = Organisasi::query()
             ->with('akunOrganisasi:id_pengguna,nama,username,status_akun,wajib_pernyataan')
             ->where('id_organisasi', $idOrganisasi)
@@ -356,7 +498,8 @@ class SanksiAkun extends Model
             ->where('aktif', true)
             ->orderByDesc('dibuat_pada')
             ->orderByDesc('id_pembatasan')
-            ->get();
+            ->get()
+            ->each(fn ($item) => $item->setAttribute('label_fitur', self::labelFitur($item->fitur)));
 
         $riwayatPelanggaran = RiwayatPelanggaran::query()
             ->select('id_riwayat', 'jenis', 'tingkat', 'keterangan', 'dicatat_pada')
@@ -374,6 +517,13 @@ class SanksiAkun extends Model
 
         $statusAkun = $organisasi->akunOrganisasi->status_akun;
         $pembatasanUtama = $pembatasanAktif->first();
+        $penangguhanAktif = $sanksiAktif->first(
+            fn ($s) => $s->tingkat_sanksi === self::TINGKAT_TINGGI && $s->bentuk_sanksi === self::BENTUK_PENANGGUHAN
+        );
+        $jangkaWaktu = $pembatasanUtama?->jangka_waktu
+            ?? ($statusAkun === 'ditangguhkan' ? $penangguhanAktif?->jangka_waktu : null);
+        $berlakuSampai = $pembatasanUtama?->berlaku_sampai
+            ?? ($statusAkun === 'ditangguhkan' ? $penangguhanAktif?->berlaku_sampai : null);
 
         return [
             'id_organisasi'         => (int) $organisasi->id_organisasi,
@@ -384,7 +534,9 @@ class SanksiAkun extends Model
             'status_akun'           => $statusAkun,
             'wajib_pernyataan'      => (bool) $organisasi->akunOrganisasi->wajib_pernyataan,
             'fitur'                 => $pembatasanUtama?->fitur,
-            'jangka_waktu'          => $pembatasanUtama?->jangka_waktu,
+            'label_fitur'           => $pembatasanUtama ? self::labelFitur($pembatasanUtama->fitur) : null,
+            'jangka_waktu'          => $jangkaWaktu,
+            'berlaku_sampai'        => $berlakuSampai,
             'pembatasan_fitur'      => $pembatasanAktif,
             'sanksi_aktif'          => $sanksiAktif,
             'riwayat_pelanggaran'   => $riwayatPelanggaran,

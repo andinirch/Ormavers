@@ -254,9 +254,11 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:akun_organisasi'])
         Route::get('/portofolio', [PortofolioController::class, 'index']);
         Route::get('/portofolio/{id}', [PortofolioController::class, 'show'])
             ->whereNumber('id');
-        Route::post('/portofolio', [PortofolioController::class, 'store']);
+        Route::post('/portofolio', [PortofolioController::class, 'store'])
+            ->middleware('akun.aktif:upload_portofolio');
         Route::match(['put', 'patch'], '/portofolio/{id}', [PortofolioController::class, 'update'])
-            ->whereNumber('id');
+            ->whereNumber('id')
+            ->middleware('akun.aktif:upload_portofolio');
         Route::delete('/portofolio/{id}', [PortofolioController::class, 'destroy'])
             ->whereNumber('id');
 
@@ -269,11 +271,13 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:akun_organisasi'])
 
         // Manajemen Event (ORMV-1-21, ORMV-1-24, ORMV-1-25, ORMV-1-26)
         Route::get('/event', [EventController::class, 'index']);
-        Route::post('/event', [EventController::class, 'store']);
+        Route::post('/event', [EventController::class, 'store'])
+            ->middleware('akun.aktif:post_konten_event');
         Route::get('/event/{id}', [EventController::class, 'show'])
             ->whereNumber('id');
         Route::match(['put', 'patch', 'post'], '/event/{id}', [EventController::class, 'update'])
-            ->whereNumber('id');
+            ->whereNumber('id')
+            ->middleware('akun.aktif:post_konten_event');
         Route::delete('/event/{id}', [EventController::class, 'destroy'])
             ->whereNumber('id');
 
@@ -281,12 +285,14 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:akun_organisasi'])
         Route::get('/event/{id}/organisasi-tersedia', [AjakanController::class, 'pilihOrganisasi'])
             ->whereNumber('id');
         Route::post('/event/{id}/ajak-kolaborasi', [AjakanController::class, 'ajakKolaborasi'])
-            ->whereNumber('id');
+            ->whereNumber('id')
+            ->middleware('akun.aktif:kolaborasi_undangan');
         Route::post('/event/{id}/kolaborasi/{id_ajakan}/batalkan', [AjakanController::class, 'batalkanKolaborasi'])
             ->whereNumber('id')->whereNumber('id_ajakan');
 
         Route::post('/event/{id}/undang', [AjakanController::class, 'undangOrganisasi'])
-            ->whereNumber('id');
+            ->whereNumber('id')
+            ->middleware('akun.aktif:kolaborasi_undangan');
         Route::post('/event/{id}/undangan/{id_ajakan}/batalkan', [AjakanController::class, 'batalkanUndangan'])
             ->whereNumber('id')->whereNumber('id_ajakan');
 
@@ -298,18 +304,21 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:akun_organisasi'])
         Route::get('/ajakan-masuk/{id_ajakan}', [AjakanController::class, 'show'])
             ->whereNumber('id_ajakan');
         Route::post('/ajakan-masuk/{id_ajakan}/jawab', [AjakanController::class, 'jawab'])
-            ->whereNumber('id_ajakan');
+            ->whereNumber('id_ajakan')
+            ->middleware('akun.aktif:kolaborasi_undangan');
 
         // Tambah Event ke Portofolio (ORMV-1-27)
         Route::get('/events-selesai', [PortofolioEventController::class, 'eventSelesai']);
         Route::get('/events-selesai/{id}/prefill', [PortofolioEventController::class, 'prefill'])
             ->whereNumber('id');
         Route::post('/events-selesai/{id}/portofolio', [PortofolioEventController::class, 'store'])
-            ->whereNumber('id');
+            ->whereNumber('id')
+            ->middleware('akun.aktif:upload_portofolio');
         Route::get('/events/{id}/prefill-portofolio', [PortofolioEventController::class, 'prefill'])
             ->whereNumber('id');
         Route::post('/events/{id}/portofolio', [PortofolioEventController::class, 'store'])
-            ->whereNumber('id');
+            ->whereNumber('id')
+            ->middleware('akun.aktif:upload_portofolio');
 
         // Notifikasi Organisasi (ORMV-1-34)
         Route::get('/notifikasi', [NotifikasiController::class, 'index']);

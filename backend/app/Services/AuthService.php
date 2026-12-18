@@ -71,13 +71,25 @@ class AuthService
      */
     public function bolehLogin(Pengguna $pengguna): bool
     {
+        if ($pengguna->status_akun === 'ditangguhkan') {
+            $penangguhan = SanksiAkun::cekAtauSelesaikanPenangguhan($pengguna);
+            if ($pengguna->status_akun === 'aktif') {
+                return true;
+            }
+
+            $pesan = $penangguhan?->berlaku_sampai
+                ? 'Akun ditangguhkan sementara hingga ' . $penangguhan->berlaku_sampai->format('d-m-Y H:i')
+                : 'Akun ditangguhkan';
+
+            throw new AccessDeniedHttpException($pesan);
+        }
+
         if (in_array($pengguna->status_akun, ['aktif', 'menunggu', 'ditolak'], true)) {
             return true;
         }
 
         $pesan = match ($pengguna->status_akun) {
             'nonaktif', 'dinonaktifkan' => 'Akun dinonaktifkan',
-            'ditangguhkan'              => 'Akun ditangguhkan',
             default                     => 'Akun tidak dapat digunakan',
         };
 

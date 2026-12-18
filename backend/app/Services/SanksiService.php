@@ -33,7 +33,10 @@ class SanksiService
                 'ambang_batas_pelapor'  => $ambangBatas,
                 'memenuhi_ambang_batas' => $jumlahPelapor >= $ambangBatas,
                 'riwayat_pelanggaran'   => $dataSanksi['riwayat_pelanggaran'],
-                'opsi_sanksi'           => [
+                'opsi_fitur_dibatasi'     => SanksiAkun::opsiFiturDibatasi(),
+                'opsi_jangka_waktu'       => range(SanksiAkun::MIN_JANGKA_WAKTU_PEMBATASAN, SanksiAkun::MAKS_JANGKA_WAKTU_PEMBATASAN),
+                'durasi_penangguhan_hari' => SanksiAkun::DURASI_PENANGGUHAN_HARI,
+                'opsi_sanksi'             => [
                     [
                         'tingkat' => SanksiAkun::TINGKAT_RENDAH,
                         'label'   => 'Rendah (Pembinaan)',
@@ -103,14 +106,32 @@ class SanksiService
                 ];
             }
 
-            if (! is_numeric($jangkaWaktuRaw) || (int) $jangkaWaktuRaw < 1) {
+            $fiturNormal = strtolower($fitur);
+            if (! array_key_exists($fiturNormal, SanksiAkun::DAFTAR_FITUR_DIBATASI)) {
                 return [
-                    'error'  => 'Jangka waktu pembatasan fitur wajib diisi minimal 1 hari',
+                    'error'  => 'Fitur yang dibatasi tidak valid. Pilihan: ' . implode(', ', array_keys(SanksiAkun::DAFTAR_FITUR_DIBATASI)),
+                    'status' => 422,
+                ];
+            }
+            $fitur = $fiturNormal;
+
+            $jangkaWaktuValid = is_bool($jangkaWaktuRaw)
+                ? false
+                : filter_var($jangkaWaktuRaw, FILTER_VALIDATE_INT, [
+                    'options' => [
+                        'min_range' => SanksiAkun::MIN_JANGKA_WAKTU_PEMBATASAN,
+                        'max_range' => SanksiAkun::MAKS_JANGKA_WAKTU_PEMBATASAN,
+                    ],
+                ]);
+
+            if ($jangkaWaktuValid === false) {
+                return [
+                    'error'  => 'Jangka waktu pembatasan fitur harus berupa bilangan bulat antara 1 sampai 7 hari',
                     'status' => 422,
                 ];
             }
 
-            $jangkaWaktu = (int) $jangkaWaktuRaw;
+            $jangkaWaktu = $jangkaWaktuValid;
         }
 
         if ($tingkat === SanksiAkun::TINGKAT_TINGGI
