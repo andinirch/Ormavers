@@ -268,7 +268,7 @@ class SanksiAkun extends Model
                 'riwayat'             => $riwayat,
                 'riwayat_pelanggaran' => $riwayatTerbaru,
                 'pembatasan_fitur'    => $pembatasanFitur,
-                'akun_organisasi'     => $akunOrganisasi->fresh(['id_pengguna', 'nama', 'username', 'status_akun', 'wajib_pernyataan']),
+                'akun_organisasi'     => Pengguna::query()->select('id_pengguna', 'nama', 'username', 'status_akun', 'wajib_pernyataan')->find($akunOrganisasi->id_pengguna),
                 'notifikasi'          => $notifikasi,
                 'log_aktivitas'       => $logAktivitas,
             ];

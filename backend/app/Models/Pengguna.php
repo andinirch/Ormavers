@@ -38,14 +38,14 @@ class Pengguna extends Authenticatable
     ];
 
     protected $fillable = [
-        'nama', 'username', 'kata_sandi', 'peran', 'status_akun',
+        'nama', 'username', 'kata_sandi', 'peran', 'status_akun', 'wajib_pernyataan',
     ];
 
     protected $hidden = ['kata_sandi'];
 
     protected function casts(): array
     {
-        return ['kata_sandi' => 'hashed'];
+        return ['kata_sandi' => 'hashed', 'wajib_pernyataan' => 'boolean'];
     }
 
     public function getAuthPassword()
