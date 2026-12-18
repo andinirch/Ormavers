@@ -1246,7 +1246,6 @@
   }
 }
 
-/* FIX: kalender filter tanggal Jelajah Event */
 .exploration-date-filter .dtf__panel.exploration-date-filter__panel {
   width: 320px;
   max-width: min(320px, calc(100vw - 32px));
@@ -1296,11 +1295,25 @@
   white-space: nowrap;
 }
 
-/* FIX: posisi popup kalender agar tidak terpotong sisi kanan */
+
 .exploration-date-filter .dtf__panel.exploration-date-filter__panel {
   left: auto !important;
   right: 0 !important;
   width: 320px;
   max-width: min(320px, calc(100vw - 32px));
   transform: none;
+}
+
+.exploration-filters {
+  position: relative;
+  z-index: 100;
+  overflow: visible;
+}
+
+.exploration-date-filter {
+  z-index: 101;
+}
+
+.exploration-date-filter__panel {
+  z-index: 102;
 }

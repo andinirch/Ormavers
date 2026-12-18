@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Swal from 'sweetalert2'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import ImageWithFallback from '../../components/ImageWithFallback.jsx'
@@ -8,6 +8,7 @@ import PageHeader from '../../components/PageHeader.jsx'
 import ReportContentModal from '../../components/ReportContentModal.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { getOrganizationDetail } from '../../api/orgApi.js'
+import { startConversation } from '../../api/chat.js'
 import '../../styles/organization-directory.css'
 
 function toDocumentationArray(value) {
@@ -129,6 +130,40 @@ function OrganizationDetailPage() {
     else Swal.fire({ icon: 'info', title: 'Kontak belum tersedia', text: 'Tautan kontak ini belum diisi oleh organisasi.', confirmButtonColor: '#2563eb' })
   }
   const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const [chatStarting, setChatStarting] = useState(false)
+
+  const handleStartChat = async () => {
+    if (!organizationId || chatStarting) return
+
+    setChatStarting(true)
+    try {
+      const result = await startConversation({
+        id_organisasi_tujuan: organizationId,
+      })
+      const data = result?.data ?? result
+      const conversation = data?.percakapan ?? data
+      const conversationId = conversation?.id_percakapan ?? conversation?.id
+
+      if (!conversationId) {
+        throw new Error('ID percakapan tidak ditemukan.')
+      }
+
+      navigate(
+        pathname.startsWith('/admin/') ? '/admin/chat' : '/verifikasi/chat',
+        { state: { conversationId } }
+      )
+    } catch (error) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Chat gagal dibuka',
+        text: error.response?.data?.message || error.message || 'Silakan coba lagi.',
+        confirmButtonColor: '#2563eb',
+      })
+    } finally {
+      setChatStarting(false)
+    }
+  }
   const { universityId, organizationId } = useParams()
   const [university, setUniversity] = useState(null)
   const [organization, setOrganization] = useState(null)
@@ -319,6 +354,25 @@ function OrganizationDetailPage() {
                   )
                 })}
               </div>
+            </section>
+
+            <section className="organization-detail-card organization-detail-chat">
+              <header className="organization-detail-card__head">
+                <AdminIcon name="message-circle" size={19} />
+                <div>
+                  <h2>Chat Ormavers</h2>
+                  <p>Hubungi organisasi secara langsung melalui chat Ormavers.</p>
+                </div>
+              </header>
+              <button
+                type="button"
+                className="organization-detail-chat__button"
+                onClick={handleStartChat}
+                disabled={chatStarting}
+              >
+                <AdminIcon name="message" size={16} />
+                {chatStarting ? 'Membuka chat...' : 'Mulai chat'}
+              </button>
             </section>
           </aside>
         </div>
