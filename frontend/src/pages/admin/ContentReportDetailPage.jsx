@@ -6,7 +6,7 @@ import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { assetUrl } from '../../api/api.js'
 import { getExploredEvent } from '../../api/eventExploration.js'
-import { confirmViolation, deleteReportedContent, getContentReportDetail, getDeleteConfirmation, getRejectConfirmation, getSuspendConfirmation, getViolationConfirmation, rejectReport, suspendContent } from '../../api/contentReports.js'
+import { deleteReportedContent, getContentReportDetail, getDeleteConfirmation, getRejectConfirmation, getSuspendConfirmation, rejectReport, suspendContent } from '../../api/contentReports.js'
 import '../../styles/content-reports.css'
 
 const STATUS_LABELS = { menunggu: 'Menunggu', ditinjau: 'Ditinjau', disuspend: 'Disuspend', ditindak: 'Ditindak', ditolak: 'Ditolak', selesai: 'Selesai' }
@@ -136,9 +136,6 @@ export default function ContentReportDetailPage() {
   const [suspendDialog, setSuspendDialog] = useState(null)
   const [suspendLoading, setSuspendLoading] = useState(false)
   const [suspendError, setSuspendError] = useState('')
-  const [violationDialog, setViolationDialog] = useState(null)
-  const [violationLoading, setViolationLoading] = useState(false)
-  const [violationError, setViolationError] = useState('')
   const [rejectDialog, setRejectDialog] = useState(null)
   const [rejectLoading, setRejectLoading] = useState(false)
   const [rejectError, setRejectError] = useState('')
@@ -270,44 +267,6 @@ export default function ContentReportDetailPage() {
     }
   }
 
-  const openViolationConfirmation = async () => {
-    setViolationError('')
-    setViolationLoading(true)
-    try {
-      const result = await getViolationConfirmation(id)
-      const data = result?.data
-      if (!data?.pesan_konfirmasi) {
-        setViolationError('Pesan konfirmasi pelanggaran tidak tersedia dari backend.')
-        return
-      }
-      setViolationDialog(data)
-    } catch (requestError) {
-      setViolationError(friendlyError(requestError, 'Konfirmasi pelanggaran gagal dimuat.'))
-    } finally {
-      setViolationLoading(false)
-    }
-  }
-
-  const handleViolation = async () => {
-    setViolationLoading(true)
-    setViolationError('')
-    try {
-      const result = await confirmViolation(id)
-      await loadDetail()
-      setViolationDialog(null)
-      await Swal.fire({
-        icon: 'success',
-        title: 'Berhasil',
-        text: result?.message || 'Pelanggaran berhasil dikonfirmasi.',
-        confirmButtonColor: '#2563eb',
-      })
-    } catch (requestError) {
-      setViolationError(friendlyError(requestError, 'Pelanggaran gagal dikonfirmasi.'))
-    } finally {
-      setViolationLoading(false)
-    }
-  }
-
   if (loading) return <main className="admin-page content-report-detail-page"><div className="reports-empty"><p>Memuat detail laporan...</p></div></main>
   if (error || !report) return <main className="admin-page content-report-detail-page"><div className="reports-empty"><h2>Detail laporan gagal dimuat</h2><p>{error || 'Laporan tidak ditemukan.'}</p></div></main>
 
@@ -315,7 +274,6 @@ export default function ContentReportDetailPage() {
   const contentStatus = String(report.statusKonten || '').toLowerCase()
   const contentStatusLabel = report.statusKonten ? `${report.statusKonten.charAt(0).toUpperCase()}${report.statusKonten.slice(1)}` : ''
   const canSuspend = contentStatus === 'aktif'
-  const canFlagViolation = contentStatus === 'aktif' || contentStatus === 'disuspend'
   const canReject = report.status === 'menunggu' || report.status === 'disuspend'
   const canDelete = contentStatus === 'disuspend' || contentStatus === 'disembunyikan'
 
@@ -336,7 +294,6 @@ export default function ContentReportDetailPage() {
           <div className="report-actions-group__row">
             <button type="button" className="report-action-btn report-action-btn--neutral" disabled={!canReject || rejectLoading} onClick={openRejectConfirmation}><AdminIcon name="close" size={14} /> Tolak Laporan</button>
             <button type="button" className="report-action-btn report-action-btn--warning" disabled={!canSuspend || suspendLoading} onClick={openSuspendConfirmation}><AdminIcon name="eye-off" size={14} /> Suspend Konten</button>
-            <button type="button" className="report-action-btn report-action-btn--primary" disabled={!canFlagViolation || violationLoading} onClick={openViolationConfirmation}><AdminIcon name="check" size={14} /> Konfirmasi Pelanggaran</button>
           </div>
         </div>
         <div className="report-actions-group report-actions-group--final">
@@ -353,7 +310,6 @@ export default function ContentReportDetailPage() {
     </section>
     <EvidenceModal evidence={evidence} onClose={() => setEvidence('')} />
     <ModerationDialog titleId="suspend-title" title="Suspend Konten" confirmLabel="Suspend Konten" dialog={suspendDialog} error={suspendError} loading={suspendLoading} onClose={() => { setSuspendDialog(null); setSuspendError('') }} onConfirm={handleSuspend} />
-    <ModerationDialog titleId="violation-title" title="Konfirmasi Pelanggaran" confirmLabel="Konfirmasi Pelanggaran" dialog={violationDialog} error={violationError} loading={violationLoading} onClose={() => { setViolationDialog(null); setViolationError('') }} onConfirm={handleViolation} />
     <ModerationDialog titleId="reject-title" title="Tolak Laporan" confirmLabel="Tolak Laporan" dialog={rejectDialog} error={rejectError} loading={rejectLoading} onClose={() => { setRejectDialog(null); setRejectError('') }} onConfirm={handleReject} />
     <ModerationDialog titleId="delete-title" title="Hapus Konten" confirmLabel="Hapus Konten" dialog={deleteDialog} error={deleteError} loading={deleteLoading} onClose={() => { setDeleteDialog(null); setDeleteError('') }} onConfirm={handleDelete} />
   </main>
