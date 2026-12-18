@@ -42,6 +42,7 @@ import DashboardAnggotaPage from './pages/dashboard/DashboardAnggotaPage.jsx'
 import ChatPage from './pages/chat/ChatPage.jsx'
 import RequireAuth from './components/guards/RequireAuth.jsx'
 import AccessGuard from './components/guards/AccessGuard.jsx'
+import LandingPage from './pages/landing/LandingPage.jsx'
 
 function App() {
   return (
@@ -50,6 +51,7 @@ function App() {
       <Route element={<AppShell />}>
         <Route path="/status-registrasi" element={<RegistrationStatusPage />} />
       </Route>
+      <Route path="/" element={<LandingPage />} />
       <Route path="/lupa-password" element={<ForgotPasswordPage />} />
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<LoginPage />} />

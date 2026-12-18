@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
-import PageHeader from '../../components/PageHeader.jsx'
 import { getConversations, getConversation, sendMessage, startConversation } from '../../api/chat.js'
 import { searchOrganizations } from '../../api/orgApi.js'
 import { assetUrl } from '../../api/api.js'
@@ -96,6 +96,7 @@ function ReadTick({ read }) {
 
 function ChatPage() {
   const { user } = useAuth()
+  const location = useLocation()
   const isAdministrator = user?.peran === 'administrator'
   const [conversations, setConversations] = useState([])
   const [selectedId, setSelectedId] = useState(null)
@@ -114,7 +115,11 @@ function ChatPage() {
     const result = await getConversations()
     const list = unwrapList(result)
     setConversations(list)
-    if (selectFirst && !selectedId && list[0]) setSelectedId(conversationId(list[0]))
+    if (selectFirst && !selectedId && list[0]) {
+      const requestedId = location.state?.conversationId
+      const targetExists = requestedId && list.some((item) => String(conversationId(item)) === String(requestedId))
+      setSelectedId(targetExists ? requestedId : conversationId(list[0]))
+    }
   }
 
   useEffect(() => {
@@ -199,7 +204,6 @@ function ChatPage() {
   }
 
   return <main className="admin-page chat-page">
-    <PageHeader title="Chat" subtitle="Berkomunikasi dengan Administrator dan organisasi lain." icon="message" />
     {error && <div className="chat-alert" role="alert">{error}<button type="button" onClick={() => setError('')} aria-label="Tutup pesan">×</button></div>}
     <div className="chat-layout">
       <section className="chat-conversations admin-panel" aria-label="Percakapan">

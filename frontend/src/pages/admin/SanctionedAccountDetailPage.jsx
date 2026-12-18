@@ -52,9 +52,11 @@ export default function SanctionedAccountDetailPage() {
   if (loading) return <main className="admin-page content-report-detail-page sanctioned-loading"><div className="reports-empty"><p>Memuat detail akun...</p></div></main>
   if (error || !account) return <main className="admin-page content-report-detail-page"><div className="reports-empty"><h2>Detail akun gagal dimuat</h2><p>{error}</p><Link className="reports-detail-link" to="/admin/akun-sanksi">Kembali ke Akun Dikenai Sanksi</Link></div></main>
 
-  const status = SANCTION_STATUS[account.status_sanksi]
+  const status = SANCTION_STATUS[account.status_sanksi] ?? SANCTION_STATUS.aktif
   const isActive = account.status_sanksi === 'aktif'
   const isRestricted = account.status_sanksi === 'pembatasan_fitur'
+  const restrictedFeatures = Array.isArray(account.fitur_dibatasi) ? account.fitur_dibatasi : []
+  const violationHistory = Array.isArray(account.riwayat) ? account.riwayat : []
   const action = isRestricted ? LIFT_ACTION : REACTIVATE_ACTION
 
   const closeConfirm = () => {
@@ -111,7 +113,7 @@ export default function SanctionedAccountDetailPage() {
           <section className="admin-card sanctioned-card">
             <div className="sanctioned-org sanctioned-org--large">
               <span className="sanctioned-logo">{account.logo_url ? <ImageWithFallback src={account.logo_url} alt="" fallback={<AdminIcon name="image" size={24} />} /> : <AdminIcon name="image" size={24} />}</span>
-              <div><h2>{account.nama_organisasi}</h2><span>{account.nama_universitas}</span></div>
+              <div><h2>{account.nama_organisasi}</h2><span>{account.nama_universitas || account.akun_organisasi?.nama || 'Universitas tidak tersedia'}</span></div>
               <span className={`report-status ${status?.className}`}>{status?.label}</span>
             </div>
             {!isActive && <>
@@ -127,10 +129,10 @@ export default function SanctionedAccountDetailPage() {
 
           {isRestricted && (
             <section className="admin-card sanctioned-card">
-              <div className="sanctioned-card-heading"><h2>Daftar Fitur yang Dibatasi</h2><span>{account.fitur_dibatasi.length} Fitur</span></div>
+              <div className="sanctioned-card-heading"><h2>Daftar Fitur yang Dibatasi</h2><span>{restrictedFeatures.length} Fitur</span></div>
               <ul className="sanctioned-features">
-                {account.fitur_dibatasi.map((feature) => (
-                  <li key={feature.kode}>
+                {restrictedFeatures.map((feature, index) => (
+                  <li key={feature.id_pembatasan ?? feature.kode ?? index}>
                     <AdminIcon name={FEATURE_ICONS[feature.kode] || 'lock'} size={18} />
                     <div><strong>{feature.nama}</strong><small>{feature.keterangan}</small></div>
                     <span className="report-status report-status--menunggu">Nonaktif</span>
@@ -146,8 +148,8 @@ export default function SanctionedAccountDetailPage() {
             <div><h2>Linimasa Riwayat Pelanggaran</h2><p>Catatan pelanggaran dan tindakan moderasi terhadap akun {account.nama_organisasi}</p></div>
           </div>
           <ol className="sanctioned-timeline">
-            {account.riwayat.map((item) => (
-              <li key={item.id}>
+            {violationHistory.map((item, index) => (
+              <li key={item.id ?? index}>
                 <article>
                   <div className="sanctioned-entry-meta"><small>{formatDateTime(item.waktu)}</small><span className={`report-status ${LEVELS[item.tingkat]?.className}`}>{LEVELS[item.tingkat]?.label}</span></div>
                   <h3>{item.judul}</h3>

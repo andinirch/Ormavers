@@ -1164,3 +1164,65 @@
 .organization-detail-main {
   overflow-x: clip;
 }
+
+
+/* Chat Ormavers pada halaman detail organisasi */
+.organization-detail-side-col {
+  display: grid;
+  gap: 16px;
+}
+
+.organization-detail-chat .organization-detail-card__head {
+  align-items: flex-start;
+}
+
+.organization-detail-chat .organization-detail-card__head .admin-icon {
+  margin-top: 2px;
+}
+
+.organization-detail-chat__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 16px;
+  color: #fff;
+  background: #2563eb;
+  border: 0;
+  border-radius: 10px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.organization-detail-chat__button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.organization-detail-chat__button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+
+/* Penyempurnaan posisi teks dan ikon tombol Chat Ormavers */
+.organization-detail-chat .organization-detail-card__head {
+  gap: 6px;
+}
+
+.organization-detail-chat__button {
+  gap: 9px;
+}
+
+/* Sejajarkan teks Chat Ormavers dengan tombol */
+.organization-detail-chat .organization-detail-card__head {
+  gap: 0;
+}
+
+.organization-detail-chat .organization-detail-card__head > .admin-icon {
+  display: none;
+}
