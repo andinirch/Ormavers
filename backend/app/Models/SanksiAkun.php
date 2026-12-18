@@ -436,7 +436,11 @@ class SanksiAkun extends Model
             ->where('aktif', true)
             ->orderByDesc('dibuat_pada')
             ->get()
-            ->each(fn ($item) => $item->setAttribute('label_fitur', self::labelFitur($item->fitur)))
+            ->each(function ($item) {
+                if ($item instanceof PembatasanFitur) {
+                    $item->setAttribute('label_fitur', self::labelFitur((string) $item->fitur));
+                }
+            })
             ->groupBy('id_organisasi');
 
         $penangguhanMap = self::query()
@@ -499,7 +503,11 @@ class SanksiAkun extends Model
             ->orderByDesc('dibuat_pada')
             ->orderByDesc('id_pembatasan')
             ->get()
-            ->each(fn ($item) => $item->setAttribute('label_fitur', self::labelFitur($item->fitur)));
+            ->each(function ($item) {
+                if ($item instanceof PembatasanFitur) {
+                    $item->setAttribute('label_fitur', self::labelFitur((string) $item->fitur));
+                }
+            });
 
         $riwayatPelanggaran = RiwayatPelanggaran::query()
             ->select('id_riwayat', 'jenis', 'tingkat', 'keterangan', 'dicatat_pada')
