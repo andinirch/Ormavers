@@ -26,7 +26,7 @@
 .landing-menu-list span{color:var(--muted);font-size:.78rem}
 
 /* Hero */
-.landing-hero{position:relative;overflow:hidden;padding:clamp(2.5rem,6vw,4.5rem) clamp(1rem,5vw,4rem) clamp(3rem,6vw,4.5rem);background:linear-gradient(180deg,#b9d0ff 0%,#dbe8ff 60%,#eaf1ff 100%)}
+.landing-hero{position:relative;overflow-x:clip;overflow-y:visible;padding:clamp(2.5rem,6vw,4.5rem) clamp(1rem,5vw,4rem) clamp(3rem,6vw,4.5rem);background:linear-gradient(180deg,#b9d0ff 0%,#dbe8ff 60%,#eaf1ff 100%)}
 .landing-watermark{position:absolute;top:5.5rem;left:50%;z-index:0;transform:translateX(-50%);font-size:clamp(4.5rem,18vw,14rem);font-weight:800;letter-spacing:-.04em;line-height:1;color:rgba(255,255,255,.7);white-space:nowrap;user-select:none;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent 95%);mask-image:linear-gradient(180deg,#000 40%,transparent 95%)}
 .landing-blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:landing-drift 14s ease-in-out infinite alternate}
 .landing-blob--one{top:-6rem;right:-4rem;width:26rem;height:26rem;background:#7fb0ff}
@@ -84,7 +84,7 @@
 
 /* Hiasan latar bergerak */
 #cara,#event,#organisasi,#fitur{position:relative}
-#cara>*:not(.landing-decor),#fitur>*:not(.landing-decor),#event>*:not(.landing-decor),#organisasi>*:not(.landing-decor){position:relative;z-index:1}
+#cara>*:not(.landing-decor),#fitur>*:not(.landing-decor),#event>*:not(.landing-decor),#organisasi>*:not(.landing-decor),#tentang>*:not(.landing-decor),#tim>*:not(.landing-decor){position:relative;z-index:1}
 .landing-decor{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 .landing-deco{position:absolute;display:block;translate:calc(var(--landing-mx,0) * var(--k) * 2px) calc(var(--landing-my,0) * var(--k) * 2px);transition:translate .35s ease-out}
 .landing-deco--blob{width:15rem;height:15rem;border-radius:50%;background:radial-gradient(circle,rgba(147,197,253,.5),transparent 70%);animation:landing-bob 9s ease-in-out infinite}
