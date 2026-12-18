@@ -167,52 +167,6 @@ class LaporanController extends Controller
     }
 
     /**
-     * Konfirmasi pelanggaran konten (Administrator).
-     *
-     * Mengambil ringkasan kasus laporan dan status konten (aktif atau disuspend) sebelum Administrator mengonfirmasi pelanggaran.
-     */
-    public function konfirmasiPelanggaran(int $id): JsonResponse
-    {
-        $result = $this->laporanService->konfirmasiPelanggaran($id);
-
-        if (isset($result['error'])) {
-            return response()->json([
-                'success' => false,
-                'message' => $result['error'],
-            ], $result['status']);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Dialog konfirmasi pelanggaran berhasil diambil',
-            'data'    => $result['data'],
-        ]);
-    }
-
-    /**
-     * Sembunyikan konten karena pelanggaran (Administrator).
-     *
-     * Mengubah status konten menjadi disembunyikan, memperbarui status laporan menjadi ditindak, mengirim notifikasi moderasi, dan mencatat log aktivitas.
-     */
-    public function sembunyikan(Request $request, int $id): JsonResponse
-    {
-        $result = $this->laporanService->sembunyikanKonten($id, $request->user());
-
-        if (isset($result['error'])) {
-            return response()->json([
-                'success' => false,
-                'message' => $result['error'],
-            ], $result['status']);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Pelanggaran berhasil dikonfirmasi',
-            'data'    => $result['data'],
-        ]);
-    }
-
-    /**
      * Konfirmasi tolak laporan konten (Administrator).
      *
      * Mengambil ringkasan kasus laporan berstatus menunggu atau disuspend sebelum Administrator mengonfirmasi penolakan laporan.

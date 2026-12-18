@@ -178,17 +178,13 @@ Route::middleware(['auth:sanctum', 'akun.aktif', 'peran:administrator'])
         Route::get('/events/{id}', [JelajahEventController::class, 'show'])
             ->whereNumber('id');
 
-        // Tinjau Laporan Konten (ORMV-1-37), Suspend (ORMV-1-38), Konfirmasi Pelanggaran (ORMV-1-39), Tolak (ORMV-1-40), & Hapus Konten (ORMV-1-41)
+        // Tinjau Laporan Konten (ORMV-1-37), Suspend (ORMV-1-38), Tolak (ORMV-1-40), & Hapus Konten (ORMV-1-41)
         Route::get('/laporan', [LaporanController::class, 'index']);
         Route::get('/laporan/{id}', [LaporanController::class, 'show'])
             ->whereNumber('id');
         Route::get('/laporan/{id}/konfirmasi-suspend', [LaporanController::class, 'konfirmasiSuspend'])
             ->whereNumber('id');
         Route::post('/laporan/{id}/suspend', [LaporanController::class, 'suspend'])
-            ->whereNumber('id');
-        Route::get('/laporan/{id}/konfirmasi-pelanggaran', [LaporanController::class, 'konfirmasiPelanggaran'])
-            ->whereNumber('id');
-        Route::post('/laporan/{id}/sembunyikan', [LaporanController::class, 'sembunyikan'])
             ->whereNumber('id');
         Route::get('/laporan/{id}/konfirmasi-tolak', [LaporanController::class, 'konfirmasiTolak'])
             ->whereNumber('id');
