@@ -98,4 +98,29 @@ class AuthController extends Controller
             ],
         ]);
     }
+
+    /**
+     * Setujui pernyataan kepatuhan pasca sanksi.
+     *
+     * Mengubah status wajib_pernyataan pengguna menjadi false setelah mencentang persetujuan peringatan sanksi rendah atau pengaktifan kembali akun.
+     */
+    public function setujuiPernyataan(Request $request): JsonResponse
+    {
+        $request->validate([
+            'setuju' => ['required', 'accepted'],
+        ], [
+            'setuju.required' => 'Anda wajib menyetujui pernyataan kepatuhan terlebih dahulu.',
+            'setuju.accepted' => 'Anda wajib mencentang pernyataan kepatuhan terlebih dahulu.',
+        ]);
+
+        $result = $this->authService->setujuiPernyataan($request->user());
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'],
+            'data'    => [
+                'pengguna' => $result['pengguna'],
+            ],
+        ]);
+    }
 }

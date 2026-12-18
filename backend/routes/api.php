@@ -98,6 +98,7 @@ Route::middleware(['auth:sanctum', 'akses.status.registrasi'])->group(function (
 Route::middleware(['auth:sanctum', 'akun.aktif'])->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::post('/auth/pernyataan-kepatuhan', [AuthController::class, 'setujuiPernyataan']);
 
     // Profil Saya (Semua peran)
     Route::get('/profil', [\App\Http\Controllers\ProfilController::class, 'show']);
