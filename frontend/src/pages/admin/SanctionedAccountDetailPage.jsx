@@ -15,7 +15,7 @@ const LEVELS = {
   rendah: { label: 'Rendah', className: 'report-status--menunggu' },
 }
 
-const FEATURE_ICONS = { ajak_kolaborasi: 'user-group' }
+const FEATURE_ICONS = { ajak_kolaborasi: 'user-group', kolaborasi_undangan: 'user-group' }
 
 const REACTIVATE_ACTION = {
   button: 'Aktifkan Kembali Akun',

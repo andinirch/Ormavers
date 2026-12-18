@@ -261,3 +261,17 @@
 .landing-ev-card--2{--bg:linear-gradient(160deg,#ea580c,#fb923c)}
 .landing-ev-card--3{--bg:linear-gradient(160deg,#0ea5e9,#6366f1)}
 .landing-ev-hint{margin:.4rem 0 0;text-align:center;color:var(--muted);font-size:.9rem}
+
+/* Tentang Ormavers dan Tim Pengembang */
+.landing-about{max-width:46rem;margin:2rem auto 0;padding:2rem 2.2rem;border:1px solid #dbeafe;border-radius:1.6rem;background:rgba(255,255,255,.82);text-align:center;box-shadow:0 30px 60px -40px rgba(37,99,235,.5)}
+.landing-about p{margin:0 0 1rem;color:var(--muted);line-height:1.75}
+.landing-about p:last-child{margin-bottom:0}
+.landing-team{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem;margin-top:2.8rem}
+.landing-team>*{display:flex}
+.landing-member{flex:1;padding:2rem 1.2rem 1.6rem;border:1px solid #dbeafe;border-radius:1.6rem;background:rgba(255,255,255,.82);text-align:center;transition:transform .3s ease,box-shadow .3s ease}
+.landing-member:hover{transform:translateY(-6px);box-shadow:0 34px 60px -30px rgba(37,99,235,.6)}
+.landing-member-avatar{display:grid;place-items:center;width:4.4rem;height:4.4rem;margin:0 auto 1rem;border-radius:50%;background:linear-gradient(135deg,#1d4ed8,#0ea5e9);color:#fff;font-weight:800;font-size:1.15rem;letter-spacing:.03em}
+.landing-member h3{margin:0 0 .3rem;font-size:1.02rem}
+.landing-member p{margin:0;color:var(--muted);font-size:.88rem;font-weight:600}
+@media (max-width:900px){.landing-team{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:480px){.landing-team{grid-template-columns:1fr;max-width:20rem;margin-left:auto;margin-right:auto}.landing-about{padding:1.6rem 1.3rem}}

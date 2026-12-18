@@ -307,6 +307,13 @@ const LANGKAH = [
   { ikon: 'calendar', judul: 'Terhubung', teks: 'Setelah terverifikasi, akses direktori organisasi dan event PTMA Jawa Timur.' },
 ]
 
+const TIM = [
+  { nama: 'Ahmad Zizo Fakhri', peran: 'Team Leader', inisial: 'AZ' },
+  { nama: 'Elvina Hasna Labibah', peran: 'System Analyst', inisial: 'EH' },
+  { nama: 'Muhammad Kifad Pradanang', peran: 'Backend Developer', inisial: 'MK' },
+  { nama: 'Andini Rachmawati', peran: 'Frontend Developer', inisial: 'AR' },
+]
+
 // Hiasan latar yang melayang dan bergeser pelan mengikuti kursor.
 function Decor({ variant = 'a' }) {
   return <div className={`landing-decor landing-decor--${variant}`} aria-hidden="true">
@@ -349,9 +356,11 @@ function LandingPage() {
     <header className={`landing-header ${scrolled ? 'landing-header--scrolled' : ''}`}>
       <Link to="/" className="landing-brand" aria-label="Ormavers"><img src={logo} alt="Ormavers" /></Link>
       <nav className="landing-nav" aria-label="Navigasi utama">
+        <a href="#tentang">Tentang</a>
         <a href="#event">Event</a>
         <a href="#organisasi">Organisasi</a>
         <a href="#cara">Cara Kerja</a>
+        <a href="#tim">Tim</a>
       </nav>
       <div className="landing-header-actions">
         <Link to="/login" className="landing-button landing-button--ghost">Masuk</Link>
@@ -390,6 +399,20 @@ function LandingPage() {
             </div>
           </div>
         </div>
+      </section>
+
+      <section id="tentang" className="landing-section">
+        <Decor variant="b" />
+        <Reveal className="landing-center-head">
+          <p className="landing-kicker">Tentang Ormavers</p>
+          <h2>Satu tempat untuk <span>organisasi mahasiswa</span> PTMA Jawa Timur</h2>
+        </Reveal>
+        <Reveal delay={150}>
+          <div className="landing-about">
+            <p>Ormavers adalah platform web tertutup yang menghubungkan organisasi mahasiswa (BEM, HMJ, dan UKM) di Perguruan Tinggi Muhammadiyah dan Aisyiyah (PTMA) Jawa Timur.</p>
+            <p>Lewat Ormavers, organisasi dapat menemukan organisasi lain, menjalin kolaborasi, mengelola dan membagikan event, menampilkan portofolio, serta berkomunikasi antar organisasi dalam satu tempat yang terverifikasi.</p>
+          </div>
+        </Reveal>
       </section>
 
       <section id="event" className="landing-section">
@@ -461,6 +484,24 @@ function LandingPage() {
               <span className="landing-step-icon"><Icon name={l.ikon} /></span>
               <h3>{l.judul}</h3>
               <p>{l.teks}</p>
+            </div>
+          </Reveal>)}
+        </div>
+      </section>
+
+      <section id="tim" className="landing-section">
+        <Decor variant="a" />
+        <Reveal className="landing-center-head">
+          <p className="landing-kicker">Tim Pengembang</p>
+          <h2>Tim di balik <span>Ormavers</span></h2>
+          <p>Kelompok RUBAH, mahasiswa yang membangun platform ini.</p>
+        </Reveal>
+        <div className="landing-team">
+          {TIM.map((t, i) => <Reveal key={t.nama} delay={i * 120}>
+            <div className="landing-member">
+              <span className="landing-member-avatar" aria-hidden="true">{t.inisial}</span>
+              <h3>{t.nama}</h3>
+              <p>{t.peran}</p>
             </div>
           </Reveal>)}
         </div>

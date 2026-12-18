@@ -7,13 +7,6 @@ import { getSanctionForm, submitAccountSanction } from '../../api/accountSanctio
 import { getOrganizationDetail } from '../../api/orgApi.js'
 import '../../styles/account-sanction.css'
 
-const FEATURE_OPTIONS = [
-  { value: 'ajak_kolaborasi', label: 'Ajakan Kolaborasi' },
-  { value: 'kelola_event', label: 'Kelola Event' },
-  { value: 'kelola_portofolio', label: 'Kelola Portofolio' },
-  { value: 'lapor_konten', label: 'Lapor Konten' },
-  { value: 'chat_antar_organisasi', label: 'Chat Antar Organisasi' },
-]
 
 
 export default function AccountSanctionPage() {
@@ -60,6 +53,12 @@ export default function AccountSanctionPage() {
 
   const organization = form.organisasi_terlapor || {}
   const options = Array.isArray(form.opsi_sanksi) ? form.opsi_sanksi : []
+  const featureOptions = Array.isArray(form.opsi_fitur_dibatasi)
+    ? form.opsi_fitur_dibatasi.map((item) => ({ value: item.kode, label: item.label }))
+    : []
+  const durationList = Array.isArray(form.opsi_jangka_waktu) ? form.opsi_jangka_waktu.map(Number) : []
+  const durationMin = durationList.length ? Math.min(...durationList) : 1
+  const durationMax = durationList.length ? Math.max(...durationList) : undefined
   const selectedOption = options.find((item) => item.tingkat === level)
   const mediumOption = options.find((item) => item.tingkat === 'sedang')
   const thresholdReached = Boolean(form.memenuhi_ambang_batas)
@@ -117,10 +116,10 @@ export default function AccountSanctionPage() {
   onChange={(event) => setFeature(event.target.value)}
 >
   <option value="">Pilih fitur yang dibatasi</option>
-  {FEATURE_OPTIONS.map((item) => (
+  {featureOptions.map((item) => (
     <option key={item.value} value={item.value}>{item.label}</option>
   ))}
-</select></div><div><label htmlFor="sanction-duration">Jangka waktu (dalam hari)</label><input id="sanction-duration" disabled={level !== 'sedang'} type="number" min="1" value={duration} onChange={(event) => setDuration(event.target.value)} /></div></div></>}{option.tingkat === 'tinggi' && <><small>Akun ditangguhkan atau dinonaktifkan.</small><div className="account-sanction-high-options">{option.bentuk?.map((item) => <label key={item}><input type="radio" name="highAction" value={item} checked={highAction === item} disabled={level !== 'tinggi'} onChange={() => setHighAction(item)} />{item === 'penonaktifan' ? 'Penonaktifan Akun' : 'Penangguhan Sementara'}</label>)}</div></>}</span></label>)}</div>{error && <p className="account-sanction-error" role="alert">{error}</p>}{notice && <p className="account-sanction-notice" role="status">{notice}</p>}<div className="account-sanction-actions"><Link to={`/admin/laporan-konten/${id}`} className="account-sanction-cancel">Batal</Link><button type="submit" disabled={submitting}>{submitting ? 'Memproses...' : 'Beri Sanksi'}</button></div></form>
+</select></div><div><label htmlFor="sanction-duration">Jangka waktu (dalam hari)</label><input id="sanction-duration" disabled={level !== 'sedang'} type="number" min={durationMin} max={durationMax} value={duration} onChange={(event) => setDuration(event.target.value)} /></div></div></>}{option.tingkat === 'tinggi' && <><small>Akun ditangguhkan atau dinonaktifkan.</small><div className="account-sanction-high-options">{option.bentuk?.map((item) => <label key={item}><input type="radio" name="highAction" value={item} checked={highAction === item} disabled={level !== 'tinggi'} onChange={() => setHighAction(item)} />{item === 'penonaktifan' ? 'Penonaktifan Akun' : 'Penangguhan Sementara'}</label>)}</div></>}</span></label>)}</div>{error && <p className="account-sanction-error" role="alert">{error}</p>}{notice && <p className="account-sanction-notice" role="status">{notice}</p>}<div className="account-sanction-actions"><Link to={`/admin/laporan-konten/${id}`} className="account-sanction-cancel">Batal</Link><button type="submit" disabled={submitting}>{submitting ? 'Memproses...' : 'Beri Sanksi'}</button></div></form>
     </div>
   </main>
 }

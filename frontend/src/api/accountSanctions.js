@@ -5,7 +5,7 @@ function normalizeRestriction(item) {
   return {
     ...item,
     kode: item.kode ?? item.fitur,
-    nama: item.nama ?? item.fitur ?? 'Fitur dibatasi',
+    nama: item.nama ?? item.label_fitur ?? item.fitur ?? 'Fitur dibatasi',
     keterangan: item.keterangan ?? (
       item.jangka_waktu != null
         ? `${item.jangka_waktu} hari`
