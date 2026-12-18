@@ -25,6 +25,7 @@ class Organisasi extends Model
         'nama_organisasi',
         'jenis_organisasi',
         'nomor_telepon',
+        'tahun_berdiri',
         'deskripsi',
         'alamat',
         'logo',
@@ -36,6 +37,7 @@ class Organisasi extends Model
     protected function casts(): array
     {
         return [
+            'tahun_berdiri'       => 'integer',
             'tanggal_mulai_sk'    => 'date',
             'tanggal_berakhir_sk' => 'date',
         ];

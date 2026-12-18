@@ -60,7 +60,9 @@ class RegistrasiAnggotaService
                 ProfilAnggota::create([
                     'id_pengguna'    => $pengguna->id_pengguna,
                     'nim'            => $data['nim'] ?? null,
-                    'nomor_whatsapp' => null,
+                    'nomor_whatsapp'        => null,
+                    'nama_ibu_kandung'      => trim($data['nama_ibu_kandung']),
+                    'nama_restoran_favorit' => trim($data['nama_restoran_favorit']),
                     'foto_ktm'       => $uploadedPath,
                     'id_universitas' => $organisasi->id_universitas,
                 ]);

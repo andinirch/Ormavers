@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Keanggotaan;
+use App\Models\Organisasi;
 use App\Models\Pengguna;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -50,38 +50,33 @@ class LupaPasswordService
     }
 
     /**
-     * Tahap 2a: Verifikasi identitas untuk peran anggota (NIM & username organisasi terverifikasi).
+     * Tahap 2a: Verifikasi identitas untuk peran anggota (NIM, nama ibu kandung, & nama restoran favorit).
      */
-    public function verifikasiAnggota(string $username, string $nim, string $usernameOrganisasi): array
-    {
+    public function verifikasiAnggota(
+        string $username,
+        string $nim,
+        string $namaIbuKandung,
+        string $namaRestoranFavorit,
+    ): array {
         $pengguna = Pengguna::query()
             ->with('profilAnggota')
             ->where('username', trim($username))
             ->where('peran', 'anggota')
             ->first();
 
-        $pesanGagal = 'Kombinasi data verifikasi (NIM dan username organisasi) tidak sesuai.';
+        $pesanGagal = 'Kombinasi data verifikasi (NIM, nama ibu kandung, dan nama restoran favorit) tidak sesuai.';
 
         if (! $pengguna || strtolower((string) $pengguna->status_akun) !== 'aktif') {
             return ['error' => $pesanGagal, 'status' => 422];
         }
 
-        $nimTersimpan = strtolower(trim((string) $pengguna->profilAnggota?->nim));
-        $nimInput     = strtolower(trim($nim));
+        $profil = $pengguna->profilAnggota;
 
-        if ($nimTersimpan === '' || $nimInput === '' || ! hash_equals($nimTersimpan, $nimInput)) {
-            return ['error' => $pesanGagal, 'status' => 422];
-        }
+        $nimCocok = $this->cocokTeks($profil?->nim, $nim);
+        $ibuCocok = $this->cocokTeks($profil?->nama_ibu_kandung, $namaIbuKandung);
+        $restoranCocok = $this->cocokTeks($profil?->nama_restoran_favorit, $namaRestoranFavorit);
 
-        $keanggotaanCocok = Keanggotaan::query()
-            ->join('organisasi', 'organisasi.id_organisasi', '=', 'keanggotaan.id_organisasi')
-            ->join('pengguna as akun_org', 'akun_org.id_pengguna', '=', 'organisasi.id_akun_organisasi')
-            ->where('keanggotaan.id_pengguna', $pengguna->id_pengguna)
-            ->where('keanggotaan.status_keanggotaan', 'disetujui')
-            ->where('akun_org.username', trim($usernameOrganisasi))
-            ->exists();
-
-        if (! $keanggotaanCocok) {
+        if (! $nimCocok || ! $ibuCocok || ! $restoranCocok) {
             return ['error' => $pesanGagal, 'status' => 422];
         }
 
@@ -89,31 +84,38 @@ class LupaPasswordService
     }
 
     /**
-     * Tahap 2b: Verifikasi identitas untuk akun organisasi (NIM & nomor WhatsApp PJ).
+     * Tahap 2b: Verifikasi identitas untuk akun organisasi (BEM / HMJ / UKM): NIM PJ, tahun berdiri, & nama restoran favorit.
      */
-    public function verifikasiOrganisasi(string $username, string $nim, string $nomorWhatsapp): array
-    {
+    public function verifikasiOrganisasi(
+        string $username,
+        string $nim,
+        int $tahunBerdiri,
+        string $namaRestoranFavorit,
+    ): array {
         $pengguna = Pengguna::query()
             ->with('profilAnggota')
             ->where('username', trim($username))
             ->where('peran', 'akun_organisasi')
             ->first();
 
-        $pesanGagal = 'Kombinasi data verifikasi (NIM dan nomor WhatsApp penanggung jawab) tidak sesuai.';
+        $pesanGagal = 'Kombinasi data verifikasi (NIM penanggung jawab, tahun berdiri organisasi, dan nama restoran favorit) tidak sesuai.';
 
         if (! $pengguna || strtolower((string) $pengguna->status_akun) !== 'aktif') {
             return ['error' => $pesanGagal, 'status' => 422];
         }
 
-        $nimTersimpan = strtolower(trim((string) $pengguna->profilAnggota?->nim));
-        $nimInput     = strtolower(trim($nim));
-        $waTersimpan  = $this->normalisasiNomorWa((string) $pengguna->profilAnggota?->nomor_whatsapp);
-        $waInput      = $this->normalisasiNomorWa($nomorWhatsapp);
+        $profil = $pengguna->profilAnggota;
+        $organisasi = Organisasi::query()
+            ->where('id_akun_organisasi', $pengguna->id_pengguna)
+            ->first();
 
-        $nimCocok = $nimTersimpan !== '' && $nimInput !== '' && hash_equals($nimTersimpan, $nimInput);
-        $waCocok  = $waTersimpan !== '' && $waInput !== '' && hash_equals($waTersimpan, $waInput);
+        $nimCocok = $this->cocokTeks($profil?->nim, $nim);
+        $tahunTersimpan = $organisasi?->tahun_berdiri !== null ? (string) $organisasi->tahun_berdiri : '';
+        $tahunInput = trim((string) $tahunBerdiri);
+        $tahunCocok = $tahunTersimpan !== '' && $tahunInput !== '' && hash_equals($tahunTersimpan, $tahunInput);
+        $restoranCocok = $this->cocokTeks($profil?->nama_restoran_favorit, $namaRestoranFavorit);
 
-        if (! $nimCocok || ! $waCocok) {
+        if (! $nimCocok || ! $tahunCocok || ! $restoranCocok) {
             return ['error' => $pesanGagal, 'status' => 422];
         }
 
@@ -190,16 +192,16 @@ class LupaPasswordService
         return self::CACHE_PREFIX . hash('sha256', $plainToken);
     }
 
-    private function normalisasiNomorWa(string $nomor): string
+    private function cocokTeks(?string $tersimpan, string $input): bool
     {
-        $digits = preg_replace('/\D+/', '', $nomor) ?? '';
+        $a = $this->normalisasiTeks((string) $tersimpan);
+        $b = $this->normalisasiTeks($input);
 
-        if (str_starts_with($digits, '62')) {
-            $digits = '0' . substr($digits, 2);
-        } elseif (str_starts_with($digits, '8')) {
-            $digits = '0' . $digits;
-        }
+        return $a !== '' && $b !== '' && hash_equals($a, $b);
+    }
 
-        return $digits;
+    private function normalisasiTeks(string $nilai): string
+    {
+        return preg_replace('/\s+/', ' ', mb_strtolower(trim($nilai))) ?? '';
     }
 }

@@ -16,18 +16,20 @@ class VerifikasiAnggotaLupaPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'username'            => ['required', 'string', 'max:100'],
-            'nim'                 => ['required', 'string', 'max:50'],
-            'username_organisasi' => ['required', 'string', 'max:100'],
+            'username'              => ['required', 'string', 'max:100'],
+            'nim'                   => ['required', 'string', 'max:50'],
+            'nama_ibu_kandung'      => ['required', 'string', 'max:100'],
+            'nama_restoran_favorit' => ['required', 'string', 'max:100'],
         ];
     }
 
     public function messages(): array
     {
         return [
-            'username.required'            => 'Username wajib diisi',
-            'nim.required'                 => 'NIM wajib diisi',
-            'username_organisasi.required' => 'Username organisasi wajib diisi',
+            'username.required'              => 'Username wajib diisi',
+            'nim.required'                   => 'NIM wajib diisi',
+            'nama_ibu_kandung.required'      => 'Nama ibu kandung wajib diisi',
+            'nama_restoran_favorit.required' => 'Nama restoran favorit wajib diisi',
         ];
     }
 

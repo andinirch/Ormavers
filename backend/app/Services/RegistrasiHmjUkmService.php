@@ -74,7 +74,8 @@ class RegistrasiHmjUkmService
                 ProfilAnggota::create([
                     'id_pengguna'    => $pengguna->id_pengguna,
                     'nim'            => $data['nim'] ?? null,
-                    'nomor_whatsapp' => $data['nomor_whatsapp'] ?? null,
+                    'nomor_whatsapp'        => $data['nomor_whatsapp'] ?? null,
+                    'nama_restoran_favorit' => trim($data['nama_restoran_favorit']),
                     'foto_ktm'       => $uploadedPaths[0],
                     'id_universitas' => $data['id_universitas'],
                 ]);
@@ -87,6 +88,7 @@ class RegistrasiHmjUkmService
                     'nama_organisasi'    => $data['nama_organisasi'],
                     'jenis_organisasi'   => $data['jenis_organisasi'],
                     'nomor_telepon'      => $data['nomor_telepon_organisasi'],
+                    'tahun_berdiri'      => (int) $data['tahun_berdiri'],
                     'status_organisasi'  => 'menunggu',
                 ]);
 

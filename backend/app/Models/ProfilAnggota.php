@@ -20,6 +20,8 @@ class ProfilAnggota extends Model
         'id_pengguna',
         'nim',
         'nomor_whatsapp',
+        'nama_ibu_kandung',
+        'nama_restoran_favorit',
         'foto_ktm',
         'foto_profil',
         'id_universitas',

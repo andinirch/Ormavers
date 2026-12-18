@@ -43,14 +43,15 @@ class LupaPasswordController extends Controller
     /**
      * Verifikasi identitas Anggota (ORMV-1-46 Tahap 2a).
      *
-     * Mencocokkan username, NIM, dan username organisasi dengan keanggotaan berstatus disetujui.
+     * Mencocokkan username, NIM, nama ibu kandung, dan nama restoran favorit.
      */
     public function verifikasiAnggota(VerifikasiAnggotaLupaPasswordRequest $request): JsonResponse
     {
         $result = $this->lupaPasswordService->verifikasiAnggota(
             $request->input('username'),
             $request->input('nim'),
-            $request->input('username_organisasi'),
+            $request->input('nama_ibu_kandung'),
+            $request->input('nama_restoran_favorit'),
         );
 
         if (isset($result['error'])) {
@@ -70,14 +71,15 @@ class LupaPasswordController extends Controller
     /**
      * Verifikasi identitas Akun Organisasi (ORMV-1-46 Tahap 2b).
      *
-     * Mencocokkan username, NIM penanggung jawab, dan nomor WhatsApp penanggung jawab.
+     * Mencocokkan username, NIM penanggung jawab, tahun berdiri organisasi, dan nama restoran favorit (untuk akun BEM, HMJ, dan UKM).
      */
     public function verifikasiOrganisasi(VerifikasiOrganisasiLupaPasswordRequest $request): JsonResponse
     {
         $result = $this->lupaPasswordService->verifikasiOrganisasi(
             $request->input('username'),
             $request->input('nim'),
-            $request->input('nomor_whatsapp'),
+            (int) $request->input('tahun_berdiri'),
+            $request->input('nama_restoran_favorit'),
         );
 
         if (isset($result['error'])) {
