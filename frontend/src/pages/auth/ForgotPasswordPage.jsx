@@ -16,9 +16,10 @@ import '../../styles/forgot-password.css'
 const INITIAL_VALUES = {
   username: '',
   nim: '',
-  usernameOrganisasi: '',
+  namaIbuKandung: '',
+  namaRestoranFavorit: '',
   nimPj: '',
-  whatsappPj: '',
+  tahunBerdiri: '',
   passwordBaru: '',
   konfirmasiPassword: '',
 }
@@ -83,11 +84,13 @@ function ForgotPasswordPage() {
     const identityFields = role === 'anggota'
       ? [
           { name: 'nim', label: 'NIM' },
-          { name: 'usernameOrganisasi', label: 'Username Organisasi' },
+          { name: 'namaIbuKandung', label: 'Nama Ibu Kandung' },
+          { name: 'namaRestoranFavorit', label: 'Nama Restoran Favorit' },
         ]
       : [
           { name: 'nimPj', label: 'NIM PJ' },
-          { name: 'whatsappPj', label: 'Nomor WhatsApp PJ' },
+          { name: 'tahunBerdiri', label: 'Tahun Berdiri' },
+          { name: 'namaRestoranFavorit', label: 'Nama Restoran Favorit' },
         ]
 
     const nextErrors = {}
@@ -105,13 +108,15 @@ function ForgotPasswordPage() {
           username: values.username,
           role,
           nim: values.nim,
-          usernameOrganisasi: values.usernameOrganisasi,
+          namaIbuKandung: values.namaIbuKandung,
+          namaRestoranFavorit: values.namaRestoranFavorit,
         }
       : {
           username: values.username,
           role,
           nimPj: values.nimPj,
-          whatsappPj: values.whatsappPj,
+          tahunBerdiri: values.tahunBerdiri,
+          namaRestoranFavorit: values.namaRestoranFavorit,
         }
 
     setLoading(true)
@@ -166,7 +171,7 @@ function ForgotPasswordPage() {
     setErrors({})
     setMessage('')
     setRole(null)
-    setValues((previous) => ({ ...previous, nim: '', usernameOrganisasi: '', nimPj: '', whatsappPj: '' }))
+    setValues((previous) => ({ ...previous, nim: '', namaIbuKandung: '', namaRestoranFavorit: '', nimPj: '', tahunBerdiri: '' }))
     setStep(1)
   }
 
@@ -237,14 +242,24 @@ function ForgotPasswordPage() {
                   error={errors.nim}
                 />
                 <TextInput
-                  id="usernameOrganisasi"
-                  name="usernameOrganisasi"
-                  label="Username Organisasi"
-                  placeholder="Masukkan username organisasi"
-                  value={values.usernameOrganisasi}
+                  id="namaIbuKandung"
+                  name="namaIbuKandung"
+                  label="Nama Ibu Kandung"
+                  placeholder="Masukkan nama ibu kandung"
+                  value={values.namaIbuKandung}
                   onChange={handleChange}
                   required
-                  error={errors.usernameOrganisasi}
+                  error={errors.namaIbuKandung}
+                />
+                <TextInput
+                  id="namaRestoranFavorit"
+                  name="namaRestoranFavorit"
+                  label="Nama Restoran Favorit"
+                  placeholder="Masukkan nama restoran favorit"
+                  value={values.namaRestoranFavorit}
+                  onChange={handleChange}
+                  required
+                  error={errors.namaRestoranFavorit}
                 />
               </>
             ) : (
@@ -260,15 +275,24 @@ function ForgotPasswordPage() {
                   error={errors.nimPj}
                 />
                 <TextInput
-                  id="whatsappPj"
-                  name="whatsappPj"
-                  label="Nomor WhatsApp PJ"
-                  type="tel"
-                  placeholder="Masukkan nomor WhatsApp penanggung jawab"
-                  value={values.whatsappPj}
+                  id="tahunBerdiri"
+                  name="tahunBerdiri"
+                  label="Tahun Berdiri"
+                  placeholder="Contoh: 2015"
+                  value={values.tahunBerdiri}
                   onChange={handleChange}
                   required
-                  error={errors.whatsappPj}
+                  error={errors.tahunBerdiri}
+                />
+                <TextInput
+                  id="namaRestoranFavorit"
+                  name="namaRestoranFavorit"
+                  label="Nama Restoran Favorit"
+                  placeholder="Masukkan nama restoran favorit"
+                  value={values.namaRestoranFavorit}
+                  onChange={handleChange}
+                  required
+                  error={errors.namaRestoranFavorit}
                 />
               </>
             )}

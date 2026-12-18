@@ -6,7 +6,6 @@ import SelectInput from '../../components/form/SelectInput.jsx'
 import SubmitButton from '../../components/form/SubmitButton.jsx'
 import OrmaLogo from '../../components/OrmaLogo.jsx'
 import Footer from '../../components/Footer.jsx'
-import UploadImagePreview from '../../components/UploadImagePreview.jsx'
 import { getOrganisasiByUniversitasAktif, getUniversitasAktif } from '../../api/orgApi.js'
 import { registerAnggota } from '../../api/register.js'
 import { simpanStatusAwal } from '../../utils/statusAwal.js'
@@ -14,12 +13,15 @@ import {
   requiredError,
   validatePhotoFile,
   validateRequiredFields,
+  validateMaxLength,
 } from '../../validation/rules.js'
 import '../../styles/register-anggota.css'
 
 const initialValues = {
   nama: '',
   nim: '',
+  namaIbuKandung: '',
+  namaRestoranFavorit: '',
   username: '',
   password: '',
   universitas: '',
@@ -30,11 +32,13 @@ const initialValues = {
 const textFields = [
   { name: 'nama', label: 'Nama' },
   { name: 'nim', label: 'NIM' },
+  { name: 'namaIbuKandung', label: 'Nama ibu kandung' },
+  { name: 'namaRestoranFavorit', label: 'Nama restoran favorit' },
   { name: 'username', label: 'Username' },
   { name: 'password', label: 'Password' },
 ]
 
-function UploadKtm({ fileName, error, onChange, previewFile }) {
+function UploadKtm({ fileName, error, onChange }) {
   return (
     <div className={`ranggota-upload-field ${error ? 'has-error' : ''}`}>
       <label className="ranggota-upload" htmlFor="fotoKtm">
@@ -49,7 +53,6 @@ function UploadKtm({ fileName, error, onChange, previewFile }) {
         <small>Format file: JPG/JPEG, maksimal 1 MB</small>
         {fileName && <span className="ranggota-upload__filename">{fileName}</span>}
       </label>
-      <UploadImagePreview file={previewFile} alt={`Pratinjau ${fileName || 'foto KTM'}`} />
       {error && <p className="form-field__error" id="fotoKtm-error" role="alert">{error}</p>}
     </div>
   )
@@ -135,6 +138,19 @@ function RegisterAnggotaPage() {
     const fotoError = validatePhotoFile(values.fotoKtm, 'Foto KTM')
     if (fotoError) nextErrors.fotoKtm = fotoError
     setErrors(nextErrors)
+    const extraErrors = {}
+    if (!nextErrors.namaIbuKandung) {
+      const ibuError = validateMaxLength(values.namaIbuKandung, 100, 'Nama ibu kandung')
+      if (ibuError) extraErrors.namaIbuKandung = ibuError
+    }
+    if (!nextErrors.namaRestoranFavorit) {
+      const restoranError = validateMaxLength(values.namaRestoranFavorit, 100, 'Nama restoran favorit')
+      if (restoranError) extraErrors.namaRestoranFavorit = restoranError
+    }
+    if (Object.keys(extraErrors).length > 0) {
+      Object.assign(nextErrors, extraErrors)
+      setErrors({ ...nextErrors })
+    }
     if (Object.keys(nextErrors).length > 0) {
       return
     }
@@ -143,6 +159,8 @@ function RegisterAnggotaPage() {
       id_organisasi: values.hmjUkm,
       nama: values.nama,
       nim: values.nim,
+      nama_ibu_kandung: values.namaIbuKandung,
+      nama_restoran_favorit: values.namaRestoranFavorit,
       username: values.username,
       password: values.password,
       foto_ktm: values.fotoKtm,
@@ -155,7 +173,7 @@ function RegisterAnggotaPage() {
     } catch (error) {
       const apiErrors = error.response?.data?.errors ?? {}
       const mappedErrors = Object.fromEntries(Object.entries(apiErrors).map(([name, messages]) => [
-        { id_organisasi: 'hmjUkm', nama: 'nama', nim: 'nim', username: 'username', foto_ktm: 'fotoKtm' }[name] ?? name,
+        { id_organisasi: 'hmjUkm', nama: 'nama', nim: 'nim', nama_ibu_kandung: 'namaIbuKandung', nama_restoran_favorit: 'namaRestoranFavorit', username: 'username', foto_ktm: 'fotoKtm' }[name] ?? name,
         messages[0],
       ]))
       setErrors(mappedErrors)
@@ -178,7 +196,9 @@ function RegisterAnggotaPage() {
               <div className="ranggota-section-heading"><h2>Data diri</h2></div>
               <TextInput id="nama" name="nama" label="Nama" placeholder="Nama lengkap mahasiswa" value={values.nama} onChange={handleChange} required error={errors.nama} />
               <TextInput id="nim" name="nim" label="NIM" placeholder="Nomor Induk Mahasiswa" value={values.nim} onChange={handleChange} required error={errors.nim} />
-              <UploadKtm fileName={values.fotoKtm?.name} error={errors.fotoKtm} onChange={handleFileChange} previewFile={values.fotoKtm} />
+              <TextInput id="namaIbuKandung" name="namaIbuKandung" label="Nama ibu kandung" placeholder="Nama lengkap ibu kandung" value={values.namaIbuKandung} onChange={handleChange} required error={errors.namaIbuKandung} />
+              <TextInput id="namaRestoranFavorit" name="namaRestoranFavorit" label="Nama restoran favorit" placeholder="Nama restoran favorit Anda" value={values.namaRestoranFavorit} onChange={handleChange} required error={errors.namaRestoranFavorit} />
+              <UploadKtm fileName={values.fotoKtm?.name} error={errors.fotoKtm} onChange={handleFileChange} />
               <TextInput id="username" name="username" label="Username" placeholder="Buat username" value={values.username} onChange={handleChange} required autoComplete="username" error={errors.username} />
               <PasswordInput id="password" name="password" label="Password" placeholder="Buat kata sandi" value={values.password} onChange={handleChange} required autoComplete="new-password" error={errors.password} />
             </section>

@@ -43,12 +43,14 @@ export async function verifyForgotPasswordIdentity(payload) {
     ? {
         username: payload.username,
         nim: payload.nim,
-        username_organisasi: payload.usernameOrganisasi,
+        nama_ibu_kandung: payload.namaIbuKandung,
+        nama_restoran_favorit: payload.namaRestoranFavorit,
       }
     : {
         username: payload.username,
         nim: payload.nimPj,
-        nomor_whatsapp: payload.whatsappPj,
+        tahun_berdiri: payload.tahunBerdiri,
+        nama_restoran_favorit: payload.namaRestoranFavorit,
       }
 
   try {

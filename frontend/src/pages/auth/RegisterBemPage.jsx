@@ -7,11 +7,12 @@ import SubmitButton from '../../components/form/SubmitButton.jsx'
 import FormMessage from '../../components/form/FormMessage.jsx'
 import OrmaLogo from '../../components/OrmaLogo.jsx'
 import Footer from '../../components/Footer.jsx'
-import UploadImagePreview from '../../components/UploadImagePreview.jsx'
 import {
   validateDocumentFile,
   validatePhotoFile,
   validateRequiredFields,
+  validateTahunBerdiri,
+  validateMaxLength,
 } from '../../validation/rules.js'
 import { registerBem } from '../../api/register.js'
 import { simpanStatusAwal } from '../../utils/statusAwal.js'
@@ -26,6 +27,8 @@ const initialValues = {
   nim: '',
   foto: null,
   whatsapp: '',
+  tahunBerdiri: '',
+  namaRestoranFavorit: '',
   username: '',
   password: '',
   skOrganisasi: null,
@@ -39,11 +42,13 @@ const textFields = [
   { name: 'namaPj', label: 'Nama penanggung jawab' },
   { name: 'nim', label: 'NIM' },
   { name: 'whatsapp', label: 'Nomor WhatsApp' },
+  { name: 'tahunBerdiri', label: 'Tahun berdiri organisasi' },
+  { name: 'namaRestoranFavorit', label: 'Nama restoran favorit' },
   { name: 'username', label: 'Username' },
   { name: 'password', label: 'Password' },
 ]
 
-function UploadField({ id, name, accept, onChange, fileName, error, kind, previewFile, children }) {
+function UploadField({ id, name, accept, onChange, fileName, error, kind, children }) {
   return (
     <div className={`rbem-upload-field ${error ? 'has-error' : ''}`}>
       <label className={`rbem-upload rbem-upload--${kind}`} htmlFor={id}>
@@ -51,7 +56,6 @@ function UploadField({ id, name, accept, onChange, fileName, error, kind, previe
         {children}
         {fileName && <span className="rbem-upload__filename">{fileName}</span>}
       </label>
-      <UploadImagePreview file={previewFile} alt={`Pratinjau ${fileName || 'gambar unggahan'}`} />
       {error && <p className="form-field__error" id={`${id}-error`} role="alert">{error}</p>}
     </div>
   )
@@ -115,6 +119,19 @@ function RegisterBemPage() {
     const skKepengurusanError = validateDocumentFile(values.skKepengurusan, 'SK Kepengurusan')
     if (skKepengurusanError) nextErrors.skKepengurusan = skKepengurusanError
     setErrors(nextErrors)
+    const extraErrors = {}
+    if (!nextErrors.tahunBerdiri) {
+      const tahunError = validateTahunBerdiri(values.tahunBerdiri, 'Tahun berdiri organisasi')
+      if (tahunError) extraErrors.tahunBerdiri = tahunError
+    }
+    if (!nextErrors.namaRestoranFavorit) {
+      const restoranError = validateMaxLength(values.namaRestoranFavorit, 100, 'Nama restoran favorit')
+      if (restoranError) extraErrors.namaRestoranFavorit = restoranError
+    }
+    if (Object.keys(extraErrors).length > 0) {
+      Object.assign(nextErrors, extraErrors)
+      setErrors({ ...nextErrors })
+    }
     if (Object.keys(nextErrors).length > 0) {
       setStatus('idle')
       return
@@ -127,6 +144,8 @@ function RegisterBemPage() {
       nama: values.namaPj,
       nim: values.nim,
       nomor_whatsapp: values.whatsapp,
+      tahun_berdiri: values.tahunBerdiri,
+      nama_restoran_favorit: values.namaRestoranFavorit,
       username: values.username,
       password: values.password,
       foto_ktm: values.foto,
@@ -141,7 +160,7 @@ function RegisterBemPage() {
     } catch (error) {
       const apiErrors = error.response?.data?.errors ?? {}
       const mappedErrors = Object.fromEntries(Object.entries(apiErrors).map(([name, messages]) => [
-        { id_universitas: 'idUniversitas', nama_organisasi: 'namaOrganisasi', nomor_telepon_organisasi: 'teleponOrganisasi', nama: 'namaPj', nomor_whatsapp: 'whatsapp', foto_ktm: 'foto', sk_organisasi: 'skOrganisasi', sk_kepengurusan: 'skKepengurusan' }[name] ?? name,
+        { id_universitas: 'idUniversitas', nama_organisasi: 'namaOrganisasi', nomor_telepon_organisasi: 'teleponOrganisasi', nama: 'namaPj', nomor_whatsapp: 'whatsapp', tahun_berdiri: 'tahunBerdiri', nama_restoran_favorit: 'namaRestoranFavorit', foto_ktm: 'foto', sk_organisasi: 'skOrganisasi', sk_kepengurusan: 'skKepengurusan' }[name] ?? name,
         messages[0],
       ]))
       setErrors(mappedErrors)
@@ -214,6 +233,8 @@ function RegisterBemPage() {
                 </span><strong>Unggah foto selfie memegang KTM</strong><small>Format file: JPG/JPEG, maksimal 1 MB</small>
               </UploadField>
               <TextInput id="whatsapp" name="whatsapp" label="Nomor WhatsApp" type="tel" placeholder="Contoh: 0812xxxxxxxx" value={values.whatsapp} onChange={handleChange} required error={errors.whatsapp} />
+              <TextInput id="tahunBerdiri" name="tahunBerdiri" label="Tahun berdiri organisasi" placeholder="Contoh: 2015" value={values.tahunBerdiri} onChange={handleChange} required error={errors.tahunBerdiri} />
+              <TextInput id="namaRestoranFavorit" name="namaRestoranFavorit" label="Nama restoran favorit" placeholder="Nama restoran favorit Anda" value={values.namaRestoranFavorit} onChange={handleChange} required error={errors.namaRestoranFavorit} />
               <div className="rbem-grid">
                 <TextInput id="username" name="username" label="Username" placeholder="Buat username akun" value={values.username} onChange={handleChange} required autoComplete="username" error={errors.username} />
                 <PasswordInput id="password" name="password" label="Password" placeholder="Buat kata sandi aman" value={values.password} onChange={handleChange} required autoComplete="new-password" error={errors.password} />

@@ -65,3 +65,18 @@ export function validateRequiredFields(fields) {
   }
   return errors
 }
+
+export function validateTahunBerdiri(value, label = 'Tahun berdiri') {
+  const text = String(value ?? '').trim()
+  if (!/^\d{4}$/.test(text)) return `${label} harus 4 digit angka.`
+  const year = Number(text)
+  const now = new Date().getFullYear()
+  if (year < 1900 || year > now) return `${label} harus antara 1900 dan ${now}.`
+  return null
+}
+
+export function validateMaxLength(value, max, label) {
+  const text = String(value ?? '').trim()
+  if (text.length > max) return `${label} maksimal ${max} karakter.`
+  return null
+}
