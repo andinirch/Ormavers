@@ -2,6 +2,7 @@ export const SANCTION_STATUS = {
   ditangguhkan: { label: 'Ditangguhkan', className: 'report-status--menunggu' },
   dinonaktifkan: { label: 'Dinonaktifkan', className: 'report-status--ditolak' },
   pembatasan_fitur: { label: 'Pembatasan Fitur', className: 'report-status--ditindak' },
+  wajib_pernyataan: { label: 'Wajib Pernyataan', className: 'report-status--menunggu' },
   aktif: { label: 'Aktif', className: 'report-status--selesai' },
 }
 

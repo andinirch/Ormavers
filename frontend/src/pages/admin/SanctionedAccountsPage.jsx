@@ -42,20 +42,51 @@ export default function SanctionedAccountsPage() {
                 <table className="reports-table">
                   <thead><tr><th>ORGANISASI</th><th>STATUS AKUN</th><th>FITUR DIBATASI</th><th>SEJAK</th><th>AKSI</th></tr></thead>
                   <tbody>
-                    {visibleAccounts.map((account) => (
-                      <tr key={account.id_organisasi}>
-                        <td>
-                          <div className="sanctioned-org">
-                            <span className="sanctioned-logo">{account.logo_url ? <ImageWithFallback src={account.logo_url} alt="" fallback={<AdminIcon name="image" size={20} />} /> : <AdminIcon name="image" size={20} />}</span>
-                            <div><strong>{account.nama_organisasi}</strong><span>{account.nama_universitas}</span></div>
-                          </div>
-                        </td>
-                        <td><span className={`report-status ${SANCTION_STATUS[account.status_sanksi]?.className}`}>{SANCTION_STATUS[account.status_sanksi]?.label}</span></td>
-                        <td>{account.status_sanksi === 'pembatasan_fitur' ? account.fitur_dibatasi.map((item) => item.nama).join(', ') : 'Semua Fitur'}</td>
-                        <td>{formatShortDate(account.sejak)}</td>
-                        <td><Link className="reports-detail-link" to={`/admin/akun-sanksi/${account.id_organisasi}`}>Detail</Link></td>
-                      </tr>
-                    ))}
+                    {visibleAccounts.map((account) => {
+  const status = ['ditangguhkan', 'dinonaktifkan'].includes(account.status_akun)
+    ? account.status_akun
+    : account.fitur_dibatasi?.length
+      ? 'pembatasan_fitur'
+      : account.wajib_pernyataan
+        ? 'wajib_pernyataan'
+        : 'aktif'
+
+  const statusInfo = SANCTION_STATUS[status]
+
+  return (
+    <tr key={account.id_organisasi}>
+      <td>
+        <div className="sanctioned-org">
+          <span className="sanctioned-logo">
+            {account.logo_url
+              ? <ImageWithFallback src={account.logo_url} alt="" fallback={<AdminIcon name="image" size={20} />} />
+              : <AdminIcon name="image" size={20} />}
+          </span>
+          <div>
+            <strong>{account.nama_organisasi}</strong>
+            <span>{account.nama_universitas}</span>
+          </div>
+        </div>
+      </td>
+      <td>
+        <span className={`report-status ${statusInfo?.className || ''}`}>
+          {statusInfo?.label || status || '-'}
+        </span>
+      </td>
+      <td>
+        {account.fitur_dibatasi?.length
+          ? account.fitur_dibatasi.map((item) => item.nama || item.fitur).join(', ')
+          : 'Semua Fitur'}
+      </td>
+      <td>{formatShortDate(account.sejak)}</td>
+      <td>
+        <Link className="reports-detail-link" to={`/admin/akun-sanksi/${account.id_organisasi}`}>
+          Detail
+        </Link>
+      </td>
+    </tr>
+  )
+})}
                   </tbody>
                 </table>
               </div>}
