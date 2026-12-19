@@ -3,12 +3,13 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { getProfile, updatePassword, updateProfile, uploadProfilePhoto } from '../../api/profile.js'
 
 import { getMyRegistrationStatus } from '../../api/registrationStatusApi.js'
-import { findBemInduk, findBemIndukInfo, getOrganizationDetail } from '../../api/orgApi.js'
+import { findBemIndukInfo, getOrganizationDetail } from '../../api/orgApi.js'
 import Swal from 'sweetalert2'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import ImageLightbox from '../../components/ImageLightbox.jsx'
 import PasswordInput from '../../components/form/PasswordInput.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
+import DataVerifikasiPemulihanCard from '../../components/profile/DataVerifikasiPemulihanCard.jsx'
 import { useObjectUrl } from '../../hooks/useObjectUrl.js'
 import '../../styles/profile.css'
 
@@ -100,12 +101,16 @@ function OrganizationProfilePage() {
   const personalTitle = key === 'anggota' ? 'Data diri anggota' : 'Data penanggung jawab organisasi'
   const [personal, setPersonal] = useState({ name: '', nim: '', whatsapp: '', username: '' })
   const [personalDraft, setPersonalDraft] = useState({ name: '', nim: '', whatsapp: '', username: '' })
+  const [recoveryData, setRecoveryData] = useState({
+    nama_ibu_kandung: null,
+    tahun_berdiri: null,
+    nama_restoran_favorit: null,
+  })
   const [photoUrl, setPhotoUrl] = useState(null)
   const [pendingPhotoFile, setPendingPhotoFile] = useState(null)
   const pendingPhotoUrl = useObjectUrl(pendingPhotoFile)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [organizationDetail, setOrganizationDetail] = useState(null)
-  const [bemInduk, setBemInduk] = useState(null)
   const [organizations, setOrganizations] = useState([])
   const [memberParents, setMemberParents] = useState({})
   const [password, setPassword] = useState({ old: '', next: '', confirm: '' })
@@ -119,20 +124,24 @@ function OrganizationProfilePage() {
     setSaving(true)
     setMessage(null)
     try {
-      // Backend mewajibkan username, tetapi hanya menyimpan nama dan nomor_whatsapp.
       const result = await updateProfile({
         nama: personalDraft.name,
-        username: personal.username,
+        username: personalDraft.username,
+        nim: personalDraft.nim || null,
         nomor_whatsapp: personalDraft.whatsapp || null,
       })
       const data = result?.data ?? result
       const saved = {
-        ...personal,
         name: data?.nama ?? personalDraft.name,
-        whatsapp: data?.nomor_whatsapp ?? personalDraft.whatsapp,
+        nim: data?.nim ?? '',
+        whatsapp: data?.nomor_whatsapp ?? '',
+        username: data?.username ?? personalDraft.username,
       }
       setPersonal(saved)
       setPersonalDraft(saved)
+      if (data?.data_verifikasi_pemulihan) {
+        setRecoveryData((current) => ({ ...current, ...data.data_verifikasi_pemulihan }))
+      }
       await refreshUser()
       await Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Data profil berhasil diperbarui.', confirmButtonColor: '#2563eb' })
     } catch (error) {
@@ -197,6 +206,7 @@ function OrganizationProfilePage() {
       const nextUrl = resolveAssetUrl(result?.data?.foto_profil_url ?? result?.foto_profil_url)
       if (photoUrl?.startsWith('blob:')) URL.revokeObjectURL(photoUrl)
       setPhotoUrl(nextUrl || URL.createObjectURL(file))
+      await refreshUser()
       await Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Foto profil berhasil diubah.', confirmButtonColor: '#2563eb' })
     } catch (error) {
       await Swal.fire({ icon: 'error', title: 'Gagal mengunggah foto', text: error.response?.data?.message ?? error.response?.data?.errors?.foto?.[0] ?? error.message ?? 'Foto profil gagal diubah.', confirmButtonColor: '#2563eb' })
@@ -221,6 +231,12 @@ function OrganizationProfilePage() {
       }
       setPersonal(loaded)
       setPersonalDraft(loaded)
+      setRecoveryData({
+        nama_ibu_kandung: null,
+        tahun_berdiri: null,
+        nama_restoran_favorit: null,
+        ...(data?.data_verifikasi_pemulihan ?? {}),
+      })
       setPhotoUrl(resolveAssetUrl(data?.foto_profil_url))
       if (Array.isArray(data?.organisasi_diikuti)) setOrganizations(data.organisasi_diikuti)
     }).catch(() => {
@@ -233,14 +249,8 @@ function OrganizationProfilePage() {
     getMyRegistrationStatus().then((statusResult) => {
        if (!active) return
         if (statusResult?.data?.organisasiDetail) {
-         setOrganizationDetail(statusResult.data.organisasiDetail)
-          findBemInduk({
-            universityId: statusResult.data.organisasiDetail.id_universitas ?? null,
-            universityName: statusResult.data.organisasiDetail.nama_universitas ?? null,
-          })
-           .then((name) => { if (active) setBemInduk(name) })
-           .catch(() => {})
-       }
+          setOrganizationDetail(statusResult.data.organisasiDetail)
+        }
     }).catch(() => {
       // Silent fail untuk org data
     }).finally(() => {
@@ -274,13 +284,11 @@ function OrganizationProfilePage() {
   const renderMemberItem = (item) => {
     const id = item.id_organisasi ?? item.id
     const lookup = memberParents[id]
-    const isBem = item.jenis_organisasi === 'bem'
     const campus = lookup?.campus ?? lookup?.bem?.universityName ?? null
     const details = [
       { label: 'Nama organisasi', value: item.nama_organisasi },
       { label: 'Kampus', value: campus },
     ]
-    if (!isBem && lookup?.bem?.name) details.push({ label: 'BEM induk', value: lookup.bem.name })
     return (
       <div className="profile-member-org-group" key={id}>
         {details.filter((detail) => detail.value).map((detail) => (
@@ -302,12 +310,19 @@ function OrganizationProfilePage() {
   } : {
     name: organizationDetail?.nama_organisasi ?? null,
     campus: organizationDetail?.nama_universitas ?? null,
-    parent: organizationDetail?.induk?.nama_organisasi ?? bemInduk,
     type: organizationDetail?.jenis_organisasi?.toUpperCase() ?? null,
     phone: personal.whatsapp || null,
   }
-  const organizationLabels = { name: 'Nama organisasi', campus: 'Kampus', parent: 'BEM induk', type: 'Jenis', phone: 'No. telepon' }
-  const bemOrganizationLabels = { name: 'Nama organisasi', campus: 'Kampus', parent: 'BEM induk', type: 'Jenis', phone: 'No. telepon' }
+  const organizationLabels = { name: 'Nama organisasi', campus: 'Kampus', type: 'Jenis', phone: 'No. telepon' }
+  const recoveryItems = key === 'anggota'
+    ? [
+        { label: 'Nama ibu kandung', value: recoveryData.nama_ibu_kandung },
+        { label: 'Nama restoran favorit', value: recoveryData.nama_restoran_favorit },
+      ]
+    : [
+        { label: 'Tahun berdiri organisasi', value: recoveryData.tahun_berdiri },
+        { label: 'Nama restoran favorit', value: recoveryData.nama_restoran_favorit },
+      ]
   const displayPhotoUrl = pendingPhotoUrl || photoUrl
 
   const content = (
@@ -330,11 +345,12 @@ function OrganizationProfilePage() {
       <div className="profile-layout">
         <div className="profile-side">
           <section className="profile-card profile-summary"><div className="profile-avatar">{displayPhotoUrl ? <button type="button" className="profile-avatar__zoom image-zoom-trigger" aria-label="Perbesar foto profil" onClick={() => setLightboxOpen(true)}><img src={displayPhotoUrl} alt="Foto profil" onError={() => setPhotoUrl(null)} /></button> : initials}</div><h2>{displayName}</h2><span className={`profile-role${key === 'anggota' ? ' profile-role--member' : ''}`}>{key === 'anggota' && <span className="profile-role__dot" aria-hidden="true" />}{roleName}</span><label className="profile-button profile-button--outline"><CameraIcon /> Ubah foto profil<input className="profile-photo-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onChange={handlePhotoChange} disabled={saving} /></label><small>JPG/JPEG/PNG · Maks. 2 MB</small></section>
-          <section className={`profile-card profile-organization${key === 'anggota' ? ' profile-organization--member' : ''}`}><header className="profile-organization__heading"><h2><OrganizationIcon /> Organisasi</h2></header>{key === 'anggota' ? (memberList.length > 0 ? <div className="profile-member-org-list">{memberList.map(renderMemberItem)}</div> : <p className="profile-empty-state">Data organisasi yang diikuti belum tersedia.</p>) : Object.entries(organization).map(([label, value]) => <div className="profile-detail" key={label}><small>{key === 'bem' ? bemOrganizationLabels[label] : key === 'hmj' ? organizationLabels[label] : label === 'parent' ? 'BEM induk' : label}</small><strong>{value}</strong></div>)}</section>
+          <section className={`profile-card profile-organization${key === 'anggota' ? ' profile-organization--member' : ''}`}><header className="profile-organization__heading"><h2><OrganizationIcon /> Organisasi</h2></header>{key === 'anggota' ? (memberList.length > 0 ? <div className="profile-member-org-list">{memberList.map(renderMemberItem)}</div> : <p className="profile-empty-state">Data organisasi yang diikuti belum tersedia.</p>) : Object.entries(organization).map(([label, value]) => <div className="profile-detail" key={label}><small>{organizationLabels[label] ?? label}</small><strong>{value}</strong></div>)}</section>
 
         </div>
         <div className="profile-main">
-          <section className="profile-card"><h2><AdminIcon name="users" /> Data diri</h2><p className="profile-card__subtitle">{personalTitle}</p><form className={`profile-form${key === 'anggota' ? ' profile-form--member' : ''}`} onSubmit={savePersonal}><Field label={key === 'anggota' ? 'Nama lengkap' : 'Nama penanggung jawab'} name="name" value={personalDraft.name} onChange={updatePersonal} /><Field label="NIM" name="nim" value={personal.nim || 'Belum tersedia'} onChange={updatePersonal} readOnly /><>{key !== 'anggota' && <Field label="Nomor WhatsApp" name="whatsapp" value={personalDraft.whatsapp} onChange={updatePersonal} />}</><Field label="Username" name="username" value={personal.username} onChange={updatePersonal} readOnly /><small style={{ color: '#64748b', fontSize: '0.75rem', marginTop: '-0.5rem', display: 'block' }}>NIM dan username dikelola oleh admin</small><button className="profile-button" type="submit"><AdminIcon name="save" /> Simpan perubahan</button></form></section>
+          <section className="profile-card"><h2><AdminIcon name="users" /> Data diri</h2><p className="profile-card__subtitle">{personalTitle}</p><form className={`profile-form${key === 'anggota' ? ' profile-form--member' : ''}`} onSubmit={savePersonal}><Field label={key === 'anggota' ? 'Nama lengkap' : 'Nama penanggung jawab'} name="name" value={personalDraft.name} onChange={updatePersonal} /><Field label="NIM" name="nim" value={personalDraft.nim} onChange={updatePersonal} placeholder="Belum tersedia" /><>{key !== 'anggota' && <Field label="Nomor WhatsApp" name="whatsapp" value={personalDraft.whatsapp} onChange={updatePersonal} />}</><Field label="Username" name="username" value={personalDraft.username} onChange={updatePersonal} placeholder="Username" /><button className="profile-button" type="submit"><AdminIcon name="save" /> Simpan perubahan</button></form></section>
+          <DataVerifikasiPemulihanCard items={recoveryItems} />
           <section className="profile-card"><h2><AdminIcon name="lock-refresh" /> Ubah password</h2><form className="profile-form profile-password-form" onSubmit={savePassword}><PasswordInput id="old-password" label="Password lama" name="old" value={password.old} onChange={(e) => setPassword({ ...password, old: e.target.value })} placeholder="Masukkan password saat ini" required /><PasswordInput id="new-password" label="Password baru" name="next" value={password.next} onChange={(e) => setPassword({ ...password, next: e.target.value })} placeholder="Minimal 8 karakter" required /><PasswordInput id="confirm-password" label="Konfirmasi password baru" name="confirm" value={password.confirm} onChange={(e) => setPassword({ ...password, confirm: e.target.value })} placeholder="Ulangi password baru" required /><button className="profile-button" type="submit"><LockIcon /> Ubah password</button></form></section>
            {message && <p className="profile-message" role="status">{message}</p>}
          </div>

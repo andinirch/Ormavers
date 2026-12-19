@@ -5,6 +5,8 @@ import SelectInput from '../../components/form/SelectInput.jsx'
 import PasswordInput from '../../components/form/PasswordInput.jsx'
 import SubmitButton from '../../components/form/SubmitButton.jsx'
 import FormMessage from '../../components/form/FormMessage.jsx'
+import KetentuanRegistrasiModal from '../../components/auth/KetentuanRegistrasiModal.jsx'
+import KetentuanRegistrasiSection from '../../components/auth/KetentuanRegistrasiSection.jsx'
 import OrmaLogo from '../../components/OrmaLogo.jsx'
 import Footer from '../../components/Footer.jsx'
 import {
@@ -70,6 +72,8 @@ function RegisterBemPage() {
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('idle')
+  const [setujuKetentuan, setSetujuKetentuan] = useState(false)
+  const [modalKetentuanOpen, setModalKetentuanOpen] = useState(false)
   const [universitas, setUniversitas] = useState([])
   const [universitasLoading, setUniversitasLoading] = useState(true)
 
@@ -136,6 +140,11 @@ function RegisterBemPage() {
       setStatus('idle')
       return
     }
+    if (!setujuKetentuan) {
+      setErrors({ setuju_ketentuan: 'Anda harus menyetujui Ketentuan Penggunaan terlebih dahulu.' })
+      setStatus('idle')
+      return
+    }
     const formData = new FormData()
     const fields = {
       id_universitas: values.idUniversitas,
@@ -148,6 +157,7 @@ function RegisterBemPage() {
       nama_restoran_favorit: values.namaRestoranFavorit,
       username: values.username,
       password: values.password,
+      setuju_ketentuan: setujuKetentuan ? '1' : '',
       foto_ktm: values.foto,
       sk_organisasi: values.skOrganisasi,
       sk_kepengurusan: values.skKepengurusan,
@@ -249,12 +259,26 @@ function RegisterBemPage() {
               </div>
             </section>
              {status === 'error' && <FormMessage variant="error">Registrasi gagal. Periksa kembali data yang dimasukkan.</FormMessage>}
-            <div className="form-actions"><SubmitButton>Kirim registrasi <span aria-hidden="true">→</span></SubmitButton></div>
+            <KetentuanRegistrasiSection
+              agreed={setujuKetentuan}
+              error={errors.setuju_ketentuan}
+              onOpen={() => setModalKetentuanOpen(true)}
+            />
+            <div className="form-actions"><SubmitButton disabled={!setujuKetentuan}>Kirim registrasi <span aria-hidden="true">→</span></SubmitButton></div>
             <p className="rbem-note">Data kamu akan diperiksa oleh Administrator.</p>
           </form>
         </article>
       </main>
       <Footer variant="full" />
+      <KetentuanRegistrasiModal
+        open={modalKetentuanOpen}
+        agreed={setujuKetentuan}
+        onAgreedChange={(next) => {
+          setSetujuKetentuan(next)
+          setErrors((prev) => ({ ...prev, setuju_ketentuan: undefined }))
+        }}
+        onClose={() => setModalKetentuanOpen(false)}
+      />
     </div>
   )
 }

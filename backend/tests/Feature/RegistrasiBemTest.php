@@ -46,8 +46,11 @@ class RegistrasiBemTest extends TestCase
             'nama'                     => 'Budi Santoso',
             'nim'                      => '2024001',
             'nomor_whatsapp'           => '081234567890',
+            'tahun_berdiri'            => '2015',
+            'nama_restoran_favorit'    => 'Nasi Goreng',
             'username'                 => 'budi_bem',
             'password'                 => 'Password123',
+            'setuju_ketentuan'         => '1',
             'foto_ktm'                 => UploadedFile::fake()->createWithContent(
                 'ktm.jpg',
                 $this->jpegHeader()
@@ -699,5 +702,18 @@ class RegistrasiBemTest extends TestCase
                 'success' => false,
                 'message' => 'Terlalu banyak percobaan, coba lagi nanti',
             ]);
+    }
+
+    public function test_registrasi_bem_wajib_menyetujui_ketentuan_dan_username_tanpa_spasi(): void
+    {
+        $this->fakeStorage();
+
+        $this->postJson('/api/register/bem', $this->validPayload([
+            'setuju_ketentuan' => '',
+        ]))->assertStatus(422)->assertJsonValidationErrors(['setuju_ketentuan']);
+
+        $this->postJson('/api/register/bem', $this->validPayload([
+            'username' => 'budi bem',
+        ]))->assertStatus(422)->assertJsonValidationErrors(['username']);
     }
 }

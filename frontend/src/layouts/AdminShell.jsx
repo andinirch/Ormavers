@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { AdminDataProvider } from '../context/AdminDataProvider.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import { assetUrl } from '../api/api.js'
 import AdminIcon from '../components/admin/AdminIcon.jsx'
 import Sidebar from '../components/Sidebar.jsx'
 import '../styles/admin.css'
@@ -11,7 +12,10 @@ import useChatUnread from '../hooks/useChatUnread.js'
 
 function AdminShell() {
   const [open, setOpen] = useState(false)
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null)
   const { user, roles, permissions } = useAuth()
+  const avatarUrl = assetUrl(user?.foto_profil_url)
+  const showAvatarPhoto = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl
   const sessionRole = roles[0]?.name ?? roles[0] ?? user?.peran
   const profileSubtitle = sessionRole === 'super_admin' ? 'Super Admin' : sessionRole === 'administrator' ? 'Administrator' : sessionRole === 'akun_hmj_ukm' ? 'Akun Organisasi HMJ/UKM' : 'Akun Organisasi BEM'
   const profileName = user?.username ?? user?.nama ?? (sessionRole === 'super_admin' ? 'Super Admin' : sessionRole === 'administrator' ? 'Administrator' : 'Akun Organisasi')
@@ -69,6 +73,6 @@ function AdminShell() {
 
   const currentDateFormatted = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
-  return <AdminDataProvider><div className="admin-shell"><Sidebar groups={groups} open={open} onClose={() => setOpen(false)} logoTo={logoTo} ariaLabel="Navigasi admin" showBrand /><div className="admin-main"><header className="admin-topbar app-topbar"><button className="admin-menu-button" type="button" aria-label="Buka menu" onClick={() => setOpen(true)}><AdminIcon name="menu" /></button><div className="topbar-date-pill app-topbar__date-pill"><AdminIcon name="calendar" size={14} /><span>{currentDateFormatted}</span></div><div className="admin-top-account topbar-actions app-topbar__actions"><NavLink to="/admin/chat" className="admin-notification notification-bell chat-topbar-link" aria-label="Buka chat"><AdminIcon name="message" />{chatUnread > 0 && <i className="notification-count">{chatUnread > 99 ? '99+' : chatUnread}</i>}</NavLink><span className="topbar-divider" aria-hidden="true" /><div className="topbar-profile-capsule"><span className="admin-avatar"><AdminIcon name="profile-bold" size={20} strokeWidth={2.2} /></span><span className="admin-account-copy topbar-profile-info"><strong>{profileName}</strong><small>{profileSubtitle}</small></span></div></div></header><div className="admin-content"><Outlet /></div><Footer variant="content" /></div></div></AdminDataProvider>
+  return <AdminDataProvider><div className="admin-shell"><Sidebar groups={groups} open={open} onClose={() => setOpen(false)} logoTo={logoTo} ariaLabel="Navigasi admin" showBrand /><div className="admin-main"><header className="admin-topbar app-topbar"><button className="admin-menu-button" type="button" aria-label="Buka menu" onClick={() => setOpen(true)}><AdminIcon name="menu" /></button><div className="topbar-date-pill app-topbar__date-pill"><AdminIcon name="calendar" size={14} /><span>{currentDateFormatted}</span></div><div className="admin-top-account topbar-actions app-topbar__actions"><NavLink to="/admin/chat" className="admin-notification notification-bell chat-topbar-link" aria-label="Buka chat"><AdminIcon name="message" />{chatUnread > 0 && <i className="notification-count">{chatUnread > 99 ? '99+' : chatUnread}</i>}</NavLink><span className="topbar-divider" aria-hidden="true" /><div className="topbar-profile-capsule"><span className="admin-avatar">{showAvatarPhoto ? <img key={avatarUrl} src={avatarUrl} alt="" onError={() => setFailedAvatarUrl(avatarUrl)} /> : <AdminIcon name="profile-bold" size={20} strokeWidth={2.2} />}</span><span className="admin-account-copy topbar-profile-info"><strong>{profileName}</strong><small>{profileSubtitle}</small></span></div></div></header><div className="admin-content"><Outlet /></div><Footer variant="content" /></div></div></AdminDataProvider>
 }
 export default AdminShell

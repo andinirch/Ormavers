@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import { assetUrl } from '../api/api.js'
 import { getMyRegistrationStatus } from '../api/registrationStatusApi.js'
 import { verificationContexts } from '../api/verificationApi.js'
 import '../styles/verification.css'
@@ -64,6 +65,9 @@ function Icon({ name, size = 20 }) {
 function VerificationShell() {
   const { pathname, search } = useLocation()
   const { user, roles, permissions } = useAuth()
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null)
+  const avatarUrl = assetUrl(user?.foto_profil_url)
+  const showAvatarPhoto = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl
   const roleNames = roles.map((role) => typeof role === 'string' ? role : role?.name).filter(Boolean)
   const sessionRole = roleNames.includes('akun_hmj_ukm')
     ? 'akun_hmj_ukm'
@@ -167,7 +171,7 @@ function VerificationShell() {
           <span className="topbar-divider" aria-hidden="true" />
         </>}
         <div className="topbar-profile-capsule">
-          <span className="verification-account__avatar"><Icon name="profile" size={20} /></span>
+          <span className="verification-account__avatar">{showAvatarPhoto ? <img key={avatarUrl} src={avatarUrl} alt="" onError={() => setFailedAvatarUrl(avatarUrl)} /> : <Icon name="profile" size={20} />}</span>
           <span className="topbar-profile-info"><strong>{profileName}</strong><small>{profileSubtitle}</small></span>
         </div>
       </div>

@@ -49,7 +49,7 @@ class AuthTest extends TestCase
             ->assertJsonStructure([
                 'success', 'message',
                 'data' => ['token', 'token_type', 'pengguna' => [
-                    'id_pengguna', 'nama', 'username', 'peran', 'status_akun', 'foto_profil',
+                    'id_pengguna', 'nama', 'username', 'peran', 'status_akun', 'foto_profil', 'foto_profil_url',
                 ]],
             ])
             ->assertJson([
@@ -62,6 +62,12 @@ class AuthTest extends TestCase
                     ],
                 ],
             ]);
+
+        $penggunaData = $response->json('data.pengguna');
+        $this->assertArrayHasKey('foto_profil_url', $penggunaData);
+        $this->assertArrayNotHasKey('tahun_berdiri', $penggunaData);
+        $this->assertArrayNotHasKey('nama_ibu_kandung', $penggunaData);
+        $this->assertArrayNotHasKey('nama_restoran_favorit', $penggunaData);
     }
 
     // -------------------------------------------------------

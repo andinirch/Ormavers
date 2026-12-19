@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
-import { getDashboard } from '../../api/dashboard.js'
 import { getOrganizationIdentity } from '../../api/organizationManagement.js'
 import { getMyEvents } from '../../api/eventManagement.js'
 import { getIncomingInvitations } from '../../api/eventInvitation.js'

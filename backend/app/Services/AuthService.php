@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Pengguna;
 use App\Models\SanksiAkun;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class AuthService
@@ -170,13 +171,16 @@ class AuthService
             }
         }
 
+        $fotoProfil = $pengguna->profilAnggota?->foto_profil;
+
         return [
             'id_pengguna'       => $pengguna->id_pengguna,
             'nama'              => $pengguna->nama,
             'username'          => $pengguna->username,
             'peran'             => $pengguna->peran,
             'status_akun'       => $pengguna->status_akun,
-            'foto_profil'       => $pengguna->profilAnggota?->foto_profil,
+            'foto_profil'       => $fotoProfil,
+            'foto_profil_url'   => $fotoProfil ? Storage::disk('public')->url($fotoProfil) : null,
             'wajib_pernyataan'  => $wajibPernyataan,
             'pernyataan_sanksi' => $pernyataanSanksi,
         ];

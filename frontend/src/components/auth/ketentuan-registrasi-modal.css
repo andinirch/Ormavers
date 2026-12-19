@@ -1,0 +1,298 @@
+.ketentuan-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(4px);
+}
+
+.ketentuan-modal {
+  width: 100%;
+  max-width: 640px;
+  padding: 30px;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.24);
+}
+
+.ketentuan-modal__title {
+  margin: 0 0 6px;
+  color: #172033;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ketentuan-modal__updated {
+  margin: 0 0 16px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.ketentuan-modal__content {
+  max-height: min(46vh, 320px);
+  padding: 16px 18px;
+  overflow-y: auto;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: #f8fbff;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.7;
+  overscroll-behavior: contain;
+}
+
+.ketentuan-modal__content:focus {
+  outline: 2px solid #93c5fd;
+  outline-offset: 1px;
+}
+
+.ketentuan-modal__content p {
+  margin: 0 0 12px;
+}
+
+.ketentuan-modal__content p:last-child {
+  margin-bottom: 0;
+}
+
+.ketentuan-modal__section {
+  margin-top: 16px;
+}
+
+.ketentuan-modal__section h3 {
+  margin: 0 0 8px;
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ketentuan-modal__hint {
+  margin: 12px 0 0;
+  color: #b45309;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ketentuan-modal__checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 18px;
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.7;
+  cursor: pointer;
+}
+
+.ketentuan-modal__checkbox.is-disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.ketentuan-modal__checkbox input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.ketentuan-modal__checkbox.is-disabled input {
+  cursor: not-allowed;
+}
+
+.ketentuan-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.ketentuan-modal__close {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  color: #475569;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ketentuan-modal__close:hover {
+  background: #f1f5f9;
+}
+
+.ketentuan-registrasi-section {
+  margin: 28px 0 18px;
+  padding-top: 24px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.ketentuan-registrasi__heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  color: #0f172a;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ketentuan-registrasi__dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  background: #2563eb;
+  border-radius: 50%;
+}
+
+.ketentuan-registrasi__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.ketentuan-registrasi__description {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ketentuan-registrasi__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 10px 16px;
+  color: #2563eb;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ketentuan-registrasi__cta:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.ketentuan-registrasi__cta-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
+.ketentuan-registrasi__card--agreed {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.ketentuan-registrasi__agreed-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: #16a34a;
+}
+
+.ketentuan-registrasi__agreed-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+  color: #166534;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.ketentuan-registrasi__agreed-copy strong {
+  font-weight: 600;
+}
+
+.ketentuan-registrasi__review {
+  padding: 0;
+  border: 0;
+  color: #15803d;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ketentuan-registrasi__review:hover {
+  color: #166534;
+}
+
+.ketentuan-registrasi__error {
+  margin: 10px 0 0;
+  color: #dc2626;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 520px) {
+  .ketentuan-overlay {
+    padding: 16px;
+  }
+
+  .ketentuan-modal {
+    padding: 22px 18px;
+    border-radius: 16px;
+  }
+
+  .ketentuan-modal__title {
+    font-size: 18px;
+  }
+
+  .ketentuan-modal__content {
+    max-height: 40vh;
+  }
+}
+
+@media (max-width: 560px) {
+  .ketentuan-registrasi-section {
+    margin-top: 24px;
+    padding-top: 20px;
+  }
+
+  .ketentuan-registrasi__card {
+    padding: 14px;
+  }
+
+  .ketentuan-registrasi__cta {
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+
+  .ketentuan-registrasi__card--agreed {
+    align-items: flex-start;
+  }
+}

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SafeEncryptedString;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,10 +35,14 @@ class Organisasi extends Model
         'status_organisasi',
     ];
 
+    protected $hidden = [
+        'tahun_berdiri',
+    ];
+
     protected function casts(): array
     {
         return [
-            'tahun_berdiri'       => 'integer',
+            'tahun_berdiri'       => SafeEncryptedString::class,
             'tanggal_mulai_sk'    => 'date',
             'tanggal_berakhir_sk' => 'date',
         ];

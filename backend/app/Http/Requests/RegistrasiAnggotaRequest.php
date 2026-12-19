@@ -22,8 +22,9 @@ class RegistrasiAnggotaRequest extends FormRequest
             'nim'                   => ['required', 'string', 'max:30'],
             'nama_ibu_kandung'      => ['required', 'string', 'max:100'],
             'nama_restoran_favorit' => ['required', 'string', 'max:100'],
-            'username'      => ['required', 'string', 'max:100', 'unique:pengguna,username'],
+            'username'      => ['required', 'string', 'max:100', 'regex:/^\S+$/', 'unique:pengguna,username'],
             'password'      => ['required', 'string', 'min:8', 'regex:/[a-zA-Z]/', 'regex:/[0-9]/'],
+            'setuju_ketentuan' => ['required', 'accepted'],
             'foto_ktm'      => ['required', 'file', 'mimes:jpg,jpeg', 'max:1024'],
         ];
     }
@@ -49,7 +50,10 @@ class RegistrasiAnggotaRequest extends FormRequest
             'username.required'      => 'Username wajib diisi',
             'username.string'        => 'Username harus berupa teks',
             'username.max'           => 'Username maksimal 100 karakter',
+            'username.regex'         => 'Username tidak boleh mengandung spasi',
             'username.unique'        => 'Username sudah digunakan',
+            'setuju_ketentuan.required' => 'Anda harus menyetujui Ketentuan Penggunaan terlebih dahulu',
+            'setuju_ketentuan.accepted' => 'Anda harus menyetujui Ketentuan Penggunaan terlebih dahulu',
             'password.required'      => 'Password wajib diisi',
             'password.string'        => 'Password harus berupa teks',
             'password.min'           => 'Password minimal 8 karakter',

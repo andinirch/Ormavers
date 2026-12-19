@@ -17,10 +17,11 @@ class ProfilService
      */
     public function getProfileData(Pengguna $pengguna): array
     {
-        $pengguna->loadMissing(['roles', 'keanggotaan.organisasi', 'profilAnggota']);
+        $pengguna->loadMissing(['roles', 'keanggotaan.organisasi', 'profilAnggota', 'organisasi']);
 
         $roleName = $pengguna->roles->first()?->name ?? $pengguna->peran;
         $profil   = $pengguna->profilAnggota;
+        $organisasi = $pengguna->organisasi;
 
         $fotoUrl = null;
         if ($profil?->foto_profil) {
@@ -54,6 +55,11 @@ class ProfilService
             'nomor_whatsapp'     => $profil?->nomor_whatsapp,
             'foto_profil_url'    => $fotoUrl,
             'organisasi_diikuti' => $organisasiDiikuti,
+            'data_verifikasi_pemulihan' => [
+                'nama_ibu_kandung'      => $profil?->nama_ibu_kandung,
+                'tahun_berdiri'         => $organisasi?->tahun_berdiri,
+                'nama_restoran_favorit' => $profil?->nama_restoran_favorit,
+            ],
             'dibuat_pada'        => $pengguna->dibuat_pada,
         ];
     }
@@ -64,12 +70,21 @@ class ProfilService
     public function saveProfileChanges(Pengguna $pengguna, array $data): array
     {
         $pengguna->update([
-            'nama' => $data['nama'],
+            'nama'     => $data['nama'],
+            'username' => $data['username'],
         ]);
+
+        $profilData = [
+            'nomor_whatsapp' => $data['nomor_whatsapp'] ?? null,
+        ];
+
+        if (array_key_exists('nim', $data)) {
+            $profilData['nim'] = $data['nim'];
+        }
 
         ProfilAnggota::updateOrCreate(
             ['id_pengguna' => $pengguna->id_pengguna],
-            ['nomor_whatsapp' => $data['nomor_whatsapp'] ?? null]
+            $profilData
         );
 
         return $this->getProfileData($pengguna->fresh());

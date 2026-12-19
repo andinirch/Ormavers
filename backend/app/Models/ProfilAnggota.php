@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SafeEncryptedString;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +27,19 @@ class ProfilAnggota extends Model
         'foto_profil',
         'id_universitas',
     ];
+
+    protected $hidden = [
+        'nama_ibu_kandung',
+        'nama_restoran_favorit',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'nama_ibu_kandung'      => SafeEncryptedString::class,
+            'nama_restoran_favorit' => SafeEncryptedString::class,
+        ];
+    }
 
     public function pengguna(): BelongsTo
     {

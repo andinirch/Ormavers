@@ -35,9 +35,12 @@ class LogAktivitasTest extends TestCase
             'id_universitas'           => $univ->id_universitas,
             'nama_organisasi'          => 'BEM IT Contoh',
             'nomor_telepon_organisasi' => '02198765432',
+            'tahun_berdiri'            => 2020,
             'nama'                     => 'Ahmad Ketua',
             'nim'                      => '12345678',
             'nomor_whatsapp'           => '081234567890',
+            'nama_restoran_favorit'    => 'Nasi Goreng Bu Tini',
+            'setuju_ketentuan'         => '1',
             'username'                 => 'ahmad_bem',
             'password'                 => 'Password123',
             'foto_ktm'                 => UploadedFile::fake()->createWithContent(

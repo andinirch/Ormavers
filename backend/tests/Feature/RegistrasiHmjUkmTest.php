@@ -63,8 +63,11 @@ class RegistrasiHmjUkmTest extends TestCase
             'nama'                     => 'Ahmad Dani',
             'nim'                      => '12345678',
             'nomor_whatsapp'           => '081234567890',
+            'tahun_berdiri'            => '2015',
+            'nama_restoran_favorit'    => 'Nasi Goreng',
             'username'                 => 'ahmad_hmj',
             'password'                 => 'Password123',
+            'setuju_ketentuan'         => '1',
             'foto_ktm'                 => UploadedFile::fake()->createWithContent('ktm.jpg', $this->jpegHeader()),
             'sk_organisasi'            => UploadedFile::fake()->createWithContent('sk_org.pdf', $this->pdfHeader()),
             'sk_kepengurusan'          => UploadedFile::fake()->createWithContent('sk_kep.pdf', $this->pdfHeader()),
@@ -407,5 +410,19 @@ class RegistrasiHmjUkmTest extends TestCase
         $this->assertEmpty($filesKtm);
         $this->assertEmpty($filesSkOrg);
         $this->assertEmpty($filesSkKep);
+    }
+
+    public function test_registrasi_hmj_ukm_wajib_menyetujui_ketentuan_dan_username_tanpa_spasi(): void
+    {
+        $this->fakeStorage();
+        $bem = $this->buatBemAktif();
+
+        $this->postJson('/api/register/hmj-ukm', $this->validPayload($bem, [
+            'setuju_ketentuan' => '',
+        ]))->assertStatus(422)->assertJsonValidationErrors(['setuju_ketentuan']);
+
+        $this->postJson('/api/register/hmj-ukm', $this->validPayload($bem, [
+            'username' => 'ahmad hmj',
+        ]))->assertStatus(422)->assertJsonValidationErrors(['username']);
     }
 }

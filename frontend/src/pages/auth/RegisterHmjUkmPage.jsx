@@ -5,6 +5,8 @@ import PasswordInput from '../../components/form/PasswordInput.jsx'
 import SelectInput from '../../components/form/SelectInput.jsx'
 import RadioGroup from '../../components/form/RadioGroup.jsx'
 import SubmitButton from '../../components/form/SubmitButton.jsx'
+import KetentuanRegistrasiModal from '../../components/auth/KetentuanRegistrasiModal.jsx'
+import KetentuanRegistrasiSection from '../../components/auth/KetentuanRegistrasiSection.jsx'
 import OrmaLogo from '../../components/OrmaLogo.jsx'
 import Footer from '../../components/Footer.jsx'
 import { getUniversitasAktif } from '../../api/orgApi.js'
@@ -109,6 +111,8 @@ function RegisterHmjUkmPage() {
   const navigate = useNavigate()
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState({})
+  const [setujuKetentuan, setSetujuKetentuan] = useState(false)
+  const [modalKetentuanOpen, setModalKetentuanOpen] = useState(false)
   const [universitasOptions, setUniversitasOptions] = useState([])
   const [universitasLoading, setUniversitasLoading] = useState(true)
 
@@ -180,6 +184,10 @@ function RegisterHmjUkmPage() {
     if (Object.keys(nextErrors).length > 0) {
       return
     }
+    if (!setujuKetentuan) {
+      setErrors({ setuju_ketentuan: 'Anda harus menyetujui Ketentuan Penggunaan terlebih dahulu.' })
+      return
+    }
     const formData = new FormData()
     const fields = {
       id_universitas: values.universitas,
@@ -193,6 +201,7 @@ function RegisterHmjUkmPage() {
       nama_restoran_favorit: values.namaRestoranFavorit,
       username: values.username,
       password: values.password,
+      setuju_ketentuan: setujuKetentuan ? '1' : '',
       foto_ktm: values.foto,
       sk_organisasi: values.skOrganisasi,
       sk_kepengurusan: values.skKepengurusan,
@@ -277,12 +286,26 @@ function RegisterHmjUkmPage() {
                 </UploadField>
               </div>
             </section>
-            <div className="form-actions"><SubmitButton>Kirim registrasi <span aria-hidden="true">→</span></SubmitButton></div>
+            <KetentuanRegistrasiSection
+              agreed={setujuKetentuan}
+              error={errors.setuju_ketentuan}
+              onOpen={() => setModalKetentuanOpen(true)}
+            />
+            <div className="form-actions"><SubmitButton disabled={!setujuKetentuan}>Kirim registrasi <span aria-hidden="true">→</span></SubmitButton></div>
             <p className="rhmj-note">Data kamu akan diperiksa oleh BEM induk.</p>
           </form>
         </article>
       </main>
       <Footer variant="full" />
+      <KetentuanRegistrasiModal
+        open={modalKetentuanOpen}
+        agreed={setujuKetentuan}
+        onAgreedChange={(next) => {
+          setSetujuKetentuan(next)
+          setErrors((prev) => ({ ...prev, setuju_ketentuan: undefined }))
+        }}
+        onClose={() => setModalKetentuanOpen(false)}
+      />
     </div>
   )
 }

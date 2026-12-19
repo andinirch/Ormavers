@@ -29,14 +29,14 @@ class LupaPasswordService
 
         if (! $pengguna) {
             return [
-                'error'  => 'Username tidak ditemukan atau tidak didukung untuk pemulihan mandiri.',
+                'error'  => 'Data akun tidak dapat diverifikasi. Periksa kembali username yang dimasukkan.',
                 'status' => 422,
             ];
         }
 
         if (strtolower((string) $pengguna->status_akun) !== 'aktif') {
             return [
-                'error'  => 'Akun belum aktif atau tidak dapat melakukan pemulihan kata sandi.',
+                'error'  => 'Data akun tidak dapat diverifikasi. Periksa kembali username yang dimasukkan.',
                 'status' => 422,
             ];
         }
@@ -64,7 +64,7 @@ class LupaPasswordService
             ->where('peran', 'anggota')
             ->first();
 
-        $pesanGagal = 'Kombinasi data verifikasi (NIM, nama ibu kandung, dan nama restoran favorit) tidak sesuai.';
+        $pesanGagal = 'Data verifikasi tidak sesuai. Periksa kembali data yang dimasukkan.';
 
         if (! $pengguna || strtolower((string) $pengguna->status_akun) !== 'aktif') {
             return ['error' => $pesanGagal, 'status' => 422];
@@ -98,7 +98,7 @@ class LupaPasswordService
             ->where('peran', 'akun_organisasi')
             ->first();
 
-        $pesanGagal = 'Kombinasi data verifikasi (NIM penanggung jawab, tahun berdiri organisasi, dan nama restoran favorit) tidak sesuai.';
+        $pesanGagal = 'Data verifikasi tidak sesuai. Periksa kembali data yang dimasukkan.';
 
         if (! $pengguna || strtolower((string) $pengguna->status_akun) !== 'aktif') {
             return ['error' => $pesanGagal, 'status' => 422];
@@ -146,7 +146,7 @@ class LupaPasswordService
             Cache::forget($cacheKey);
 
             return [
-                'error'  => 'Akun tidak ditemukan atau sudah tidak aktif.',
+                'error'  => 'Sesi reset password tidak valid atau sudah kedaluwarsa. Silakan ulangi verifikasi.',
                 'status' => 422,
             ];
         }
@@ -202,6 +202,6 @@ class LupaPasswordService
 
     private function normalisasiTeks(string $nilai): string
     {
-        return preg_replace('/\s+/', ' ', mb_strtolower(trim($nilai))) ?? '';
+        return Str::lower(Str::squish($nilai));
     }
 }

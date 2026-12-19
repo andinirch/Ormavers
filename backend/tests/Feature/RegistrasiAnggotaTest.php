@@ -63,12 +63,15 @@ class RegistrasiAnggotaTest extends TestCase
     private function validPayload(Organisasi $organisasi, array $overrides = []): array
     {
         return array_merge([
-            'id_organisasi' => $organisasi->id_organisasi,
-            'nama'          => 'Dewi Sartika',
-            'nim'           => '2024099',
-            'username'      => 'dewi_anggota',
-            'password'      => 'Password123',
-            'foto_ktm'      => UploadedFile::fake()->createWithContent('ktm.jpg', $this->jpegHeader()),
+            'id_organisasi'         => $organisasi->id_organisasi,
+            'nama'                  => 'Dewi Sartika',
+            'nim'                   => '2024099',
+            'nama_ibu_kandung'      => 'Siti Aminah',
+            'nama_restoran_favorit' => 'Bakso Malang',
+            'username'              => 'dewi_anggota',
+            'password'              => 'Password123',
+            'setuju_ketentuan'      => '1',
+            'foto_ktm'              => UploadedFile::fake()->createWithContent('ktm.jpg', $this->jpegHeader()),
         ], $overrides);
     }
 
@@ -347,5 +350,20 @@ class RegistrasiAnggotaTest extends TestCase
 
         $filesKtm = Storage::disk('local')->allFiles('pendaftaran/ktm');
         $this->assertEmpty($filesKtm);
+    }
+
+    public function test_registrasi_anggota_wajib_menyetujui_ketentuan_dan_username_tanpa_spasi(): void
+    {
+        $this->fakeStorage();
+        $bem = $this->buatBemAktif();
+        $hmj = $this->buatHmjAktif($bem);
+
+        $this->postJson('/api/register/anggota', $this->validPayload($hmj, [
+            'setuju_ketentuan' => '',
+        ]))->assertStatus(422)->assertJsonValidationErrors(['setuju_ketentuan']);
+
+        $this->postJson('/api/register/anggota', $this->validPayload($hmj, [
+            'username' => 'dewi anggota',
+        ]))->assertStatus(422)->assertJsonValidationErrors(['username']);
     }
 }

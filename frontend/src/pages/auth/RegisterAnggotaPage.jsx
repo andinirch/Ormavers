@@ -4,6 +4,8 @@ import TextInput from '../../components/form/TextInput.jsx'
 import PasswordInput from '../../components/form/PasswordInput.jsx'
 import SelectInput from '../../components/form/SelectInput.jsx'
 import SubmitButton from '../../components/form/SubmitButton.jsx'
+import KetentuanRegistrasiModal from '../../components/auth/KetentuanRegistrasiModal.jsx'
+import KetentuanRegistrasiSection from '../../components/auth/KetentuanRegistrasiSection.jsx'
 import OrmaLogo from '../../components/OrmaLogo.jsx'
 import Footer from '../../components/Footer.jsx'
 import { getOrganisasiByUniversitasAktif, getUniversitasAktif } from '../../api/orgApi.js'
@@ -72,6 +74,8 @@ function RegisterAnggotaPage() {
   const navigate = useNavigate()
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState({})
+  const [setujuKetentuan, setSetujuKetentuan] = useState(false)
+  const [modalKetentuanOpen, setModalKetentuanOpen] = useState(false)
   const [universitasOptions, setUniversitasOptions] = useState([])
   const [universitasLoading, setUniversitasLoading] = useState(true)
   const [orgResult, setOrgResult] = useState({ forUniversitas: null, options: [], error: null })
@@ -154,6 +158,10 @@ function RegisterAnggotaPage() {
     if (Object.keys(nextErrors).length > 0) {
       return
     }
+    if (!setujuKetentuan) {
+      setErrors({ setuju_ketentuan: 'Anda harus menyetujui Ketentuan Penggunaan terlebih dahulu.' })
+      return
+    }
     const formData = new FormData()
     const fields = {
       id_organisasi: values.hmjUkm,
@@ -163,6 +171,7 @@ function RegisterAnggotaPage() {
       nama_restoran_favorit: values.namaRestoranFavorit,
       username: values.username,
       password: values.password,
+      setuju_ketentuan: setujuKetentuan ? '1' : '',
       foto_ktm: values.fotoKtm,
     }
     Object.entries(fields).forEach(([name, value]) => formData.append(name, value))
@@ -209,13 +218,26 @@ function RegisterAnggotaPage() {
               <SelectInput id="hmjUkm" name="hmjUkm" label="HMJ/UKM/BEM" value={values.hmjUkm} onChange={handleChange} options={hmjOptions} placeholder={hmjPlaceholder} required disabled={!values.universitas || hmjLoading || hmjOptions.length === 0} error={errors.hmjUkm} />
               <div className="ranggota-info"><span aria-hidden="true">i</span><p>Pilih universitas, lalu pilih BEM, HMJ, atau UKM yang ingin Anda ikuti. Hanya organisasi terverifikasi yang muncul.</p></div>
             </section>
-            <hr />
-            <div className="form-actions"><SubmitButton>Kirim registrasi <span aria-hidden="true">→</span></SubmitButton></div>
+            <KetentuanRegistrasiSection
+              agreed={setujuKetentuan}
+              error={errors.setuju_ketentuan}
+              onOpen={() => setModalKetentuanOpen(true)}
+            />
+            <div className="form-actions"><SubmitButton disabled={!setujuKetentuan}>Kirim registrasi <span aria-hidden="true">→</span></SubmitButton></div>
             <p className="ranggota-note">Data kamu akan diperiksa oleh organisasi yang dipilih.</p>
           </form>
         </article>
       </main>
       <Footer variant="full" />
+      <KetentuanRegistrasiModal
+        open={modalKetentuanOpen}
+        agreed={setujuKetentuan}
+        onAgreedChange={(next) => {
+          setSetujuKetentuan(next)
+          setErrors((prev) => ({ ...prev, setuju_ketentuan: undefined }))
+        }}
+        onClose={() => setModalKetentuanOpen(false)}
+      />
     </div>
   )
 }
