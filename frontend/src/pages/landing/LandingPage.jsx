@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import logo from '../../assets/OrmaversLogo.png'
+import api, { assetUrl, responseData } from '../../api/api.js'
 import { useInView } from '../../hooks/useInView.js'
 import '../../styles/landing.css'
 
@@ -256,6 +257,7 @@ const JENIS_NAMA = {
 // Lingkaran dalam dan luar berputar berlawanan arah, logo tetap tegak.
 function OrbitOrganisasi({ items }) {
   const [aktif, setAktif] = useState(null)
+  const [logoGagal, setLogoGagal] = useState({})
   const daftar = items.slice(0, 8)
   if (daftar.length === 0) return null
   const dalam = daftar.slice(0, Math.min(3, Math.ceil(daftar.length * 0.4)))
@@ -267,12 +269,14 @@ function OrbitOrganisasi({ items }) {
         <div className="landing-orbit-turn">
           <button
             type="button"
-            className={`landing-orbit-logo landing-tone landing-tone--${item.jenis.toLowerCase()}`}
+            className={`landing-orbit-logo landing-tone landing-tone--${item.warna || item.jenis.toLowerCase()}`}
             aria-label={`${item.nama}, ${item.kampus}`}
             onMouseEnter={() => setAktif(item)}
             onFocus={() => setAktif(item)}
             onBlur={() => setAktif(null)}
-          >{item.jenis}</button>
+          >{item.logo && !logoGagal[item.nama]
+            ? <img className="landing-orbit-img" src={assetUrl(item.logo)} alt="" onError={() => setLogoGagal((prev) => ({ ...prev, [item.nama]: true }))} />
+            : item.jenis}</button>
         </div>
       </div>
     </div>)}
@@ -314,6 +318,16 @@ const TIM = [
   { nama: 'Andini Rachmawati', peran: 'Frontend Developer', inisial: 'AR' },
 ]
 
+const NAV_LINKS = [
+  { id: 'tentang', label: 'Tentang' },
+  { id: 'event', label: 'Event' },
+  { id: 'organisasi', label: 'Organisasi' },
+  { id: 'fitur', label: 'Fitur' },
+  { id: 'cara', label: 'Cara Kerja' },
+]
+
+const SECTION_IDS = ['tentang', 'event', 'organisasi', 'fitur', 'cara', 'tim']
+
 // Hiasan latar yang melayang dan bergeser pelan mengikuti kursor.
 function Decor({ variant = 'a' }) {
   return <div className={`landing-decor landing-decor--${variant}`} aria-hidden="true">
@@ -345,6 +359,8 @@ function useDecorParallax() {
 function LandingPage() {
   useDecorParallax()
   const [scrolled, setScrolled] = useState(false)
+  const [active, setActive] = useState('')
+  const [orgAsli, setOrgAsli] = useState({ status: 'loading', items: [] })
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8)
@@ -352,15 +368,68 @@ function LandingPage() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  useEffect(() => {
+    const update = (sync) => {
+      let current = ''
+      for (const id of SECTION_IDS) {
+        const el = document.getElementById(id)
+        if (el && el.getBoundingClientRect().top <= window.innerHeight * 0.35) current = id
+      }
+      setActive(current)
+      if (sync) {
+        const target = current ? `#${current}` : ''
+        if (window.location.hash !== target) {
+          window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + target)
+        }
+      }
+    }
+    const onScroll = () => update(true)
+    update(false)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useEffect(() => {
+    let batal = false
+    api.get('/public/bem')
+      .then((res) => {
+        if (batal) return
+        const daftar = responseData(res)?.data?.bem
+        const unik = new Map()
+        ;(Array.isArray(daftar) ? daftar : []).forEach((item) => {
+          if (item?.nama_organisasi && !unik.has(item.nama_organisasi)) {
+            const idUni = Number(item.id_universitas)
+            unik.set(item.nama_organisasi, {
+              nama: item.nama_organisasi,
+              jenis: 'BEM',
+              kampus: item.nama_universitas || 'Universitas',
+              logo: item.logo || '',
+              warna: Number.isFinite(idUni) ? `u${idUni % 6}` : null,
+            })
+          }
+        })
+        const items = [...unik.values()]
+        setOrgAsli(items.length > 0 ? { status: 'ok', items } : { status: 'kosong', items: [] })
+      })
+      .catch(() => { if (!batal) setOrgAsli({ status: 'gagal', items: [] }) })
+    return () => { batal = true }
+  }, [])
+
+  const orgPakaiContoh = orgAsli.status === 'gagal' || orgAsli.status === 'kosong'
+  const orgTampil = orgAsli.status === 'ok' ? orgAsli.items : ORGANISASI_CONTOH
+
+  const goHome = (event) => {
+    event.preventDefault()
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+  }
+
   return <div className="landing">
     <header className={`landing-header ${scrolled ? 'landing-header--scrolled' : ''}`}>
       <Link to="/" className="landing-brand" aria-label="Ormavers"><img src={logo} alt="Ormavers" /></Link>
       <nav className="landing-nav" aria-label="Navigasi utama">
-        <a href="#tentang">Tentang</a>
-        <a href="#event">Event</a>
-        <a href="#organisasi">Organisasi</a>
-        <a href="#cara">Cara Kerja</a>
-        <a href="#tim">Tim</a>
+        <a href="/" className={active === '' ? 'is-active' : ''} onClick={goHome}>Beranda</a>
+        {NAV_LINKS.map((item) => <a key={item.id} href={`#${item.id}`} className={active === item.id ? 'is-active' : ''}>{item.label}</a>)}
       </nav>
       <div className="landing-header-actions">
         <Link to="/login" className="landing-button landing-button--ghost">Masuk</Link>
@@ -376,7 +445,7 @@ function LandingPage() {
 
         <div className="landing-hero-inner">
           <div className="landing-hero-copy">
-            <p className="landing-eyebrow">Platform tertutup PTMA Jawa Timur</p>
+            <p className="landing-eyebrow">Platform PTMA Jawa Timur</p>
             <h1>Satu wadah untuk <span>organisasi mahasiswa</span> PTMA Jawa Timur</h1>
             <p className="landing-lead">Ormavers menghubungkan BEM, HMJ, dan UKM agar saling mengenal, berbagi kegiatan, dan berkolaborasi.</p>
             <div className="landing-hero-actions">
@@ -409,7 +478,7 @@ function LandingPage() {
         </Reveal>
         <Reveal delay={150}>
           <div className="landing-about">
-            <p>Ormavers adalah platform web tertutup yang menghubungkan organisasi mahasiswa (BEM, HMJ, dan UKM) di Perguruan Tinggi Muhammadiyah dan Aisyiyah (PTMA) Jawa Timur.</p>
+            <p>Ormavers adalah platform web yang menghubungkan organisasi mahasiswa (BEM, HMJ, dan UKM) di Perguruan Tinggi Muhammadiyah dan Aisyiyah (PTMA) Jawa Timur.</p>
             <p>Lewat Ormavers, organisasi dapat menemukan organisasi lain, menjalin kolaborasi, mengelola dan membagikan event, menampilkan portofolio, serta berkomunikasi antar organisasi dalam satu tempat yang terverifikasi.</p>
           </div>
         </Reveal>
@@ -441,9 +510,9 @@ function LandingPage() {
                 <b className={`landing-tone landing-tone--${kode.toLowerCase()}`}>{kode}</b>{nama}
               </li>)}
             </ul>
-            <span className="landing-sample">Data contoh</span>
+            {orgPakaiContoh && <span className="landing-sample">Data contoh</span>}
           </Reveal>
-          <Reveal delay={150}><OrbitOrganisasi items={ORGANISASI_CONTOH} /></Reveal>
+          <Reveal delay={150}>{orgAsli.status === 'loading' ? <div className="landing-org-loading">Memuat organisasi...</div> : <OrbitOrganisasi items={orgTampil} />}</Reveal>
         </div>
         <Reveal>
           <div className="landing-org-cta">
