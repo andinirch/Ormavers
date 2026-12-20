@@ -103,6 +103,14 @@ export default function VerifikasiBemPage() {
 
   const [refreshIndex, setRefreshIndex] = useState(0)
 
+  // Saat tab berganti, kosongkan pilihan lama SEBELUM efek pengambil detail berjalan
+  const [prevBagian, setPrevBagian] = useState(bagian)
+  if (prevBagian !== bagian) {
+    setPrevBagian(bagian)
+    setSelectedId(null)
+    setSelectedDetail(null)
+  }
+
   useEffect(() => {
     let cancelled = false
     const run = async () => {

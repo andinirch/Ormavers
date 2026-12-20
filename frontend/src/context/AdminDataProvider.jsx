@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AdminDataContext } from './AdminDataContext.jsx'
 import { getPermissions, createPermission, updatePermission, deletePermission, getRoles, getRole as getRoleRequest, createRole as createRoleRequest, updateRole as updateRoleRequest, deleteRole as deleteRoleRequest } from '../api/adminPanel.js'
 import { listUsers, storeAdministrator, updateAdministratorStatus } from '../api/superadmin.js'
+import { useAuth } from './AuthContext.jsx'
 
 const ROLE_BAWAAN = ['super_admin', 'administrator', 'akun_bem', 'akun_hmj_ukm', 'anggota']
 
@@ -30,6 +31,9 @@ const normalizeUser = (item) => {
  }
 
 export function AdminDataProvider({ children }) {
+  const { user: sessionUser } = useAuth()
+  // Data roles/users/permissions hanya boleh diambil super admin (administrator akan ditolak 403)
+  const bolehAmbilDataSuperAdmin = sessionUser?.peran === 'super_admin'
    const [roles, setRoles] = useState([])
    const [users, setUsers] = useState([])
    const [usersMeta, setUsersMeta] = useState({ total: 0, per_page: 10, current_page: 1, last_page: 1 })
@@ -38,6 +42,7 @@ export function AdminDataProvider({ children }) {
    const [loading, setLoading] = useState(true)
 
    const refresh = async (userParams = {}) => {
+     if (!bolehAmbilDataSuperAdmin) { setLoading(false); return }
      const [roleResult, userResult, permissionResult] = await Promise.allSettled([getRoles(), listUsers(userParams), getPermissions()])
      if (roleResult.status === 'fulfilled') setRoles((roleResult.value.data?.roles ?? []).map(normalizeRole))
      if (userResult.status === 'fulfilled') {
@@ -49,7 +54,7 @@ export function AdminDataProvider({ children }) {
      setLoading(false)
    }
 
-   useEffect(() => { queueMicrotask(refresh) }, [])
+   useEffect(() => { queueMicrotask(refresh) }, [bolehAmbilDataSuperAdmin])
 
    const value = {
      users,
