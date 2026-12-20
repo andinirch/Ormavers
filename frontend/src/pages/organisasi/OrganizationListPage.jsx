@@ -102,12 +102,6 @@ function OrganizationListPage() {
     }
   }, [universityId, query, type, field])
 
-  const resetFilters = () => {
-    setQuery('')
-    setType('')
-    setField('')
-  }
-
   return (
     <main className="organization-directory-main">
       <PageHeader
@@ -206,10 +200,6 @@ function OrganizationListPage() {
           <span className="organization-directory-empty__icon"><AdminIcon name="filter-alert" size={28} /></span>
           <h2>Organisasi tidak ditemukan.</h2>
           <p>Tidak ada organisasi yang cocok dengan kata kunci atau filter yang Anda pilih. Coba gunakan kata kunci lain atau setel ulang filter pencarian untuk menjelajahi unit kegiatan lainnya.</p>
-          <div className="organization-directory-empty__actions">
-            <button type="button" className="is-primary" onClick={resetFilters}><AdminIcon name="rotate-cw" size={16} /> Reset filter pencarian</button>
-            <button type="button" className="is-secondary" onClick={resetFilters}><AdminIcon name="compass" size={16} /> Lihat Semua Organisasi {university?.label}</button>
-          </div>
         </section>
       )}
       {!loading && !error && organizations.length > 0 && (

@@ -149,12 +149,10 @@ export async function getUniversitas() {
   // Try cache first
   const cached = getFromCache('universitas_v2', CACHE_TTL_UNIVERSITAS)
   if (cached) {
-    console.log('[orgApi] Using cached universitas data')
     return cached
   }
 
   // Fetch dari API
-  console.log('[orgApi] Fetching universitas from API')
   const result = await api.get('/master/universitas').then(responseData)
   const items = Array.isArray(result?.data) ? result.data : []
   const data = items.map((item) => ({
@@ -172,12 +170,10 @@ export async function getVerifiedBem() {
   // Try cache first
   const cached = getFromCache('verified_bem', CACHE_TTL_BEM)
   if (cached) {
-    console.log('[orgApi] Using cached BEM data')
     return cached
   }
 
   // Fetch dari API
-  console.log('[orgApi] Fetching BEM from API')
   const result = await api.get('/public/bem').then(responseData)
   const items = result?.data?.bem ?? result?.bem ?? []
   const data = { data: items.map(normalizeOrganizationOption) }

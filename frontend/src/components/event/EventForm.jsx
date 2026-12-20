@@ -138,7 +138,6 @@ function EventForm({ organisasiPembuat = null,
     import('../../api/eventInvitation.js').then(({ getEventInvitations }) =>
       getEventInvitations(eventId).then((res) => {
         const list = Array.isArray(res?.data) ? res.data : []
-        console.log('AJAKAN_RAW', JSON.stringify(list).slice(0, 1500))
         const ids = []
         const namas = []
         list.forEach((it) => {

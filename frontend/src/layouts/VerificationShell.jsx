@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
+import '../styles/page-cards.css'
 import { useAuth } from '../context/AuthContext.jsx'
 import { assetUrl } from '../api/api.js'
 import { getMyRegistrationStatus } from '../api/registrationStatusApi.js'

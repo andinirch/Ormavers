@@ -313,6 +313,7 @@ export default function VerifikasiBemPage() {
   return (
     <div className="verification-page verification-bem-page">
       <PageHeader
+        key={`header-${bagian}`}
         title={isMemberMode ? 'Daftar Permintaan Anggota' : 'Daftar Registrasi HMJ/UKM'}
         subtitle={
           isMemberMode
@@ -323,7 +324,7 @@ export default function VerifikasiBemPage() {
         icon={isMemberMode ? 'users' : 'shield'}
       />
 
-      <div className="verification-layout">
+      <div className="verification-layout" key={`layout-${bagian}`}>
         <section className="verification-list-card" aria-label={isMemberMode ? 'Daftar permintaan anggota' : 'Daftar permohonan registrasi HMJ/UKM'}>
           <header className="verification-card-heading">
             <h2>
