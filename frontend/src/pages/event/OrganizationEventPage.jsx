@@ -108,6 +108,9 @@ function OrganizationEventPage() {
       setDeleteTarget(null)
       await Swal.fire({ icon: 'success', title: 'Berhasil', text: result?.message ?? 'Event berhasil dihapus.', confirmButtonColor: '#2563eb' })
     } catch (requestError) {
+      // Tutup dialog dan reset status SEBELUM peringatan, agar peringatan tidak tertutup dialog
+      setDeleteTarget(null)
+      setDeletingId(null)
       await Swal.fire({ icon: 'error', title: 'Gagal menghapus', text: errorMessage(requestError, 'Event gagal dihapus.'), confirmButtonColor: '#2563eb' })
     } finally {
       setDeletingId(null)
