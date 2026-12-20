@@ -492,3 +492,16 @@
     padding-bottom: 24px;
   }
 }
+
+/* Transisi masuk halaman login (hanya opacity dan transform, ukuran kartu tidak berubah) */
+@keyframes login-card-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes login-part-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.login-container{animation:login-card-in .6s cubic-bezier(.22,1,.36,1) backwards}
+.login-hero__content{animation:login-part-in .5s ease-out .15s backwards}
+.login-card{animation:login-part-in .5s ease-out .25s backwards}
+@media (prefers-reduced-motion:reduce){.login-container,.login-hero__content,.login-card{animation:none}}
+
+/* Jarak halaman login menyesuaikan tinggi layar (ukuran kartu tidak diubah) */
+@media (min-width: 861px) {
+  .login-page { padding-top: clamp(6px, 1.4vh, 12px); padding-bottom: clamp(6px, 1.4vh, 12px); }
+}
