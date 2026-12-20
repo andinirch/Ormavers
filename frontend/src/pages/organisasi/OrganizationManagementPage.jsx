@@ -198,8 +198,8 @@ function OrganizationManagementPage() {
     const file = input.files?.[0]
     if (!file) return
 
-    if (!['image/jpeg', 'image/png'].includes(file.type)) {
-      await Swal.fire({ icon: 'warning', title: 'Format tidak didukung', text: 'Foto harus berformat JPG, JPEG, atau PNG.', confirmButtonColor: '#2563eb' })
+    if (file.type !== 'image/jpeg') {
+      await Swal.fire({ icon: 'warning', title: 'Format tidak didukung', text: 'Logo harus berformat JPG atau JPEG.', confirmButtonColor: '#2563eb' })
       input.value = ''
       return
     }
@@ -252,8 +252,8 @@ function OrganizationManagementPage() {
     const file = input.files?.[0]
     if (!file) return
 
-    if (!['image/jpeg', 'image/png'].includes(file.type)) {
-      await Swal.fire({ icon: 'warning', title: 'Format tidak didukung', text: 'Logo universitas harus berformat JPG, JPEG, atau PNG.', confirmButtonColor: '#2563eb' })
+    if (file.type !== 'image/jpeg') {
+      await Swal.fire({ icon: 'warning', title: 'Format tidak didukung', text: 'Logo universitas harus berformat JPG atau JPEG.', confirmButtonColor: '#2563eb' })
       input.value = ''
       return
     }
@@ -357,7 +357,7 @@ function OrganizationManagementPage() {
     {!loading && error && <div className="organization-management-state organization-management-state--error">{error}</div>}
     {!loading && !error && <div className="organization-management-layout">
       <aside className="organization-management-sidebar">
-        <section className="organization-management-card organization-management-summary"><div className="organization-management-avatar">{profileLogoUrl ? <button type="button" className="organization-management-avatar__zoom image-zoom-trigger" aria-label="Perbesar logo organisasi" onClick={() => setLightbox({ images: [profileLogoUrl], index: 0 })}><img src={profileLogoUrl} alt="Logo organisasi" /></button> : (organizationName ? organizationName.slice(0, 2).toUpperCase() : 'OR')}</div><h2>{organizationName || 'Organisasi'}</h2><span>Akun Organisasi</span><label className="organization-management-upload">Ubah logo organisasi<input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onChange={handleProfilePhotoChange} disabled={saving} /></label><small>JPG/JPEG/PNG · Maks. 2 MB</small></section>
+        <section className="organization-management-card organization-management-summary"><div className="organization-management-avatar">{profileLogoUrl ? <button type="button" className="organization-management-avatar__zoom image-zoom-trigger" aria-label="Perbesar logo organisasi" onClick={() => setLightbox({ images: [profileLogoUrl], index: 0 })}><img src={profileLogoUrl} alt="Logo organisasi" /></button> : (organizationName ? organizationName.slice(0, 2).toUpperCase() : 'OR')}</div><h2>{organizationName || 'Organisasi'}</h2><span>Akun Organisasi</span><label className="organization-management-upload">Ubah logo organisasi<input type="file" accept=".jpg,.jpeg,image/jpeg" onChange={handleProfilePhotoChange} disabled={saving} /></label><small>JPG/JPEG · Maks. 2 MB</small></section>
         {!isHmjUkm && (
           <section className="organization-management-card organization-logo-card">
             <header className="organization-logo-card__header">
@@ -384,10 +384,10 @@ function OrganizationManagementPage() {
              {!isHmjUkm && (
                <label className="organization-logo-card__upload">
                  <AdminIcon name="upload-cloud" size={18} /> Ubah logo universitas
-                  <input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" disabled={saving} onChange={handleUniversityLogoChange} />
+                  <input type="file" accept=".jpg,.jpeg,image/jpeg" disabled={saving} onChange={handleUniversityLogoChange} />
                </label>
              )}
-             <small className="organization-logo-card__note">JPG atau PNG (Format transparan dianjurkan)</small>
+             <small className="organization-logo-card__note">JPG/JPEG, maksimal 2 MB</small>
           </section>
         )}
         <section className="organization-management-card organization-completeness-card">
