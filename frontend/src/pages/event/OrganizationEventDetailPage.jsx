@@ -271,6 +271,9 @@ function OrganizationEventDetailPage() {
       })
       navigate('/verifikasi/kelola-event')
     } catch (requestError) {
+      // Tutup dialog dan reset status SEBELUM peringatan, agar peringatan tidak tertutup dialog
+      setShowDeleteModal(false)
+      setDeleting(false)
       await Swal.fire({
         icon: 'error',
         title: 'Gagal',
