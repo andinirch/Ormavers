@@ -6,6 +6,8 @@ import api from '../../api/api.js'
 import { getNotifications, getUnreadNotificationCount, markAllNotificationsRead, markNotificationRead } from '../../api/notifications.js'
 import { getIncomingInvitations } from '../../api/eventInvitation.js'
 import { getExploredEvent } from '../../api/eventExploration.js'
+import { getEventDetail } from '../../api/eventManagement.js'
+import { getOrganizationPortfolio } from '../../api/organizationManagement.js'
 
 const POLL_INTERVAL_MS = 5000
 const MAX_POPUPS = 3
@@ -17,6 +19,7 @@ const titles = {
   perubahan_event: 'Event diperbarui',
   penghapusan_event: 'Event dihapus',
   pengingat_event: 'Pengingat event H-7',
+  moderasi: 'Moderasi Konten',
 }
 const icons = {
   ajakan: 'users',
@@ -25,6 +28,7 @@ const icons = {
   perubahan_event: 'calendar',
   penghapusan_event: 'trash',
   pengingat_event: 'clock',
+  moderasi: 'shield-alert',
 }
 
 export function relativeTime(value) {
@@ -45,6 +49,14 @@ function group(value) {
 }
 
 function resolveTargetUrl(item) {
+  if (item.jenis === 'moderasi') {
+    const eventId = item.id_event ?? item.event?.id
+    const portfolioId = item.id_portofolio ?? item.portofolio?.id_portofolio
+
+    if (eventId) return `/verifikasi/kelola-event/${eventId}`
+    if (portfolioId) return '/verifikasi/portofolio-organisasi'
+  }
+
   const target = item.target_url || ''
   if (target.startsWith('/events/')) return target.replace('/events/', '/jelajah-event/')
   if (target === '/organisasi/event' || target.startsWith('/organisasi/event/')) return '/verifikasi/kelola-event'
@@ -102,6 +114,7 @@ function normalize(item) {
     id: item.id ?? item.id_notifikasi,
     jenis: item.jenis,
     eventId: item.id_event ?? item.event?.id ?? item.ajakan?.id_event ?? null,
+    portfolioId: item.id_portofolio ?? item.portofolio?.id_portofolio ?? null,
     idAjakan: item.id_ajakan ?? item.ajakan?.id ?? null,
     icon: icons[item.jenis] || 'bell',
     title: titles[item.jenis] || 'Pembaruan event',
@@ -115,6 +128,17 @@ function normalize(item) {
     group: group(item.dibuat_pada),
     targetUrl: resolveTargetUrl(item),
   }
+}
+
+function unwrapDetail(result) {
+  let value = result
+
+  for (let index = 0; index < 3; index += 1) {
+    if (!value || typeof value !== 'object' || !value.data) break
+    value = value.data
+  }
+
+  return value
 }
 
 async function lookupOrgByName(name) {
@@ -154,6 +178,7 @@ export default function useNotifications() {
   const loadingRef = useRef(false)
   const orgCacheRef = useRef(new Map())
   const eventOrgCacheRef = useRef(new Map())
+  const moderationContentCacheRef = useRef(new Map())
 
   const roleNames = roles.map((role) => (typeof role === 'string' ? role : role?.name)).filter(Boolean)
   const organizationRole = user?.peran === 'akun_organisasi' || roleNames.includes('akun_bem') || roleNames.includes('akun_hmj_ukm')
@@ -189,7 +214,50 @@ export default function useNotifications() {
       const payload = result?.data || result?.notifikasi || {}
       const list = Array.isArray(payload) ? payload : payload.notifikasi || []
       const normalized = list.map(normalize)
-      setItems(normalized)
+
+      const enriched = await Promise.all(normalized.map(async (item) => {
+        if (item.jenis !== 'moderasi') return item
+        if (!item.eventId && !item.portfolioId) return item
+
+        const contentType = item.eventId ? 'event' : 'portofolio'
+        const contentId = item.eventId || item.portfolioId
+        const cacheKey = `${contentType}-${contentId}`
+
+        let content = moderationContentCacheRef.current.get(cacheKey)
+
+        if (content === undefined) {
+          try {
+            const detail = contentType === 'event'
+              ? await getEventDetail(contentId)
+              : await getOrganizationPortfolio(contentId)
+
+            content = unwrapDetail(detail)
+            moderationContentCacheRef.current.set(cacheKey, content)
+          } catch {
+            content = null
+          }
+        }
+
+        const contentTitle = content?.judul || ''
+        const contentLabel = contentType === 'event' ? 'Event' : 'Portofolio'
+        const contentOrg = content?.organisasi || content?.event?.organisasi || {}
+
+        return {
+          ...item,
+          contentTitle,
+          embeddedOrgName: item.embeddedOrgName || cleanOrgLabel(
+            contentOrg.nama_organisasi || contentOrg.name || ''
+          ),
+          embeddedOrgType: item.embeddedOrgType || contentOrg.jenis_organisasi || '',
+          embeddedOrgLogo: item.embeddedOrgLogo || contentOrg.logo || contentOrg.logo_url || '',
+          eventTitle: contentTitle || item.eventTitle,
+          text: contentTitle
+            ? `${contentLabel} "${contentTitle}" disuspend.`
+            : item.text,
+        }
+      }))
+
+      setItems(enriched)
 
       try {
         const c = await getUnreadNotificationCount()
@@ -199,10 +267,10 @@ export default function useNotifications() {
       }
 
       if (seenIdsRef.current === null) {
-        seenIdsRef.current = new Set(normalized.map((item) => item.id))
+        seenIdsRef.current = new Set(enriched.map((item) => item.id))
       } else {
-        const freshUnread = normalized.filter((item) => !item.read && !seenIdsRef.current.has(item.id))
-        normalized.forEach((item) => seenIdsRef.current.add(item.id))
+        const freshUnread = enriched.filter((item) => !item.read && !seenIdsRef.current.has(item.id))
+        enriched.forEach((item) => seenIdsRef.current.add(item.id))
 
         if (freshUnread.length > 0) {
           let incomingMap = new Map()
@@ -268,7 +336,7 @@ export default function useNotifications() {
               }
             }
 
-            const finalOrgName = orgName || item.title
+            const finalOrgName = orgName || (item.jenis === 'moderasi' ? 'Ormavers' : item.title)
             const finalEventTitle = eventTitle || item.text
             const subtext =
               finalOrgName !== item.title && finalEventTitle !== item.title

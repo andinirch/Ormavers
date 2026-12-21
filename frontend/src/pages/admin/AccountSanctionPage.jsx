@@ -107,7 +107,29 @@ export default function AccountSanctionPage() {
               : <AdminIcon name="image" size={24} />}
           </span><div><strong>{organization.nama_organisasi || '-'}</strong><small>{organization.nama_universitas || organization.universitas?.nama_universitas || organizationDetail?.universitas?.nama_universitas || organizationDetail?.university?.nama_universitas || organizationDetail?.university?.name || '-'}</small></div></div></section>
         <section className="account-sanction-card"><div className="account-sanction-card-heading"><h2>Indikator Ambang Batas</h2><span className={`account-sanction-threshold${thresholdReached ? '' : ' account-sanction-threshold--unmet'}`}>{thresholdReached ? `${form.jumlah_pelapor}/${form.ambang_batas_pelapor} Terpenuhi` : 'Belum Terpenuhi'}</span></div><p>Jumlah pelapor: {form.jumlah_pelapor} dari ambang batas {form.ambang_batas_pelapor}</p><div className="account-sanction-progress"><span style={{ width: `${Math.min(100, (form.jumlah_pelapor / Math.max(1, form.ambang_batas_pelapor)) * 100)}%` }} /></div></section>
-        <section className="account-sanction-card account-sanction-history"><h2>Riwayat Pelanggaran</h2><div className="account-sanction-timeline">{history.map((item, index) => <article key={item.id_riwayat || index}><span className={`account-sanction-timeline-dot${index === 0 ? ' is-current' : ''}`} /><div><div className="account-sanction-history-meta"><small>{item.dicatat_pada || item.waktu || '-'}</small><span>{item.tingkat || '-'}</span></div><strong>{item.judul || item.jenis || '-'}</strong><p>{item.keterangan || item.deskripsi || '-'}</p></div></article>)}</div></section>
+        <section className="account-sanction-card account-sanction-history"><h2>Riwayat Pelanggaran</h2><div className="account-sanction-timeline">{history.map((item, index) => <article key={item.id_riwayat || index}><span className={`account-sanction-timeline-dot${index === 0 ? ' is-current' : ''}`} /><div><div className="account-sanction-history-meta"><small>{(() => {
+  const timestamp = item.dicatat_pada || item.waktu
+  if (!timestamp) return '-'
+
+  const date = new Date(timestamp)
+  if (Number.isNaN(date.getTime())) return timestamp
+
+  const tanggal = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  }).format(date)
+
+  const jam = new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'Asia/Jakarta',
+  }).format(date)
+
+  return `${tanggal}, ${jam} WIB`
+})()}</small><span>{item.tingkat || '-'}</span></div><strong>{item.judul || item.jenis || '-'}</strong><p>{item.keterangan || item.deskripsi || '-'}</p></div></article>)}</div></section>
       </div>
       <form className="account-sanction-card account-sanction-form" onSubmit={handleSubmit}>{!thresholdReached && <div className="account-sanction-banner" role="alert"><strong>Jumlah pelapor belum mencapai ambang batas</strong><p>Diperlukan minimal {Math.max(0, Number(form.ambang_batas_pelapor) - Number(form.jumlah_pelapor))} pelapor lagi sebelum sanksi akun dapat dijatuhkan.</p></div>}<h2>Pilih Tingkat Sanksi</h2><p className="account-sanction-helper">Tentukan tingkat sanksi yang sesuai berdasarkan riwayat pelanggaran dan jumlah laporan.</p><div className="account-sanction-options">{options.map((option) => <label className={`account-sanction-option${level === option.tingkat ? ' is-selected' : ''}`} key={option.tingkat}><input type="radio" name="level" value={option.tingkat} checked={level === option.tingkat} onChange={() => setLevel(option.tingkat)} /><span className="account-sanction-radio" /><span className="account-sanction-option-content"><span className="account-sanction-option-title"><strong>{option.label}</strong><em aria-hidden={level !== option.tingkat}>Dipilih</em></span>{option.tingkat === 'rendah' && <small>Akun wajib mencentang pernyataan pada login berikutnya.</small>}{option.tingkat === 'sedang' && <><small>Pembatasan fitur diterapkan melalui hak akses selama jangka waktu yang ditentukan.</small><div className="account-sanction-fields"><div><label htmlFor="sanction-feature">Pilih fitur yang dibatasi</label><select
   id="sanction-feature"

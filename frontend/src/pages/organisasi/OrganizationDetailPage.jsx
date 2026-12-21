@@ -8,6 +8,7 @@ import PageHeader from '../../components/PageHeader.jsx'
 import ReportContentModal from '../../components/ReportContentModal.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { getOrganizationDetail } from '../../api/orgApi.js'
+import { getMyRegistrationStatus } from '../../api/registrationStatusApi.js'
 import { startConversation } from '../../api/chat.js'
 import '../../styles/organization-directory.css'
 
@@ -122,8 +123,6 @@ function DetailPortfolioDescription({ text }) {
 function OrganizationDetailPage() {
   const { user, roles } = useAuth()
   const roleNames = roles.map((role) => typeof role === 'string' ? role : role?.name).filter(Boolean)
-  const canReport = user?.peran === 'akun_organisasi'
-    && (roleNames.includes('akun_bem') || roleNames.includes('akun_hmj_ukm'))
   const openContact = (contact) => {
     const url = normalizeContactUrl(contact?.tautan)
     if (url) window.open(url, '_blank', 'noopener,noreferrer')
@@ -167,6 +166,18 @@ function OrganizationDetailPage() {
   const { universityId, organizationId } = useParams()
   const [university, setUniversity] = useState(null)
   const [organization, setOrganization] = useState(null)
+  const [myOrganizationId, setMyOrganizationId] = useState(null)
+  const [myOrganizationLoaded, setMyOrganizationLoaded] = useState(false)
+
+  const isOwnOrganization =
+    myOrganizationId != null &&
+    organization?.id != null &&
+    String(myOrganizationId) === String(organization.id)
+
+  const canReport = myOrganizationLoaded
+    && !isOwnOrganization
+    && user?.peran === 'akun_organisasi'
+    && (roleNames.includes('akun_bem') || roleNames.includes('akun_hmj_ukm'))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [lightbox, setLightbox] = useState(null)
@@ -180,6 +191,32 @@ function OrganizationDetailPage() {
         ? '/verifikasi/direktori'
         : '/direktori'
   const directoryPath = `${directoryRoot}/universitas/${universityId}`
+
+  useEffect(() => {
+    let active = true
+
+    getMyRegistrationStatus()
+      .then((result) => {
+        if (!active) return
+
+        const data = result?.data?.data ?? result?.data ?? result
+        const ownOrganization = data?.organisasi ?? data?.organisasiDetail
+
+        setMyOrganizationId(
+          ownOrganization?.id_organisasi ?? ownOrganization?.id ?? null
+        )
+      })
+      .catch((error) => {
+        console.error('Gagal mengambil organisasi akun login:', error)
+      })
+      .finally(() => {
+        if (active) setMyOrganizationLoaded(true)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => {
     let active = true

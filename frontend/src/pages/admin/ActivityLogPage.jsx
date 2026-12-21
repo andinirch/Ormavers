@@ -28,14 +28,35 @@ function formatDate(value) {
   return value ? value.split('-').reverse().join('/') : 'Pilih tanggal'
 }
 
+// Waktu dari API berakhiran "Z" (UTC). Geser ke WIB (UTC+7) sebelum ditampilkan.
+// String tanpa zona waktu dianggap sudah WIB.
+function toWib(value) {
+  if (!value) return null
+  const text = String(value).trim().replace(' ', 'T')
+  const punyaZona = /(Z|[+-]\d{2}:?\d{2})$/i.test(text)
+  const instant = new Date(punyaZona ? text : `${text}+07:00`)
+  if (Number.isNaN(instant.getTime())) return null
+  const s = new Date(instant.getTime() + 7 * 60 * 60 * 1000)
+  const pad = (n) => String(n).padStart(2, '0')
+  const year = s.getUTCFullYear()
+  const month = s.getUTCMonth() + 1
+  const day = s.getUTCDate()
+  return {
+    year,
+    month,
+    day,
+    ymd: `${year}-${pad(month)}-${pad(day)}`,
+    time: `${pad(s.getUTCHours())}:${pad(s.getUTCMinutes())}`,
+  }
+}
+
 function formatActivityTime(value) {
   if (!value) return { date: '—', time: '' }
-  const [date, time] = value.replace('T', ' ').split(' ')
-  const [year, month, day] = (date || '').split('-')
-  if (!year || !month || !day) return { date: value, time: '' }
+  const wib = toWib(value)
+  if (!wib) return { date: value, time: '' }
   return {
-    date: `${Number(day)} ${MONTHS[Number(month) - 1] || month} ${year}`,
-    time: `${(time || '').slice(0, 5)} WIB`,
+    date: `${wib.day} ${MONTHS[wib.month - 1] || wib.month} ${wib.year}`,
+    time: `${wib.time} WIB`,
   }
 }
 
@@ -80,7 +101,7 @@ function ActivityLogPage() {
   const users = filterOptions.pengguna ?? []
   const types = filterOptions.jenis ?? []
   const activities = useMemo(() => items.filter((item) => {
-    const date = item.waktu_aktivitas?.slice(0, 10)
+    const date = toWib(item.waktu_aktivitas)?.ymd
     const userId = item.pengguna?.id_pengguna ?? item.pengguna
     const typeName = item.jenis_aktivitas ?? item.tipe
     return (!applied.query || String(userId) === String(applied.query))
