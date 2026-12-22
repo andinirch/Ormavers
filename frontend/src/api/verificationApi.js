@@ -94,9 +94,17 @@ export async function getHmjDocument(id, jenis) {
 }
 
 export async function listMemberRequests() {
-  const response = await api.get('/org/member-requests')
-  const payload = response.data?.data
-  const items = payload?.requests ?? payload?.data ?? payload?.permintaan ?? payload ?? []
+  // BE membagi daftar per halaman (maksimal 50), jadi semua halaman diambil.
+  const items = []
+  let page = 1
+  let lastPage
+  do {
+    const response = await api.get('/org/member-requests', { params: { page, per_page: 50 } })
+    const payload = response.data?.data
+    items.push(...(payload?.requests ?? payload?.data ?? payload?.permintaan ?? payload ?? []))
+    lastPage = payload?.meta?.last_page ?? 1
+    page += 1
+  } while (page <= lastPage)
   return { success: true, data: items.map((item) => ({ ...item, id: item.id_keanggotaan ?? item.id_permintaan ?? item.id, namaLengkap: item.nama_lengkap ?? item.nama ?? item.pengguna?.nama, nim: item.nim ?? item.pengguna?.nim, tanggal: item.tanggal_pendaftaran ?? item.tanggal_pengajuan ?? item.tanggal, status: item.status_keanggotaan ?? item.status ?? 'menunggu' })) }
 }
 

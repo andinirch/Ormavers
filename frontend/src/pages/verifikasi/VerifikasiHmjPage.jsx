@@ -126,6 +126,8 @@ export default function VerifikasiHmjPage() {
           })
           setRejectionReason('')
           setRejectionError('')
+          setDokumenDitolak([])
+          setDokumenError('')
         }
       } catch (error) {
         if (!cancelled) {
