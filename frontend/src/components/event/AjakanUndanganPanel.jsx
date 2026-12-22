@@ -21,6 +21,13 @@ const JANGKAUAN_LABEL = {
   multi_universitas: 'Multi-universitas',
 }
 
+const STATUS_LABEL = {
+  menunggu: 'Menunggu',
+  diterima: 'Diterima',
+  ditolak: 'Ditolak',
+  dibatalkan: 'Dibatalkan',
+}
+
 function resolvePoster(poster) {
   const raw = poster?.url || poster?.path_file || ''
   if (!raw) return ''
@@ -81,6 +88,7 @@ function AjakanDetailModal({ idAjakan, onClose, onDone }) {
       setError('')
       setView('detail')
       setReason('')
+      setDetail(null)
       try {
         const result = await getIncomingInvitationDetail(idAjakan)
         if (active) setDetail(result?.data ?? null)
@@ -216,10 +224,12 @@ function AjakanDetailModal({ idAjakan, onClose, onDone }) {
               <p className="event-invitation-modal__description">{detail.event.deskripsi}</p>
             )}
 
-            <div className="event-invitation-modal__notice">
-              <AdminIcon name="info" size={14} />
-              <span>{notice}</span>
-            </div>
+            {detail.status === 'menunggu' && (
+              <div className="event-invitation-modal__notice">
+                <AdminIcon name="info" size={14} />
+                <span>{notice}</span>
+              </div>
+            )}
 
             {error && detail && <p className="event-modal__state is-error">{error}</p>}
           </>
@@ -264,7 +274,7 @@ function AjakanUndanganPanel() {
     if (!silent) setLoading(true)
     setError('')
     try {
-      const result = await getIncomingInvitations({ status: 'menunggu' })
+      const result = await getIncomingInvitations()
       setItems(Array.isArray(result?.data) ? result.data : [])
     } catch (requestError) {
       if (!silent) setError(errorMessage(requestError, 'Ajakan/undangan gagal dimuat.'))
@@ -308,6 +318,8 @@ function AjakanUndanganPanel() {
     }
   }, [load])
 
+  const pendingCount = items.filter((item) => item.status === 'menunggu').length
+
   return (
     <aside className="event-management-side card" aria-label="Ajakan dan undangan">
       <header className="ajakan-head">
@@ -316,9 +328,9 @@ function AjakanUndanganPanel() {
           <div className="ajakan-head__text">
             <div className="ajakan-head__row">
               <h2>Ajakan &amp; Undangan</h2>
-              <span className="ajakan-head__count">{loading ? '…' : items.length}</span>
+              <span className="ajakan-head__count">{loading ? '…' : pendingCount}</span>
             </div>
-            {items.length > 0 && (
+            {pendingCount > 0 && (
               <p>Tawaran kolaborasi lintas kampus Muhammadiyah Jawa Timur yang memerlukan konfirmasi Anda.</p>
             )}
           </div>
@@ -350,9 +362,12 @@ function AjakanUndanganPanel() {
         <ul className="ajakan-cards">
           {items.map((item) => (
             <li className="ajakan-card" key={item.id}>
-              <span className={`ajakan-card__badge is-${item.jenis}`}>
-                {item.jenis === 'kolaborator' ? 'Kolaborasi' : 'Undangan'}
-              </span>
+              <div className="ajakan-card__top">
+                <span className={`ajakan-card__badge is-${item.jenis}`}>
+                  {item.jenis === 'kolaborator' ? 'Kolaborasi' : 'Undangan'}
+                </span>
+                <span className={`ajakan-status is-${item.status}`}>{STATUS_LABEL[item.status] ?? item.status}</span>
+              </div>
               <strong className="ajakan-card__title">{item.event?.judul ?? '—'}</strong>
               <div className="ajakan-card__org-row">
                 <span className="ajakan-card__org-logo">
@@ -368,7 +383,7 @@ function AjakanUndanganPanel() {
                 </span>
               </div>
               <button type="button" className="ajakan-card__btn" onClick={() => setDetailId(item.id)}>
-                <span>Lihat Detail &amp; Respon</span>
+                <span>{item.status === 'menunggu' ? 'Lihat Detail & Respon' : 'Lihat Detail'}</span>
                 <AdminIcon name="chevron-right" size={16} />
               </button>
             </li>

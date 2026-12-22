@@ -2731,6 +2731,13 @@
   border-radius: 12px;
 }
 
+.ajakan-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .ajakan-card__badge {
   align-self: flex-start;
   padding: 3px 9px;
