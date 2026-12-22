@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import { getOrganizationIdentity } from '../../api/organizationManagement.js'
 import { getMyEvents } from '../../api/eventManagement.js'
+import { getExploredEvents } from '../../api/eventExploration.js'
 import { searchOrganizations } from '../../api/orgApi.js'
 import { assetUrl } from '../../api/api.js'
 import EventCarousel from '../../components/event/EventCarousel.jsx'
@@ -133,10 +134,11 @@ function DashboardBemPage() {
         const identity = (await getOrganizationIdentity())?.data ?? null
         if (cancelled) return
         const universityId = identity?.id_universitas
-        const [hmj, ukm, eventsResult] = await Promise.all([
+        const [hmj, ukm, eventsResult, exploredResult] = await Promise.all([
           searchOrganizations({ id_universitas: universityId, jenis_organisasi: 'hmj' }),
           searchOrganizations({ id_universitas: universityId, jenis_organisasi: 'ukm' }),
           getMyEvents(),
+          getExploredEvents(),
         ])
         if (cancelled) return
         const units = [...hmj, ...ukm]
@@ -145,6 +147,7 @@ function DashboardBemPage() {
           identity,
           units,
           events,
+          eventTerbaru: toList(exploredResult),
           jumlahEventDibuat: events.filter((item) => item.peran_organisasi === 'pembuat').length,
         })
         setError(null)
@@ -162,9 +165,7 @@ function DashboardBemPage() {
   const identity = summary?.identity ?? null
   const units = Array.isArray(summary?.units) ? summary.units : []
   const allEvents = Array.isArray(summary?.events) ? summary.events : []
-  const events = [...allEvents]
-    .sort((a, b) => (parseLocalDateTime(b.tanggal_event)?.getTime() ?? 0) - (parseLocalDateTime(a.tanggal_event)?.getTime() ?? 0))
-    .slice(0, 8)
+  const events = Array.isArray(summary?.eventTerbaru) ? summary.eventTerbaru.slice(0, 8) : []
   const periode = identity ? periodeTahun(identity.tanggal_mulai_sk, identity.tanggal_berakhir_sk) : null
   const hmjCount = units.filter((unit) => String(unit.type).toLowerCase() === 'hmj').length
   const ukmCount = units.filter((unit) => String(unit.type).toLowerCase() === 'ukm').length
@@ -266,9 +267,9 @@ function DashboardBemPage() {
             <div className="admin-panel-heading">
               <div>
                 <h2>Event Terbaru</h2>
-                <p>Event terbaru yang dikelola oleh BEM.</p>
+                <p>Event terbaru yang tersedia untuk organisasi Anda.</p>
               </div>
-              <Link to="/verifikasi/kelola-event">Kelola Semua Event</Link>
+              <Link to="/jelajah-event">Lihat Semua Event</Link>
             </div>
             {events.length ? (
               <EventCarousel>
@@ -296,7 +297,7 @@ function DashboardBemPage() {
             ) : (
               <div className="admin-empty bem-dashboard-empty">
                 <strong>Belum ada event</strong>
-                <span>Event baru akan muncul di sini setelah dibuat.</span>
+                <span>Event yang dapat dilihat organisasi Anda akan muncul di sini.</span>
               </div>
             )}
           </section>

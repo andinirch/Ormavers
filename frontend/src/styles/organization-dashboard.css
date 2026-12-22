@@ -201,8 +201,8 @@
 .member-organization-card__action:hover{border-color:#2563eb;color:#2563eb;background:#eff4ff}
 @media (max-width:700px){.member-organization-card{grid-template-columns:auto 1fr}.member-organization-card__action{grid-column:1/-1;text-align:center}}
 
-.member-event-card__meta{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
-.member-event-card__scope{font-size:.78rem;font-weight:500;color:#64748b}
+.member-event-card__meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+.member-event-card__scope{font-size:.78rem;font-weight:500;color:#64748b;white-space:nowrap}
 .member-event-card__date{font-size:.8rem}
 .member-event-card__date svg{color:#2563eb}
 .member-event-card__organizer{font-size:.78rem}

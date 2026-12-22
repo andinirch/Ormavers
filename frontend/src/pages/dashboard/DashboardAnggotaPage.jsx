@@ -30,6 +30,8 @@ function jenisLabel(value) {
   return JENIS_LABEL[String(value ?? '').toLowerCase()] || value || 'Organisasi'
 }
 
+const JANGKAUAN_LABEL = { internal: 'Internal', satu_universitas: 'Satu Universitas', multi_universitas: 'Multi-universitas' }
+
 
 
 function DashboardAnggotaPage() {
@@ -116,11 +118,10 @@ function DashboardAnggotaPage() {
               <article className="member-event-card" key={event.id_event || event.id}>
                 <div className="member-event-card__poster">{eventPoster(event) ? <img src={eventPoster(event)} alt="" onError={(e) => { e.currentTarget.style.display = 'none' }} /> : <AdminIcon name="image" size={24} />}</div>
                 <div className="member-event-card__body">
-                  <div className="member-event-card__meta"><span className={`event-card__pill is-status ${resolveEventStatus(event).className}`}><span className="event-card__pill-dot" aria-hidden="true" /> {eventStatusLabel(resolveEventStatus(event))}</span><span className="member-event-card__scope">{event.jangkauan === 'multi_universitas' ? 'Umum' : 'Internal'}</span></div>
+                  <div className="member-event-card__meta"><span className={`event-card__pill is-status ${resolveEventStatus(event).className}`}><span className="event-card__pill-dot" aria-hidden="true" /> {eventStatusLabel(resolveEventStatus(event))}</span><span className="member-event-card__scope">{JANGKAUAN_LABEL[event.jangkauan_publikasi]}</span></div>
                   <h3>{event.judul || 'Event tanpa judul'}</h3>
                   <p className="member-event-card__date"><AdminIcon name="calendar" size={14} /> {formatDateTime(event.tanggal_event)}</p>
                   {event.organisasi?.nama_organisasi ? <p className="member-event-card__organizer">Diselenggarakan oleh {event.organisasi.nama_organisasi}</p> : null}
-                  <div className="member-event-card__footer"><Link className="member-event-card__action" to={`/jelajah-event/${event.id_event || event.id}`}>Lihat Detail</Link></div>
                 </div>
               </article>
             ))}</div> : <div className="admin-empty member-dashboard-empty"><strong>Belum ada event</strong><span>Event yang sesuai dengan organisasi dan kampus Anda akan muncul di sini.</span></div>}
