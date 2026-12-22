@@ -57,11 +57,19 @@ function resolveTargetUrl(item) {
     if (portfolioId) return '/verifikasi/portofolio-organisasi'
   }
 
+  if (item.jenis === 'jawaban') {
+    const eventId = item.id_event ?? item.event?.id
+
+    if (eventId) return `/verifikasi/kelola-event/${eventId}`
+  }
+
   const target = item.target_url || ''
-  if (target.startsWith('/events/')) return target.replace('/events/', '/jelajah-event/')
+  const targetEventId = target.match(/^\/events\/(\d+)$/)?.[1]
+  if (targetEventId) return `/jelajah-event/${targetEventId}`
   if (target === '/organisasi/event' || target.startsWith('/organisasi/event/')) return '/verifikasi/kelola-event'
   if (target.startsWith('/organisasi/ajakan-masuk')) return '/verifikasi/kelola-event'
-  return target
+  // Alamat lain dari server tidak punya route di FE, jadi pengguna tidak dipindahkan.
+  return ''
 }
 
 function cleanOrgLabel(name = '') {
