@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import Swal from 'sweetalert2'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import ImageWithFallback from '../../components/ImageWithFallback.jsx'
@@ -52,7 +53,7 @@ function ErrorState({ notFound, retry, backTo, backLabel }) {
     </div>
   )
 }
-function ShareModal({ onClose }) { const [copied, setCopied] = useState(false); const url = window.location.href; const copy = async () => { try { await navigator.clipboard.writeText(url) } catch { void 0 } setCopied(true); setTimeout(() => setCopied(false), 2000) }; return <div className="exploration-modal-backdrop" role="presentation" onClick={onClose}><div className="exploration-share-modal" role="dialog" aria-modal="true" aria-labelledby="share-title" onClick={(eventClick) => eventClick.stopPropagation()}><h2 id="share-title">Bagikan Event</h2><div className="exploration-share-input"><input value={url} readOnly aria-label="Tautan event" /><button onClick={copy}>{copied ? 'Tersalin!' : 'Salin tautan'}</button></div><p className="exploration-share-helper"><AdminIcon name="info" size={12} /> Tautan hanya dapat dibuka oleh pengguna yang sudah login dan terverifikasi.</p><div className="exploration-share-footer"><button className="exploration-share-close" onClick={onClose}>Tutup</button></div></div></div> }
+function ShareModal({ url, onClose }) { const [copied, setCopied] = useState(false); const copy = async () => { try { await navigator.clipboard.writeText(url) } catch { void 0 } setCopied(true); setTimeout(() => setCopied(false), 2000) }; return <div className="exploration-modal-backdrop" role="presentation" onClick={onClose}><div className="exploration-share-modal" role="dialog" aria-modal="true" aria-labelledby="share-title" onClick={(eventClick) => eventClick.stopPropagation()}><h2 id="share-title">Bagikan Event</h2><div className="exploration-share-input"><input value={url} readOnly aria-label="Tautan event" /><button onClick={copy}>{copied ? 'Tersalin!' : 'Salin tautan'}</button></div><p className="exploration-share-helper"><AdminIcon name="info" size={12} /> Tautan hanya dapat dibuka oleh pengguna yang sudah login dan terverifikasi.</p><div className="exploration-share-footer"><button className="exploration-share-close" onClick={onClose}>Tutup</button></div></div></div> }
 function DetailContent({ event, onShare, canReport, onReport, showActions = true }) {
   const [zoomOpen, setZoomOpen] = useState(false)
   const [posterDirection, setPosterDirection] = useState(null)
@@ -221,7 +222,7 @@ function DetailContent({ event, onShare, canReport, onReport, showActions = true
 }
 
 export default function EventDetailPage({ shareToken = null }) {
-  const { id } = useParams()
+  const { id, token } = useParams()
   const { user, roles } = useAuth()
   const roleNames = roles.map((role) => typeof role === 'string' ? role : role?.name).filter(Boolean)
   const canReport = user?.peran === 'akun_organisasi'
@@ -233,12 +234,12 @@ export default function EventDetailPage({ shareToken = null }) {
 
   const [event, setEvent] = useState(null)
   const [state, setState] = useState('loading')
-  const [shareOpen, setShareOpen] = useState(false)
+  const [shareUrl, setShareUrl] = useState('')
   const [reportOpen, setReportOpen] = useState(false)
   const load = async () => {
     setState('loading')
     try {
-      const result = shareToken ? await getEventByShareToken(shareToken) : await getExploredEvent(id)
+      const result = shareToken ? await getEventByShareToken(token) : await getExploredEvent(id)
       setEvent(normalize(result))
       setState('ready')
     } catch (error) {
@@ -247,7 +248,22 @@ export default function EventDetailPage({ shareToken = null }) {
   }
   useEffect(() => {
     load()
-  }, [id, shareToken])
+  }, [id, token, shareToken])
+  const handleShare = async () => {
+    try {
+      const result = await createEventSharelink(event.id)
+      const sharelinkToken = result?.data?.token_sharelink
+      if (!sharelinkToken) throw new Error('Token sharelink tidak tersedia.')
+      setShareUrl(`${window.location.origin}/events/share/${sharelinkToken}`)
+    } catch (error) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Gagal membagikan event',
+        text: error.response?.data?.message || 'Tautan bagikan gagal dibuat. Silakan coba lagi.',
+        confirmButtonColor: '#2563eb',
+      })
+    }
+  }
   if (state === 'loading')
     return (
       <main className="event-exploration-page">
@@ -268,19 +284,12 @@ export default function EventDetailPage({ shareToken = null }) {
         event={event}
         backTo={backTo}
         backLabel={backLabel}
-        onShare={async () => {
-          try {
-            await createEventSharelink(event.id)
-          } catch {
-            void 0
-          }
-          setShareOpen(true)
-        }}
+        onShare={handleShare}
         canReport={canReport}
         showActions={fromSource !== 'kelola-event'}
         onReport={() => setReportOpen(true)}
       />
-      {shareOpen && <ShareModal event={event} onClose={() => setShareOpen(false)} />}
+      {shareUrl && <ShareModal url={shareUrl} onClose={() => setShareUrl('')} />}
       {reportOpen && <ReportContentModal jenisKonten="event" idKonten={event.id} onClose={() => setReportOpen(false)} />}
     </main>
   )
