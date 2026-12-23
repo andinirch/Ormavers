@@ -221,13 +221,16 @@ function EventForm({ organisasiPembuat = null,
     else if (isCustomCategory && !values.tag.trim()) next.tag = 'Tag wajib diisi untuk kategori Lainnya.'
     if (!values.tautan_pendaftaran.trim()) next.tautan_pendaftaran = 'Tautan pendaftaran wajib diisi.'
     else if (!/^https?:\/\/.+/i.test(values.tautan_pendaftaran.trim())) next.tautan_pendaftaran = 'Tautan pendaftaran harus berupa URL yang valid.'
-    if (values.periode_mulai && values.periode_selesai && values.periode_selesai <= values.periode_mulai) {
-      next.periode_selesai = 'Periode selesai harus setelah periode mulai.'
+    // Aturan dan kalimat pesan periode disamakan dengan BE.
+    if (!values.periode_mulai) next.periode_mulai = 'Periode mulai pendaftaran wajib diisi'
+    if (!values.periode_selesai) next.periode_selesai = 'Periode selesai pendaftaran wajib diisi'
+    if (values.periode_mulai && values.periode_selesai && values.periode_selesai < values.periode_mulai) {
+      next.periode_selesai = 'Periode selesai pendaftaran harus sama dengan atau setelah periode mulai'
     }
     if (values.periode_selesai && eventEndPayload) {
       const periodeSelesai = normalizeDateTime(values.periode_selesai)
       if (periodeSelesai > eventEndPayload) {
-        next.periode_selesai = 'Periode selesai harus sebelum atau sama dengan waktu pelaksanaan event.'
+        next.periode_selesai = 'Periode selesai pendaftaran harus sebelum atau sama dengan waktu pelaksanaan event'
       }
     }
     if (values.start_time && values.end_time && sliceTime(values.end_time) < sliceTime(values.start_time)) {
