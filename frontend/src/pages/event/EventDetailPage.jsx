@@ -10,6 +10,7 @@ import ReportContentModal from '../../components/ReportContentModal.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { assetUrl } from '../../api/api.js'
 import { createEventSharelink, getEventByShareToken, getExploredEvent } from '../../api/eventExploration.js'
+import { getMyRegistrationStatus } from '../../api/registrationStatusApi.js'
 import { resolveEventStatus } from '../../utils/eventStatus.js'
 import EventLocationPicker from '../../components/event/EventLocationPicker.jsx'
 import '../../styles/event-exploration.css'
@@ -225,8 +226,10 @@ export default function EventDetailPage({ shareToken = null }) {
   const { id, token } = useParams()
   const { user, roles } = useAuth()
   const roleNames = roles.map((role) => typeof role === 'string' ? role : role?.name).filter(Boolean)
-  const canReport = user?.peran === 'akun_organisasi'
+  const isOrganizationAccount = user?.peran === 'akun_organisasi'
     && (roleNames.includes('akun_bem') || roleNames.includes('akun_hmj_ukm'))
+  // Bagikan hanya untuk Anggota dan Akun Organisasi (SKPL 1-33).
+  const canShare = user?.peran === 'anggota' || user?.peran === 'akun_organisasi'
   const [searchParams] = useSearchParams()
   const fromSource = searchParams.get('from')
   const backTo = fromSource === 'kelola-event' ? '/verifikasi/kelola-event' : (window.location.pathname.startsWith('/admin') ? '/admin/jelajah-event' : '/jelajah-event')
@@ -236,6 +239,12 @@ export default function EventDetailPage({ shareToken = null }) {
   const [state, setState] = useState('loading')
   const [shareUrl, setShareUrl] = useState('')
   const [reportOpen, setReportOpen] = useState(false)
+  const [myOrganizationId, setMyOrganizationId] = useState(null)
+  const [myOrganizationLoaded, setMyOrganizationLoaded] = useState(false)
+  // Laporkan hanya untuk event milik organisasi lain (SKPL 1-36).
+  const canReport = isOrganizationAccount
+    && myOrganizationLoaded
+    && String(myOrganizationId) !== String(event?.organisasi?.id_organisasi)
   const load = async () => {
     setState('loading')
     try {
@@ -249,6 +258,18 @@ export default function EventDetailPage({ shareToken = null }) {
   useEffect(() => {
     load()
   }, [id, token, shareToken])
+  useEffect(() => {
+    if (!isOrganizationAccount) return undefined
+    let active = true
+    getMyRegistrationStatus()
+      .then((result) => {
+        if (active) setMyOrganizationId(result?.data?.organisasiDetail?.id_organisasi ?? null)
+      })
+      .finally(() => {
+        if (active) setMyOrganizationLoaded(true)
+      })
+    return () => { active = false }
+  }, [isOrganizationAccount])
   const handleShare = async () => {
     try {
       const result = await createEventSharelink(event.id)
@@ -286,7 +307,7 @@ export default function EventDetailPage({ shareToken = null }) {
         backLabel={backLabel}
         onShare={handleShare}
         canReport={canReport}
-        showActions={fromSource !== 'kelola-event'}
+        showActions={canShare && fromSource !== 'kelola-event'}
         onReport={() => setReportOpen(true)}
       />
       {shareUrl && <ShareModal url={shareUrl} onClose={() => setShareUrl('')} />}
