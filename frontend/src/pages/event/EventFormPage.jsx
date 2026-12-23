@@ -6,7 +6,7 @@ import PageHeader from '../../components/PageHeader.jsx'
 import EventForm from '../../components/event/EventForm.jsx'
 import { createEvent, getEventCategories, getEventDetail, updateEvent } from '../../api/eventManagement.js'
 import { sortCategories } from '../../utils/categoryConstants.js'
-import { parseLocalDateTime } from '../../utils/eventStatus.js'
+import { hasEventStarted, parseLocalDateTime } from '../../utils/eventStatus.js'
 import '../../styles/event-management.css'
 
 function errorMessage(error, fallback) {
@@ -46,6 +46,7 @@ function EventFormPage() {
   const [initialValues, setInitialValues] = useState(null)
   const [existingPosters, setExistingPosters] = useState([])
   const [canEdit, setCanEdit] = useState(true)
+  const [started, setStarted] = useState(false)
   const [loading, setLoading] = useState(isEdit)
   const [loadError, setLoadError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -69,6 +70,7 @@ function EventFormPage() {
           const detail = detailResult?.data ?? {}
           const lainnya = list.find((item) => String(item.nama_kategori).toLowerCase() === 'lainnya')
           setCanEdit((detail.peran_organisasi ?? 'pembuat') === 'pembuat')
+          setStarted(hasEventStarted(detail))
           setInitialValues({
             judul: detail.judul ?? '',
             deskripsi: detail.deskripsi ?? '',
@@ -100,6 +102,11 @@ function EventFormPage() {
   }, [eventId, isEdit])
 
   const handleSubmit = async (formData) => {
+    // Event bisa saja mulai saat form masih terbuka.
+    if (isEdit && hasEventStarted(initialValues)) {
+      setStarted(true)
+      return
+    }
     setSubmitting(true)
     setError('')
     try {
@@ -136,7 +143,11 @@ function EventFormPage() {
         <div className="event-state event-state--error" role="alert">Hanya pembuat event yang dapat mengedit event ini.</div>
       )}
 
-      {(!isEdit || (!loading && !loadError && canEdit)) && (
+      {isEdit && !loading && !loadError && canEdit && started && (
+        <div className="event-state event-state--error" role="alert">Event sudah dimulai atau selesai, sehingga tidak dapat diubah.</div>
+      )}
+
+      {(!isEdit || (!loading && !loadError && canEdit && !started)) && (
         <EventForm
           universitasPembuat={universitasPembuat}
           organisasiPembuat={organisasiPembuat}

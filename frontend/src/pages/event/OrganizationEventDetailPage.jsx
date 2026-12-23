@@ -12,7 +12,7 @@ import EventLocationPicker from '../../components/event/EventLocationPicker.jsx'
 import { assetUrl } from '../../api/api.js'
 import { deleteEvent, getEventDetail } from '../../api/eventManagement.js'
 import { cancelCollaboration, cancelInvitation, getEventInvitations } from '../../api/eventInvitation.js'
-import { resolveEventStatus } from '../../utils/eventStatus.js'
+import { hasEventStarted, resolveEventStatus } from '../../utils/eventStatus.js'
 import { getMyRegistrationStatus } from '../../api/registrationStatusApi.js'
 import { pushFloatingPopup } from '../../components/notifications/useNotifications.js'
 import '../../styles/event-management.css'
@@ -469,9 +469,11 @@ function OrganizationEventDetailPage() {
 
           {isPembuat && (
           <div className="event-detail-management-actions">
-            <Link className="event-card__btn is-neutral" to={`/verifikasi/kelola-event/${event.id}/edit`}>
-              <AdminIcon name="edit" size={16} /> Ubah
-            </Link>
+            {!hasEventStarted(event) && (
+              <Link className="event-card__btn is-neutral" to={`/verifikasi/kelola-event/${event.id}/edit`}>
+                <AdminIcon name="edit" size={16} /> Ubah
+              </Link>
+            )}
             <button
               type="button"
               className="event-card__btn is-danger event-detail-action--delete"

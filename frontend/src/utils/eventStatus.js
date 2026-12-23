@@ -109,6 +109,22 @@ export function getEventEnd(event) {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+// Waktu pelaksanaan dimulai pada tanggal_event + start_time, atau pukul 00.00 bila start_time kosong.
+export function hasEventStarted(event, now = nowWib()) {
+  const parsed = parseLocalDateTime(event?.tanggal_event ?? event?.tanggalEvent)
+  if (!parsed) return false
+
+  const match = TIME_PATTERN.exec(String(event?.start_time ?? event?.startTime ?? '').trim())
+  const start = new Date(
+    parsed.getFullYear(),
+    parsed.getMonth(),
+    parsed.getDate(),
+    match ? Number(match[1]) : 0,
+    match ? Number(match[2]) : 0,
+  )
+  return now.getTime() >= start.getTime()
+}
+
 export function resolveEventStatus(event, now = nowWib()) {
   const eventEnd = getEventEnd(event)
   if (eventEnd && now.getTime() > eventEnd.getTime()) return EVENT_STATUS.selesai
