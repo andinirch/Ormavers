@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import AdminIcon from '../admin/AdminIcon.jsx'
 import { assetUrl } from '../../api/api.js'
+import { getUniversitas } from '../../api/orgApi.js'
+import { JenisDropdown, UniversitasDropdown } from './EventOrganizationPicker.jsx'
 import { getAvailableOrganizations, inviteCollaborators, inviteGuests } from '../../api/eventInvitation.js'
 
 const JENIS_META = {
@@ -30,6 +32,9 @@ function InviteOrganizationsModal({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
+  const [universities, setUniversities] = useState([])
+  const [universitasId, setUniversitasId] = useState('')
+  const [jenisFilter, setJenisFilter] = useState('')
   const [selected, setSelected] = useState([])
   const [submitting, setSubmitting] = useState(false)
 
@@ -44,11 +49,22 @@ function InviteOrganizationsModal({
   useEffect(() => {
     if (!open) return undefined
     let active = true
+    getUniversitas()
+      .then((list) => { if (active) setUniversities(Array.isArray(list) ? list : []) })
+      .catch(() => { if (active) setUniversities([]) })
+    return () => { active = false }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return undefined
+    let active = true
     const run = async () => {
       setLoading(true)
       setError('')
       setSelected([])
       setSearch('')
+      setUniversitasId('')
+      setJenisFilter('')
       try {
         // Jangkauan publikasi tidak membatasi organisasi yang dapat diajak.
         const result = await getAvailableOrganizations(eventId, jenisAktif)
@@ -72,9 +88,12 @@ function InviteOrganizationsModal({
 
   const filtered = useMemo(() => {
     const keyword = search.trim().toLowerCase()
-    if (!keyword) return items
-    return items.filter((item) => String(item.nama_organisasi ?? '').toLowerCase().includes(keyword))
-  }, [items, search])
+    return items.filter((item) => (
+      (!keyword || String(item.nama_organisasi ?? '').toLowerCase().includes(keyword))
+      && (!universitasId || String(item.universitas?.id) === universitasId)
+      && (!jenisFilter || String(item.jenis_organisasi ?? '').toLowerCase() === jenisFilter)
+    ))
+  }, [items, search, universitasId, jenisFilter])
 
   if (!open) return null
 
@@ -136,6 +155,11 @@ function InviteOrganizationsModal({
         <div className="event-modal__search">
           <AdminIcon name="search" size={16} />
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari organisasi" />
+        </div>
+
+        <div className="event-modal__filters">
+          <UniversitasDropdown items={universities} value={universitasId} onChange={setUniversitasId} />
+          <JenisDropdown value={jenisFilter} onChange={setJenisFilter} />
         </div>
 
         <div className="event-modal__body">

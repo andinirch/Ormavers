@@ -42,7 +42,7 @@ function toParticipant(org, jenis = 'undangan') {
 }
 
 
-function UniversitasDropdown({ items, value, onChange, terkunci = false }) {
+export function UniversitasDropdown({ items, value, onChange, terkunci = false }) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef(null)
   const selected = (items || []).find((u) => String(u.value) === String(value))
@@ -85,7 +85,7 @@ function UniversitasDropdown({ items, value, onChange, terkunci = false }) {
 }
 
 
-function JenisDropdown({ options, value, onChange }) {
+export function JenisDropdown({ options = JENIS_FILTER_OPTIONS, value, onChange }) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef(null)
   const selected = options.find((o) => String(o.value) === String(value))
