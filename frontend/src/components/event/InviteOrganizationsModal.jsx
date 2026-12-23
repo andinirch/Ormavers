@@ -77,7 +77,10 @@ function InviteOrganizationsModal({
 
         if (active) setItems(tanpaPembuat)
       } catch (requestError) {
-        if (active) setError(errorMessage(requestError, 'Daftar organisasi gagal dimuat.'))
+        if (active) {
+          setItems([])
+          setError(errorMessage(requestError, 'Daftar organisasi gagal dimuat.'))
+        }
       } finally {
         if (active) setLoading(false)
       }
@@ -102,7 +105,7 @@ function InviteOrganizationsModal({
   const toggle = (id) => setSelected((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]))
 
   const submit = async () => {
-    if (!selected.length) { setError('Pilih minimal satu organisasi.'); return }
+    if (!selected.length) { setError('Pilih minimal satu organisasi tujuan'); return }
     setSubmitting(true)
     setError('')
     try {
@@ -168,7 +171,7 @@ function InviteOrganizationsModal({
           </div>
           {!loading && error && <p className="event-modal__state is-error">{error}</p>}
           {!loading && !error && filtered.length === 0 && <p className="event-modal__state">Tidak ada organisasi yang dapat dipilih.</p>}
-          {!error && filtered.map((org) => {
+          {filtered.map((org) => {
             const disabled = !org.dapat_diajak
             const checked = selected.includes(org.id_organisasi)
             return (
