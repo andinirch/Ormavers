@@ -33,6 +33,7 @@ function normalizeEvent(item) {
     statusPendaftaran: item.status_pendaftaran ?? '',
     jangkauan: item.jangkauan_publikasi ?? '',
     peran: item.peran_organisasi ?? 'pembuat',
+    statusModerasi: item.status_moderasi ?? 'aktif',
     poster: item.poster_utama ?? null,
   }
 }

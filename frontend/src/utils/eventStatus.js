@@ -125,6 +125,22 @@ export function hasEventStarted(event, now = nowWib()) {
   return now.getTime() >= start.getTime()
 }
 
+// Sama dengan Event::isTerkunciModerasi di BE; kalimat pesannya disalin dari EventService.
+const MODERATION_LOCK = {
+  disuspend: {
+    label: 'Disuspend',
+    editMessage: 'Event sedang disuspend dan tidak dapat diubah',
+  },
+  disembunyikan: {
+    label: 'Disembunyikan',
+    editMessage: 'Event telah disembunyikan karena pelanggaran dan tidak dapat diubah',
+  },
+}
+
+export function getModerationLock(event) {
+  return MODERATION_LOCK[event?.status_moderasi ?? event?.statusModerasi] ?? null
+}
+
 export function resolveEventStatus(event, now = nowWib()) {
   const eventEnd = getEventEnd(event)
   if (eventEnd && now.getTime() > eventEnd.getTime()) return EVENT_STATUS.selesai

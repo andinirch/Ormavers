@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import Swal from 'sweetalert2'
 import AdminIcon from '../admin/AdminIcon.jsx'
 import ImageWithFallback from '../ImageWithFallback.jsx'
 import ImageLightbox from '../ImageLightbox.jsx'
 import { assetUrl } from '../../api/api.js'
-import { hasEventStarted, resolveEventStatus } from '../../utils/eventStatus.js'
+import { getModerationLock, hasEventStarted, resolveEventStatus } from '../../utils/eventStatus.js'
 
 const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
@@ -53,6 +54,7 @@ function EventCard({
   const jamMulai = event.startTime ? String(event.startTime).slice(0, 5).replace(':', '.') : ''
   const tanggal = jamMulai ? `${tanggalDate}, ${jamMulai} WIB` : tanggalDate
   const status = resolveEventStatus(event)
+  const moderationLock = getModerationLock(event)
   const isSelesai = status.key === 'selesai'
   // Pembuat selalu boleh (event selesai); kolaborator hanya jika sudah diterima
   // (tercermin dari portfolioEligible yang berasal dari daftar events-selesai).
@@ -90,6 +92,9 @@ function EventCard({
           {!isPembuat && (
             <span className="event-card__pill is-role">Kolaborator</span>
           )}
+          {moderationLock && (
+            <span className="event-card__pill is-suspended">{moderationLock.label}</span>
+          )}
         </div>
 
         <h3 className="event-card__title">{event.judul}</h3>
@@ -98,11 +103,15 @@ function EventCard({
         <div className="event-card__actions">
           <div className="event-card__actions-left">
             {detailTo ? <Link to={detailTo} className="event-card__btn is-neutral"><AdminIcon name="eye" size={16} /> Detail</Link> : <button type="button" className="event-card__btn is-neutral" disabled title="Detail event akan tersedia pada tahap berikutnya"><AdminIcon name="eye" size={16} /> Detail</button>}
-            {isPembuat && !hasEventStarted(event) && (
+            {isPembuat && !hasEventStarted(event) && (moderationLock ? (
+              <button type="button" className="event-card__btn is-neutral" onClick={() => Swal.fire({ icon: 'error', title: 'Gagal mengubah', text: moderationLock.editMessage, confirmButtonColor: '#2563eb' })}>
+                <AdminIcon name="edit" size={16} /> Ubah
+              </button>
+            ) : (
               <Link to={`/verifikasi/kelola-event/${event.id}/edit`} className="event-card__btn is-neutral">
                 <AdminIcon name="edit" size={16} /> Ubah
               </Link>
-            )}
+            ))}
             {canAddPortfolio && (
               sudahMasukPortofolio ? (
                 <span className="event-card__btn is-portfolio-done">

@@ -12,7 +12,7 @@ import EventLocationPicker from '../../components/event/EventLocationPicker.jsx'
 import { assetUrl } from '../../api/api.js'
 import { deleteEvent, getEventDetail } from '../../api/eventManagement.js'
 import { cancelCollaboration, cancelInvitation, getEventInvitations } from '../../api/eventInvitation.js'
-import { hasEventStarted, resolveEventStatus } from '../../utils/eventStatus.js'
+import { getModerationLock, hasEventStarted, resolveEventStatus } from '../../utils/eventStatus.js'
 import { getMyRegistrationStatus } from '../../api/registrationStatusApi.js'
 import { pushFloatingPopup } from '../../components/notifications/useNotifications.js'
 import '../../styles/event-management.css'
@@ -143,6 +143,7 @@ function OrganizationEventDetailPage() {
   }
 
   const isPembuat = event?.peran_organisasi === 'pembuat'
+  const moderationLock = getModerationLock(event)
 
   const pollInvitations = useCallback(async () => {
     if (!eventId || !isPembuat || pollingRef.current) return
@@ -408,6 +409,7 @@ function OrganizationEventDetailPage() {
               <span className="event-card__pill-dot" aria-hidden="true" /> {status.label}
             </span>
             <span className={`event-card__pill is-role${isPembuat ? ' is-owner' : ''}`}>{isPembuat ? 'Pembuat' : 'Kolaborator'}</span>
+            {moderationLock && <span className="event-card__pill is-suspended">{moderationLock.label}</span>}
           </div>
 
           <h1>{event.judul}</h1>
@@ -469,11 +471,15 @@ function OrganizationEventDetailPage() {
 
           {isPembuat && (
           <div className="event-detail-management-actions">
-            {!hasEventStarted(event) && (
+            {!hasEventStarted(event) && (moderationLock ? (
+              <button type="button" className="event-card__btn is-neutral" onClick={() => Swal.fire({ icon: 'error', title: 'Gagal mengubah', text: moderationLock.editMessage, confirmButtonColor: '#2563eb' })}>
+                <AdminIcon name="edit" size={16} /> Ubah
+              </button>
+            ) : (
               <Link className="event-card__btn is-neutral" to={`/verifikasi/kelola-event/${event.id}/edit`}>
                 <AdminIcon name="edit" size={16} /> Ubah
               </Link>
-            )}
+            ))}
             <button
               type="button"
               className="event-card__btn is-danger event-detail-action--delete"

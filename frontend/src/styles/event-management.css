@@ -276,6 +276,7 @@
 .event-card__pill.is-period { color: #475569; background: #f1f5f9; }
 .event-card__pill.is-role { color: #6d28d9; background: #f3e8ff; border: 1px solid #ddd6fe; }
 .event-card__pill.is-role.is-owner { color: #1d4ed8; background: #fff; border: 1px solid #93c5fd; }
+.event-card__pill.is-suspended { color: #991b1b; background: #fee2e2; }
 
 .event-card__meta {
   display: flex;
@@ -3880,13 +3881,13 @@ select[aria-label="Filter jenis"] {
 }
 
 /* Ubah - abu-abu */
-.event-card__actions-left > a.event-card__btn.is-neutral:not(:first-child) {
+.event-card__actions-left > .event-card__btn.is-neutral:not(:first-child) {
   color: #fff;
   background: #475569;
   border-color: #475569;
 }
 
-.event-card__actions-left > a.event-card__btn.is-neutral:not(:first-child):hover {
+.event-card__actions-left > .event-card__btn.is-neutral:not(:first-child):hover {
   color: #fff;
   background: #334155;
   border-color: #334155;

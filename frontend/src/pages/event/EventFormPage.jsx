@@ -6,7 +6,7 @@ import PageHeader from '../../components/PageHeader.jsx'
 import EventForm from '../../components/event/EventForm.jsx'
 import { createEvent, getEventCategories, getEventDetail, updateEvent } from '../../api/eventManagement.js'
 import { sortCategories } from '../../utils/categoryConstants.js'
-import { hasEventStarted, parseLocalDateTime } from '../../utils/eventStatus.js'
+import { getModerationLock, hasEventStarted, parseLocalDateTime } from '../../utils/eventStatus.js'
 import '../../styles/event-management.css'
 
 function errorMessage(error, fallback) {
@@ -47,6 +47,7 @@ function EventFormPage() {
   const [existingPosters, setExistingPosters] = useState([])
   const [canEdit, setCanEdit] = useState(true)
   const [started, setStarted] = useState(false)
+  const [moderationLock, setModerationLock] = useState(null)
   const [loading, setLoading] = useState(isEdit)
   const [loadError, setLoadError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -71,6 +72,7 @@ function EventFormPage() {
           const lainnya = list.find((item) => String(item.nama_kategori).toLowerCase() === 'lainnya')
           setCanEdit((detail.peran_organisasi ?? 'pembuat') === 'pembuat')
           setStarted(hasEventStarted(detail))
+          setModerationLock(getModerationLock(detail))
           setInitialValues({
             judul: detail.judul ?? '',
             deskripsi: detail.deskripsi ?? '',
@@ -143,11 +145,11 @@ function EventFormPage() {
         <div className="event-state event-state--error" role="alert">Hanya pembuat event yang dapat mengedit event ini.</div>
       )}
 
-      {isEdit && !loading && !loadError && canEdit && started && (
-        <div className="event-state event-state--error" role="alert">Event sudah dimulai atau selesai, sehingga tidak dapat diubah.</div>
+      {isEdit && !loading && !loadError && canEdit && (moderationLock || started) && (
+        <div className="event-state event-state--error" role="alert">{moderationLock?.editMessage ?? 'Event sudah dimulai atau selesai, sehingga tidak dapat diubah.'}</div>
       )}
 
-      {(!isEdit || (!loading && !loadError && canEdit && !started)) && (
+      {(!isEdit || (!loading && !loadError && canEdit && !moderationLock && !started)) && (
         <EventForm
           universitasPembuat={universitasPembuat}
           organisasiPembuat={organisasiPembuat}
