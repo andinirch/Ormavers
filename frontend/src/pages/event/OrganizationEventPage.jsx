@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Swal from 'sweetalert2'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
@@ -45,6 +45,7 @@ function errorMessage(error, fallback) {
 }
 
 function OrganizationEventPage() {
+  const navigate = useNavigate()
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -196,15 +197,11 @@ function OrganizationEventPage() {
         open={portfolioTarget !== null}
         event={portfolioTarget}
         onClose={() => setPortfolioTarget(null)}
-        onDone={() => {
-          if (portfolioTarget) {
-            setPortfolioStatus((current) => ({
-              ...current,
-              [String(portfolioTarget.id)]: { eligible: true, sudahMasuk: true },
-            }))
-            Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Event berhasil ditambahkan ke portofolio.', confirmButtonColor: '#2563eb' })
-          }
+        onDone={(result) => {
           setPortfolioTarget(null)
+          // SKPL 1-27: setelah disimpan, daftar portofolio terbaru ditampilkan.
+          navigate('/verifikasi/portofolio-organisasi')
+          Swal.fire({ icon: 'success', title: 'Berhasil', text: result?.message ?? 'Portofolio berhasil ditambahkan', confirmButtonColor: '#2563eb' })
         }}
       />
 

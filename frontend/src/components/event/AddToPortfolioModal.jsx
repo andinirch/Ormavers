@@ -110,10 +110,10 @@ function AddToPortfolioModal({ open, event, onClose, onDone }) {
       if (form.tahun) formData.append('tahun', form.tahun)
       if (form.deskripsi.trim()) formData.append('deskripsi', form.deskripsi.trim())
       formData.append('dokumentasi', file)
-      await addEventToPortfolio(selectedId, formData)
+      const result = await addEventToPortfolio(selectedId, formData)
       setDone(true)
       setEvents((current) => current.map((item) => (item.id === selectedId ? { ...item, sudah_masuk_portofolio: true } : item)))
-      onDone?.()
+      onDone?.(result)
     } catch (requestError) {
       setFieldError(errorMessage(requestError, 'Event gagal ditambahkan ke portofolio.'))
     } finally {
