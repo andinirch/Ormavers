@@ -94,14 +94,14 @@ function AddToPortfolioModal({ open, event, onClose, onDone }) {
     event.target.value = ''
     if (!chosen) return
     if (!/^image\/(jpeg|png)$/.test(chosen.type)) { setFieldError('Dokumentasi harus berupa gambar JPG atau PNG.'); return }
-    if (chosen.size > MAX_FILE_BYTES) { setFieldError('Ukuran dokumentasi maksimal 5 MB.'); return }
+    if (chosen.size > MAX_FILE_BYTES) { setFieldError('Ukuran file dokumentasi maksimal 5MB'); return }
     setFieldError('')
     setFile(chosen)
   }
 
   const submit = async () => {
     if (!selectedId) { setFieldError('Pilih event terlebih dahulu.'); return }
-    if (!file) { setFieldError('Dokumentasi wajib diunggah.'); return }
+    if (!file) { setFieldError('Dokumentasi portofolio wajib diisi'); return }
     setSubmitting(true)
     setFieldError('')
     try {
