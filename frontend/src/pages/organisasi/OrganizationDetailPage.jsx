@@ -79,10 +79,12 @@ function getInitials(name = '') {
   return meaningful.slice(0, 2).map((word) => word[0].toUpperCase()).join('')
 }
 
-function normalizeContactUrl(url) {
+function normalizeContactUrl(url, jenis) {
   if (!url) return ''
   if (/^(https?:|mailto:|tel:)/i.test(url)) return url
-  if (/^\+?\d[\d\s-]+$/.test(url)) return `https://wa.me/${url.replace(/\D/g, '')}`
+  if (jenis === 'email' && url.includes('@')) return `mailto:${url.trim()}`
+  // wa.me memakai kode negara, jadi awalan 0 diganti 62.
+  if (/^\+?\d[\d\s-]+$/.test(url)) return `https://wa.me/${url.replace(/\D/g, '').replace(/^0/, '62')}`
   return `https://${url}`
 }
 
@@ -124,7 +126,7 @@ function OrganizationDetailPage() {
   const { user, roles } = useAuth()
   const roleNames = roles.map((role) => typeof role === 'string' ? role : role?.name).filter(Boolean)
   const openContact = (contact) => {
-    const url = normalizeContactUrl(contact?.tautan)
+    const url = normalizeContactUrl(contact?.tautan, contact?.jenis)
     if (url) window.open(url, '_blank', 'noopener,noreferrer')
     else Swal.fire({ icon: 'info', title: 'Kontak belum tersedia', text: 'Tautan kontak ini belum diisi oleh organisasi.', confirmButtonColor: '#2563eb' })
   }
@@ -178,6 +180,8 @@ function OrganizationDetailPage() {
     && !isOwnOrganization
     && user?.peran === 'akun_organisasi'
     && (roleNames.includes('akun_bem') || roleNames.includes('akun_hmj_ukm'))
+  // Chat hanya dimulai oleh Akun Organisasi ke organisasi lain (SKPL 1-44, sama dengan aturan BE).
+  const canStartChat = canReport
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [lightbox, setLightbox] = useState(null)
@@ -267,6 +271,11 @@ function OrganizationDetailPage() {
       {organization?.type && (
         <span className="organization-detail-pill organization-detail-pill--type">
           {organization.type}
+        </span>
+      )}
+      {organization?.bidang?.nama_bidang && (
+        <span className="organization-detail-pill organization-detail-pill--type">
+          {organization.bidang.nama_bidang}
         </span>
       )}
     </div>
@@ -393,24 +402,26 @@ function OrganizationDetailPage() {
               </div>
             </section>
 
-            <section className="organization-detail-card organization-detail-chat">
-              <header className="organization-detail-card__head">
-                <AdminIcon name="message-circle" size={19} />
-                <div>
-                  <h2>Chat Ormavers</h2>
-                  <p>Hubungi organisasi secara langsung melalui chat Ormavers.</p>
-                </div>
-              </header>
-              <button
-                type="button"
-                className="organization-detail-chat__button"
-                onClick={handleStartChat}
-                disabled={chatStarting}
-              >
-                <AdminIcon name="message" size={16} />
-                {chatStarting ? 'Membuka chat...' : 'Mulai chat'}
-              </button>
-            </section>
+            {canStartChat && (
+              <section className="organization-detail-card organization-detail-chat">
+                <header className="organization-detail-card__head">
+                  <AdminIcon name="message-circle" size={19} />
+                  <div>
+                    <h2>Chat Ormavers</h2>
+                    <p>Hubungi organisasi secara langsung melalui chat Ormavers.</p>
+                  </div>
+                </header>
+                <button
+                  type="button"
+                  className="organization-detail-chat__button"
+                  onClick={handleStartChat}
+                  disabled={chatStarting}
+                >
+                  <AdminIcon name="message" size={16} />
+                  {chatStarting ? 'Membuka chat...' : 'Mulai chat'}
+                </button>
+              </section>
+            )}
           </aside>
         </div>
       )}
