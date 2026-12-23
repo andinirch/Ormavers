@@ -185,8 +185,9 @@ function OrganizationManagementPage() {
     const confirmed = await Swal.fire({ icon: 'warning', title: 'Hapus kontak?', text: 'Kontak yang dihapus tidak dapat dipulihkan.', showCancelButton: true, confirmButtonText: 'Hapus', cancelButtonText: 'Batal', confirmButtonColor: '#dc2626' })
     if (!confirmed.isConfirmed) return
     try {
-      await deleteOrganizationContact(item.id_kontak ?? item.id)
+      const result = await deleteOrganizationContact(item.id_kontak ?? item.id)
       setContacts((current) => current.filter((contactItem) => contactItem.jenis !== jenis))
+      await Swal.fire({ icon: 'success', title: 'Berhasil', text: result?.message ?? 'Kontak berhasil dihapus', confirmButtonColor: '#2563eb' })
     } catch (requestError) {
       await Swal.fire({ icon: 'error', title: 'Gagal menghapus', text: requestError.response?.data?.message ?? 'Kontak gagal dihapus.', confirmButtonColor: '#2563eb' })
     }

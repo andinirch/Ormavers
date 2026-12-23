@@ -3,6 +3,7 @@ import Swal from 'sweetalert2'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import ImageWithFallback from '../../components/ImageWithFallback.jsx'
 import ImageLightbox from '../../components/ImageLightbox.jsx'
+import BidangSelect from '../../components/BidangSelect.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { useObjectUrl } from '../../hooks/useObjectUrl.js'
 import { assetUrl } from '../../api/api.js'
@@ -313,9 +314,10 @@ function OrganizationPortfolioPage() {
     if (!confirmed.isConfirmed) return
     setDeletingId(item.id_portofolio)
     try {
-      await deleteOrganizationPortfolio(item.id_portofolio)
+      const result = await deleteOrganizationPortfolio(item.id_portofolio)
       setItems((current) => current.filter((entry) => entry.id_portofolio !== item.id_portofolio))
       if (editing?.id_portofolio === item.id_portofolio) resetForm()
+      await Swal.fire({ icon: 'success', title: 'Berhasil', text: result?.message ?? 'Portofolio berhasil dihapus', confirmButtonColor: '#2563eb' })
     } catch (requestError) {
       await Swal.fire({ icon: 'error', title: 'Gagal menghapus', text: errorMessage(requestError, 'Portofolio gagal dihapus.'), confirmButtonColor: '#2563eb' })
     } finally {
@@ -335,10 +337,16 @@ function OrganizationPortfolioPage() {
       <section className="organization-portfolio-main">
         <div className="organization-portfolio-filter">
           <span><AdminIcon name="filter" size={16} /> Filter Periode</span>
-          <select value={year} onChange={(event) => setYear(event.target.value)} aria-label="Filter periode" disabled={!years.length}>
-            <option value="">Semua tahun</option>
-            {years.map((value) => <option key={value} value={value}>{value}</option>)}
-          </select>
+          <BidangSelect
+            value={year}
+            options={years.map((value) => ({ value: String(value), label: String(value) }))}
+            valueKey="value"
+            labelKey="label"
+            onChange={setYear}
+            placeholder="Semua tahun"
+            searchable={false}
+            disabled={!years.length}
+          />
         </div>
 
         {loading && (
@@ -404,14 +412,16 @@ function OrganizationPortfolioPage() {
           </div>
 
           <div className="portfolio-form-field">
-            <label htmlFor="portfolio-tahun">Tahun pelaksanaan</label>
-            <div className="portfolio-form-select">
-              <select id="portfolio-tahun" className="portfolio-form-input" name="tahun" value={form.tahun} onChange={updateField}>
-                <option value="">Pilih tahun</option>
-                {yearOptions.map((value) => <option key={value} value={value}>{value}</option>)}
-              </select>
-              <span className="portfolio-form-select__chevron" aria-hidden="true"><AdminIcon name="chevron-down" size={16} /></span>
-            </div>
+            <span className="portfolio-form-label">Tahun pelaksanaan</span>
+            <BidangSelect
+              value={form.tahun}
+              options={yearOptions.map((value) => ({ value: String(value), label: String(value) }))}
+              valueKey="value"
+              labelKey="label"
+              onChange={(tahun) => setForm((current) => ({ ...current, tahun }))}
+              placeholder="Pilih tahun"
+              searchable={false}
+            />
           </div>
 
           <div className="portfolio-form-field">
@@ -437,20 +447,21 @@ function OrganizationPortfolioPage() {
             <span className="portfolio-form-label">Dokumentasi</span>
             <label className="portfolio-form-dropzone">
               <input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onChange={chooseFile} />
-              <span className="portfolio-form-dropzone__icon"><AdminIcon name="upload-cloud" size={20} /></span>
+              {filePreviewUrl ? (
+                <button
+                  type="button"
+                  className="upload-image-preview"
+                  aria-label="Perbesar pratinjau dokumentasi"
+                  onClick={() => setLightbox({ images: [filePreviewUrl], index: 0 })}
+                >
+                  <img src={filePreviewUrl} alt="Pratinjau dokumentasi" />
+                </button>
+              ) : (
+                <span className="portfolio-form-dropzone__icon"><AdminIcon name="upload-cloud" size={20} /></span>
+              )}
               <strong>{file ? file.name : editing ? 'Unggah gambar baru (opsional)' : 'Unggah gambar'}</strong>
               <small>Format JPG atau PNG maks. 5MB</small>
             </label>
-            {filePreviewUrl && (
-              <button
-                type="button"
-                className="upload-image-preview"
-                aria-label="Perbesar pratinjau dokumentasi"
-                onClick={() => setLightbox({ images: [filePreviewUrl], index: 0 })}
-              >
-                <img src={filePreviewUrl} alt="Pratinjau dokumentasi" />
-              </button>
-            )}
           </div>
 
           {fieldError && <p className="portfolio-form-error" role="alert">{fieldError}</p>}

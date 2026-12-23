@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Swal from 'sweetalert2'
 import { PageIntro } from '../dashboard/DashboardSuperAdminPage.jsx'
 import { useAdminData } from '../../context/useAdminData.jsx'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
@@ -93,7 +94,8 @@ function UsersPage() {
     setActionError('')
     setDeactivatingId(user.id)
     try {
-      await updateUser(user.id, nextStatus)
+      const result = await updateUser(user.id, nextStatus)
+      Swal.fire({ icon: 'success', title: 'Berhasil', text: result?.message ?? `Akun Administrator Berhasil ${nextStatus === 'aktif' ? 'Diaktifkan' : 'Dinonaktifkan'}`, confirmButtonColor: '#2563eb' })
     } catch (err) {
       const message = err?.response?.data?.message || err?.message || `Gagal ${actionLabel} akun Administrator ${user.name}.`
       setActionError(message)

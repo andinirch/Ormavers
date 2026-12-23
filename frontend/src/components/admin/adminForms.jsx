@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Swal from 'sweetalert2'
 import { useAdminData } from '../../context/useAdminData.jsx'
 import AdminIcon from './AdminIcon.jsx'
 import PasswordInput from '../form/PasswordInput.jsx'
@@ -124,8 +125,9 @@ function UserForm({ onClose }) {
      setError('')
      setSubmitting(true)
      try {
-       await createUser({ name: form.name, username: form.username, password: form.password })
+       const result = await createUser({ name: form.name, username: form.username, password: form.password })
        onClose()
+       Swal.fire({ icon: 'success', title: 'Berhasil', text: result?.message ?? 'Akun Administrator Berhasil Ditambahkan', confirmButtonColor: '#2563eb' })
      } catch (err) {
        setError(err?.response?.data?.message || err?.message || 'Gagal menyimpan data pengguna.')
      } finally {
