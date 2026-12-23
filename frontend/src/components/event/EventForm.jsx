@@ -13,7 +13,7 @@ import EventLocationPicker from './EventLocationPicker.jsx'
 import ImageLightbox from '../ImageLightbox.jsx'
 import { useObjectUrls } from '../../hooks/useObjectUrl.js'
 import { assetUrl } from '../../api/api.js'
-import { nowWib, parseLocalDateTime } from '../../utils/eventStatus.js'
+import { hasEventStarted, nowWib, parseLocalDateTime } from '../../utils/eventStatus.js'
 
 const MAX_POSTERS = 3
 const MAX_POSTER_BYTES = 2 * 1024 * 1024
@@ -208,9 +208,14 @@ function EventForm({ organisasiPembuat = null,
     if (!values.judul.trim()) next.judul = 'Judul event wajib diisi.'
     if (!values.deskripsi.trim()) next.deskripsi = 'Deskripsi event wajib diisi.'
     if (!values.tanggal_event) next.tanggal_event = 'Tanggal event wajib diisi.'
-    else if (isChanged(values.tanggal_event, initialTanggal.current)) {
-      const eventDate = parseLocalDateTime(eventEndPayload)
-      if (eventDate && eventDate < nowWib()) next.tanggal_event = 'Tanggal event tidak boleh sebelum waktu sekarang.'
+    else if (values.tanggal_event < todayInputValue()) next.tanggal_event = 'Tanggal event tidak boleh sebelum hari ini.'
+    // Jam opsional; bila diisi, tidak boleh sudah lewat.
+    if (!next.tanggal_event) {
+      if (values.start_time) {
+        if (hasEventStarted(values)) next.start_time = 'Jam mulai event tidak boleh sebelum waktu saat ini.'
+      } else if (values.end_time && parseLocalDateTime(eventEndPayload) < nowWib()) {
+        next.end_time = 'Jam selesai event tidak boleh sebelum waktu saat ini.'
+      }
     }
     if (!values.id_kategori) next.id_kategori = 'Kategori event wajib dipilih.'
     else if (isCustomCategory && !values.tag.trim()) next.tag = 'Tag wajib diisi untuk kategori Lainnya.'

@@ -505,6 +505,7 @@ function OrganizationEventDetailPage() {
               <span className="is-ditolak">{counts.ditolak} ditolak</span>
             </div>
           </div>
+          {!hasEventStarted(event) && (
           <button
             type="button"
             className="event-primary-button"
@@ -512,6 +513,7 @@ function OrganizationEventDetailPage() {
           >
             <AdminIcon name="user-plus" size={16} /> Libatkan organisasi lain
           </button>
+          )}
         </header>
 
         <div className="event-collaboration-table-wrap">
