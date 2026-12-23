@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { getConversations } from '../api/chat.js'
-import { pushFloatingPopup, relativeTime } from '../components/notifications/useNotifications.js'
+import { pushFloatingPopup } from '../components/notifications/useNotifications.js'
 
 function unwrapData(result) {
   return result?.data ?? result
@@ -43,28 +43,8 @@ function popupFor(item, added) {
   }
 }
 
-// Baris untuk daftar lonceng: satu per percakapan yang punya pesan belum dibaca.
-function bellItemFor(item) {
-  const opponent = item?.lawan_bicara ?? item?.opponent ?? {}
-  const last = item?.pesan_terakhir ?? {}
-  const count = Number(item.jumlah_belum_dibaca) || 0
-  const name = opponent.nama || opponent.name || 'Percakapan'
-  return {
-    id: `chat-${conversationKey(item)}`,
-    isChat: true,
-    icon: 'message',
-    title: count > 1 ? `${count} pesan baru dari ${name}` : `Pesan baru dari ${name}`,
-    text: previewOf(item),
-    time: relativeTime(last.dikirim_pada || item.diperbarui_pada),
-    read: false,
-    group: 'today',
-    targetUrl: chatUrl(),
-  }
-}
-
 export default function useChatUnread(enabled = true) {
   const [unread, setUnread] = useState(0)
-  const [items, setItems] = useState([])
   const previousRef = useRef(null)
 
   useEffect(() => {
@@ -78,9 +58,6 @@ export default function useChatUnread(enabled = true) {
           setUnread(readUnread(result))
 
           const list = readList(result)
-          const nextItems = list.filter((item) => (Number(item.jumlah_belum_dibaca) || 0) > 0).map(bellItemFor)
-          setItems((prev) => (JSON.stringify(prev) === JSON.stringify(nextItems) ? prev : nextItems))
-
           // Pop up hanya untuk pesan yang masuk setelah pengecekan pertama,
           // dan tidak muncul saat pengguna sudah berada di halaman chat.
           const current = new Map(list.map((item) => [conversationKey(item), Number(item.jumlah_belum_dibaca) || 0]))
@@ -109,5 +86,5 @@ export default function useChatUnread(enabled = true) {
     }
   }, [enabled])
 
-  return { unread, items }
+  return { unread }
 }

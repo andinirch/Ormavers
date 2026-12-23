@@ -91,6 +91,12 @@
   font-size: .68rem;
 }
 
+.chat-message-sender {
+  color: var(--admin-text-muted);
+  font-size: .68rem;
+  font-weight: 700;
+}
+
 /* Layout chat: footer tetap terlihat, scroll hanya di panel chat */
 @media (min-width: 701px) {
   .verification-main:has(.chat-page) {

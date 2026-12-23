@@ -55,6 +55,18 @@ function dayLabel(value) {
   return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+// SKPL: selain Online, tampilkan "Terakhir aktif" beserta waktunya.
+function lastActiveLabel(value) {
+  const date = new Date(value ?? '')
+  if (Number.isNaN(date.getTime())) return 'Offline'
+  const time = messageTime(value)
+  const yesterday = new Date()
+  yesterday.setDate(yesterday.getDate() - 1)
+  if (date.toDateString() === new Date().toDateString()) return `Terakhir aktif hari ini, ${time}`
+  if (date.toDateString() === yesterday.toDateString()) return `Terakhir aktif kemarin, ${time}`
+  return `Terakhir aktif ${date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}, ${time}`
+}
+
 function opponentOf(item) {
   return item?.lawan_bicara ?? item?.opponent ?? {}
 }
@@ -111,14 +123,15 @@ function ChatPage() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
 
-  const loadConversations = async (selectFirst = false) => {
+  // Percakapan hanya terbuka sendiri bila sudah dipilih dari halaman lain (Kirim Pesan).
+  const loadConversations = async (openRequested = false) => {
     const result = await getConversations()
     const list = unwrapList(result)
     setConversations(list)
-    if (selectFirst && !selectedId && list[0]) {
-      const requestedId = location.state?.conversationId
-      const targetExists = requestedId && list.some((item) => String(conversationId(item)) === String(requestedId))
-      setSelectedId(targetExists ? requestedId : conversationId(list[0]))
+    const requestedId = location.state?.conversationId
+    if (openRequested && !selectedId && requestedId) {
+      const target = list.find((item) => String(conversationId(item)) === String(requestedId))
+      if (target) setSelectedId(conversationId(target))
     }
   }
 
@@ -214,7 +227,7 @@ function ChatPage() {
         <div className="chat-list">{loading ? <div className="chat-empty">Memuat percakapan...</div> : filtered.length ? filtered.map((item) => <button type="button" className={`chat-row${conversationId(item) === selectedId ? ' is-selected' : ''}`} key={conversationId(item)} onClick={() => setSelectedId(conversationId(item))}><ChatAvatar item={item} /><span className="chat-row-content"><strong>{opponentName(item)}</strong><small>{item.pesan_terakhir?.isi || item.pesan_terakhir?.pesan || 'Belum ada pesan'}</small></span><span className="chat-row-meta"><time>{formatTime(item.pesan_terakhir?.dikirim_pada || item.diperbarui_pada)}</time>{Number(item.jumlah_belum_dibaca) > 0 && <b>{item.jumlah_belum_dibaca}</b>}</span></button>) : <div className="chat-empty">Belum ada percakapan.</div>}</div>
       </section>
       <section className="chat-detail admin-panel" aria-label="Detail percakapan">
-        {opponent ? <><header className="chat-detail-header"><ChatAvatar item={opponent} large /><div><h2>{opponentName(opponent)}</h2><span className={opponent.status_online ? 'is-online' : ''}>{opponent.status_online ? 'Online' : 'Offline'}</span></div></header><div className="chat-messages">{detailLoading ? <div className="chat-empty">Memuat pesan...</div> : messages.length ? messages.flatMap((item, index) => { const outgoing = item.sisi_pengirim === activeConversation?.percakapan?.sisi_pengguna || item.is_milik_pengguna; const bubble = <div className={`chat-message ${outgoing ? 'is-outgoing' : 'is-incoming'}`} key={item.id_pesan || item.id}><div>{item.isi || item.isi_pesan}</div><time>{messageTime(item.dikirim_pada)}{outgoing && <ReadTick read={Boolean(item.sudah_dibaca || item.dibaca_pada)} />}</time></div>; const showDay = Boolean(dayKey(item.dikirim_pada)) && (index === 0 || dayKey(item.dikirim_pada) !== dayKey(messages[index - 1].dikirim_pada)); return showDay ? [<div className="chat-day" key={`day-${item.id_pesan || item.id}`}><span>{dayLabel(item.dikirim_pada)}</span></div>, bubble] : [bubble] }) : <div className="chat-empty">Belum ada pesan. Mulai percakapan dengan {opponentName(opponent)}.</div>}</div><form className="chat-composer" onSubmit={handleSend}><input value={message} onChange={(event) => setMessage(event.target.value)} placeholder={messages.length ? 'Tulis pesan...' : 'Tulis balasan...'} /><button className="admin-button" type="submit" disabled={sending || !message.trim()}>Kirim</button></form></> : <div className="chat-detail-empty"><AdminIcon name="message" size={36} /><strong>Pilih percakapan</strong><span>Pilih percakapan di sebelah kiri untuk mulai berkirim pesan.</span></div>}
+        {opponent ? <><header className="chat-detail-header"><ChatAvatar item={opponent} large /><div><h2>{opponentName(opponent)}</h2><span className={opponent.status_online ? 'is-online' : ''}>{opponent.status_online ? 'Online' : lastActiveLabel(opponent.terakhir_aktif)}</span></div></header><div className="chat-messages">{detailLoading ? <div className="chat-empty">Memuat pesan...</div> : messages.length ? messages.flatMap((item, index) => { const outgoing = item.sisi_pengirim === activeConversation?.percakapan?.sisi_pengguna || item.is_milik_pengguna; const bubble = <div className={`chat-message ${outgoing ? 'is-outgoing' : 'is-incoming'}`} key={item.id_pesan || item.id}>{item.sisi_pengirim === 'administrator' && item.nama_pengirim && <small className="chat-message-sender">{item.nama_pengirim}</small>}<div>{item.isi || item.isi_pesan}</div><time>{messageTime(item.dikirim_pada)}{outgoing && <ReadTick read={Boolean(item.sudah_dibaca || item.dibaca_pada)} />}</time></div>; const showDay = Boolean(dayKey(item.dikirim_pada)) && (index === 0 || dayKey(item.dikirim_pada) !== dayKey(messages[index - 1].dikirim_pada)); return showDay ? [<div className="chat-day" key={`day-${item.id_pesan || item.id}`}><span>{dayLabel(item.dikirim_pada)}</span></div>, bubble] : [bubble] }) : <div className="chat-empty">Belum ada pesan. Mulai percakapan dengan {opponentName(opponent)}.</div>}</div><form className="chat-composer" onSubmit={handleSend}><input value={message} onChange={(event) => setMessage(event.target.value)} placeholder={messages.length ? 'Tulis pesan...' : 'Tulis balasan...'} /><button className="admin-button" type="submit" disabled={sending || !message.trim()}>Kirim</button></form></> : <div className="chat-detail-empty"><AdminIcon name="message" size={36} /><strong>Pilih percakapan</strong><span>Pilih percakapan di sebelah kiri untuk mulai berkirim pesan.</span></div>}
       </section>
     </div>
   </main>

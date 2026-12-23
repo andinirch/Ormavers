@@ -432,7 +432,7 @@ export default function useNotifications() {
   }, [enqueuePopup])
 
   const markRead = async (item) => {
-    if (!item.read && item.id && !item.isChat) {
+    if (!item.read && item.id) {
       setItems((current) => current.map((entry) => (entry.id === item.id ? { ...entry, read: true } : entry)))
       setUnreadFromApi((count) => Math.max(0, count - 1))
       try {

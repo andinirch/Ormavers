@@ -85,18 +85,13 @@ function VerificationShell() {
   const activeContext = verificationContexts[contextKey]
   const isSuperAdmin = roleNames.includes('super_admin') || user?.peran === 'super_admin'
   const canSeeNotifications = roleNames.includes('akun_bem') || roleNames.includes('akun_hmj_ukm')
-  const { unread: chatUnread, items: chatNotifItems } = useChatUnread(canSeeNotifications)
+  const { unread: chatUnread } = useChatUnread(canSeeNotifications)
   const canUsePermission = (permission) => isSuperAdmin || !permission || permissions.includes(permission)
   const [organizationName, setOrganizationName] = useState(null)
   const [notifOpen, setNotifOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const bellRef = useRef(null)
-  const baseNotifications = useNotifications()
-  const notifications = {
-    ...baseNotifications,
-    items: [...chatNotifItems, ...baseNotifications.items],
-    unread: baseNotifications.unread + chatNotifItems.length,
-  }
+  const notifications = useNotifications()
   const { refresh: refreshNotifications } = notifications
 
   useEffect(() => {
