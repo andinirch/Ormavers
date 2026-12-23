@@ -130,6 +130,8 @@ function EventForm({ organisasiPembuat = null,
   const initialTanggal = useRef(values.tanggal_event)
   const initialPeriodeMulai = useRef(values.periode_mulai)
   const initialPeriodeSelesai = useRef(values.periode_selesai)
+  // Hanya Ubah Event yang boleh melewati nilai tak berubah; di Buat Event, nilai awal bisa berasal dari draf.
+  const isChanged = (value, initial) => !isEdit || value !== initial
   const [participants, setParticipants] = useState([])
   const [terundang, setTerundang] = useState([])
   const [terundangNama, setTerundangNama] = useState([])
@@ -206,7 +208,7 @@ function EventForm({ organisasiPembuat = null,
     if (!values.judul.trim()) next.judul = 'Judul event wajib diisi.'
     if (!values.deskripsi.trim()) next.deskripsi = 'Deskripsi event wajib diisi.'
     if (!values.tanggal_event) next.tanggal_event = 'Tanggal event wajib diisi.'
-    else if (values.tanggal_event !== initialTanggal.current) {
+    else if (isChanged(values.tanggal_event, initialTanggal.current)) {
       const eventDate = parseLocalDateTime(eventEndPayload)
       if (eventDate && eventDate < nowWib()) next.tanggal_event = 'Tanggal event tidak boleh sebelum waktu sekarang.'
     }
@@ -239,7 +241,7 @@ function EventForm({ organisasiPembuat = null,
     const formData = new FormData()
     formData.append('judul', values.judul.trim())
     formData.append('deskripsi', values.deskripsi.trim())
-    if (values.tanggal_event !== initialTanggal.current) {
+    if (isChanged(values.tanggal_event, initialTanggal.current)) {
       formData.append('tanggal_event', sliceDate(values.tanggal_event))
     }
     formData.append('start_time', sliceTime(values.start_time))
@@ -248,8 +250,8 @@ function EventForm({ organisasiPembuat = null,
     formData.append('latitude', values.latitude !== '' && values.latitude != null ? String(values.latitude) : '')
     formData.append('longitude', values.longitude !== '' && values.longitude != null ? String(values.longitude) : '')
     formData.append('tautan_pendaftaran', values.tautan_pendaftaran.trim())
-    if (values.periode_mulai && values.periode_mulai !== initialPeriodeMulai.current) formData.append('periode_mulai', normalizeDateTime(values.periode_mulai))
-    if (values.periode_selesai && values.periode_selesai !== initialPeriodeSelesai.current) formData.append('periode_selesai', normalizeDateTime(values.periode_selesai))
+    if (values.periode_mulai && isChanged(values.periode_mulai, initialPeriodeMulai.current)) formData.append('periode_mulai', normalizeDateTime(values.periode_mulai))
+    if (values.periode_selesai && isChanged(values.periode_selesai, initialPeriodeSelesai.current)) formData.append('periode_selesai', normalizeDateTime(values.periode_selesai))
     formData.append('jangkauan_publikasi', values.jangkauan_publikasi)
     if (isCustomCategory) {
       formData.append('tag', values.tag.trim())
