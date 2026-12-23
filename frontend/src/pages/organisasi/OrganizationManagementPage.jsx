@@ -26,6 +26,20 @@ function isBidangValid(draft) {
   return Boolean(draft?.id_bidang)
 }
 
+// BE menyimpan bidang "Lainnya" tanpa id_bidang, jadi diterjemahkan lagi untuk form.
+function normalizeIdentity(data) {
+  const identity = {
+    ...data,
+    logo: assetUrl(data.logo),
+    logo_universitas: assetUrl(data.logo_universitas),
+  }
+  if (data.is_custom_bidang) {
+    identity.id_bidang = CUSTOM_BIDANG
+    identity.nama_bidang_kustom = data.nama_bidang_kustom ?? data.nama_bidang ?? ''
+  }
+  return identity
+}
+
 function appendBidang(payload, draft) {
   if (isCustomBidang(draft)) {
     payload.append('id_bidang', CUSTOM_BIDANG)
@@ -74,15 +88,7 @@ function OrganizationManagementPage() {
       const identityData = identityResult.data ?? {}
       setDescription(descriptionResult.data?.deskripsi ?? '')
       setContacts(contactsResult.data?.kontak ?? contactsResult.data ?? [])
-      const normalizedIdentity = {
-        ...identityData,
-        logo: assetUrl(identityData.logo),
-        logo_universitas: assetUrl(identityData.logo_universitas),
-      }
-      if (identityData.is_custom_bidang) {
-        normalizedIdentity.id_bidang = CUSTOM_BIDANG
-        normalizedIdentity.nama_bidang_kustom = identityData.nama_bidang_kustom ?? identityData.nama_bidang ?? ''
-      }
+      const normalizedIdentity = normalizeIdentity(identityData)
       setIdentity(normalizedIdentity)
       setIdentityDraft(normalizedIdentity)
       setUniversityLogo(normalizedIdentity.logo_universitas ?? null)
@@ -226,12 +232,7 @@ function OrganizationManagementPage() {
       identityPayload.append('tanggal_berakhir_sk', identityDraft.tanggal_berakhir_sk)
       identityPayload.append('logo', file)
       const identityResult = await updateOrganizationIdentity(identityPayload)
-      const nextIdentity = identityResult.data ?? identityResult
-      const normalizedIdentity = {
-        ...nextIdentity,
-        logo: assetUrl(nextIdentity.logo),
-        logo_universitas: assetUrl(nextIdentity.logo_universitas),
-      }
+      const normalizedIdentity = normalizeIdentity(identityResult.data ?? identityResult)
       setIdentity(normalizedIdentity)
       setIdentityDraft(normalizedIdentity)
       setUniversityLogo(normalizedIdentity.logo_universitas || universityLogo)
@@ -280,12 +281,7 @@ function OrganizationManagementPage() {
       payload.append('tanggal_berakhir_sk', identityDraft.tanggal_berakhir_sk)
       payload.append('logo_universitas', file)
       const result = await updateOrganizationIdentity(payload)
-      const responseIdentity = result.data ?? result
-      const nextIdentity = {
-        ...responseIdentity,
-        logo: assetUrl(responseIdentity.logo),
-        logo_universitas: assetUrl(responseIdentity.logo_universitas),
-      }
+      const nextIdentity = normalizeIdentity(result.data ?? result)
       setIdentity(nextIdentity)
       setIdentityDraft(nextIdentity)
       setUniversityLogo(nextIdentity.logo_universitas || universityLogo)
@@ -316,12 +312,7 @@ function OrganizationManagementPage() {
       payload.append('tanggal_berakhir_sk', identityDraft.tanggal_berakhir_sk ?? '')
       if (identityLogoFile) payload.append('logo', identityLogoFile)
       const result = await updateOrganizationIdentity(payload)
-      const responseIdentity = result.data ?? result
-      const nextIdentity = {
-        ...responseIdentity,
-        logo: assetUrl(responseIdentity.logo),
-        logo_universitas: assetUrl(responseIdentity.logo_universitas),
-      }
+      const nextIdentity = normalizeIdentity(result.data ?? result)
       setIdentity(nextIdentity)
       setIdentityDraft(nextIdentity)
       setUniversityLogo(nextIdentity.logo_universitas || universityLogo)
