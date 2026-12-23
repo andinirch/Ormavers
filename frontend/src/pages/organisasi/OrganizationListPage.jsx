@@ -4,7 +4,7 @@ import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import BidangSelect from '../../components/BidangSelect.jsx'
 import { getBidangOrganisasi } from '../../api/organizationManagement.js'
-import { getDirectoryOrganizations, searchOrganizations } from '../../api/orgApi.js'
+import { getDirectoryOrganizations, getUniversitas, searchOrganizations } from '../../api/orgApi.js'
 import '../../styles/organization-directory.css'
 
 const ORG_TYPE_LABELS = {
@@ -53,8 +53,11 @@ function OrganizationListPage() {
       : pathname.startsWith('/verifikasi/')
         ? '/verifikasi/direktori'
         : '/direktori'
-  const organizationPath = (organizationId) => `${directoryPath}/universitas/${universityId}/organisasi/${organizationId}`
+  const organizationPath = (organization) => `${directoryPath}/universitas/${organization.university_id ?? universityId}/organisasi/${organization.id}`
   const [university, setUniversity] = useState(null)
+  const [universities, setUniversities] = useState([])
+  const [choice, setChoice] = useState({ from: universityId, value: universityId })
+  const selectedUniversity = choice.from === universityId ? choice.value : universityId
   const [organizations, setOrganizations] = useState([])
   const [type, setType] = useState('')
   const [field, setField] = useState('')
@@ -65,13 +68,14 @@ function OrganizationListPage() {
 
   useEffect(() => {
     let active = true
-    Promise.all([getDirectoryOrganizations(universityId), getBidangOrganisasi()])
-      .then(([result, fieldResult]) => {
+    Promise.all([getDirectoryOrganizations(universityId), getBidangOrganisasi(), getUniversitas()])
+      .then(([result, fieldResult, universityOptions]) => {
         if (!active) return
         const fieldData = fieldResult?.data
         const fieldItems = Array.isArray(fieldData) ? fieldData : fieldData?.bidang ?? fieldData?.data ?? []
         setUniversity(result.university)
         setFields(Array.isArray(fieldItems) ? fieldItems : [])
+        setUniversities(universityOptions)
       })
       .catch((requestError) => {
         if (active) setError(requestError.response?.data?.message ?? 'Daftar organisasi gagal dimuat.')
@@ -86,7 +90,7 @@ function OrganizationListPage() {
     const timer = setTimeout(() => {
       setLoading(true)
       setError('')
-      searchOrganizations({ keyword: query, id_universitas: universityId, jenis_organisasi: type, id_bidang: field })
+      searchOrganizations({ keyword: query, id_universitas: selectedUniversity, jenis_organisasi: type, id_bidang: field })
         .then((items) => { if (active) setOrganizations(items) })
         .catch((requestError) => {
           if (active) setError(requestError.response?.data?.message ?? 'Daftar organisasi gagal dimuat.')
@@ -100,16 +104,20 @@ function OrganizationListPage() {
       active = false
       clearTimeout(timer)
     }
-  }, [universityId, query, type, field])
+  }, [selectedUniversity, query, type, field])
+
+  const universityName = selectedUniversity
+    ? universities.find((item) => String(item.value) === String(selectedUniversity))?.label ?? university?.label
+    : 'Semua Universitas'
 
   return (
     <main className="organization-directory-main">
       <PageHeader
-        title={`Organisasi di ${university?.label ?? (loading ? 'Memuat...' : 'Kampus')}`}
+        title={`Organisasi di ${universityName ?? (loading ? 'Memuat...' : 'Kampus')}`}
         subtitle="Pilih organisasi mahasiswa untuk melihat informasi yang tersedia."
         breadcrumb={[
           { label: 'Direktori Organisasi', to: directoryPath },
-          university?.label ?? (loading ? 'Memuat...' : 'Kampus')
+          universityName ?? (loading ? 'Memuat...' : 'Kampus')
         ]}
         icon="building"
         backTo={directoryPath}
@@ -135,25 +143,23 @@ function OrganizationListPage() {
           </div>
         </label>
 
-        <label className="org-filter-group">
+        <div className="org-filter-group">
           <span className="org-filter-label">
             <AdminIcon name="university" size={14} />
             <span>Universitas</span>
           </span>
           <div className="org-filter-input-wrapper">
-            <input
-              type="text"
-              className="org-filter-input org-filter-input--locked"
-              value={university?.label ?? (loading ? 'Memuat...' : '')}
-              readOnly
-              disabled
-              title={university?.label ?? ''}
+            <BidangSelect
+              value={selectedUniversity}
+              options={universities}
+              valueKey="value"
+              labelKey="label"
+              onChange={(value) => setChoice({ from: universityId, value })}
+              placeholder="Semua universitas"
+              searchable={false}
             />
-            <span className="org-filter-input-icon org-filter-input-icon--right" aria-hidden="true">
-              <AdminIcon name="lock" size={16} />
-            </span>
           </div>
-        </label>
+        </div>
 
         <div className="org-filter-group">
           <span className="org-filter-label">
@@ -216,8 +222,14 @@ function OrganizationListPage() {
                   <AdminIcon name={(organization.type || organization.organization_type) === 'BEM' ? 'landmark' : 'user-group'} size={15} />
                   <span>{formatOrgTypeFull(organization.type || organization.organization_type)}</span>
                 </p>
+                {!selectedUniversity && organization.nama_universitas && (
+                  <p className="org-list-card__field">
+                    <AdminIcon name="university" size={15} />
+                    <span>{organization.nama_universitas}</span>
+                  </p>
+                )}
               </div>
-              <Link className="org-list-card__btn" to={organizationPath(organization.id)}>
+              <Link className="org-list-card__btn" to={organizationPath(organization)}>
                 Lihat profil <span aria-hidden="true">→</span>
               </Link>
             </article>
