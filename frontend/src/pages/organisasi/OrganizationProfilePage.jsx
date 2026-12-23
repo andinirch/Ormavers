@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { getProfile, updatePassword, updateProfile, uploadProfilePhoto } from '../../api/profile.js'
 
@@ -12,6 +12,9 @@ import PageHeader from '../../components/PageHeader.jsx'
 import DataVerifikasiPemulihanCard from '../../components/profile/DataVerifikasiPemulihanCard.jsx'
 import { useObjectUrl } from '../../hooks/useObjectUrl.js'
 import '../../styles/profile.css'
+
+const PHOTO_TYPES = ['image/jpeg', 'image/png']
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024
 
 function resolveAssetUrl(url) {
   if (!url) return null
@@ -108,7 +111,11 @@ function OrganizationProfilePage() {
   })
   const [photoUrl, setPhotoUrl] = useState(null)
   const [pendingPhotoFile, setPendingPhotoFile] = useState(null)
-  const pendingPhotoUrl = useObjectUrl(pendingPhotoFile)
+  const photoInputRef = useRef(null)
+  const [photoSaving, setPhotoSaving] = useState(false)
+  const [previewFailed, setPreviewFailed] = useState(false)
+  // Berkas yang bukan gambar tidak dipratinjau, agar foto yang sedang tampil tidak ikut hilang.
+  const pendingPhotoUrl = useObjectUrl(PHOTO_TYPES.includes(pendingPhotoFile?.type) ? pendingPhotoFile : null)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [organizationDetail, setOrganizationDetail] = useState(null)
   const [organizations, setOrganizations] = useState([])
@@ -181,39 +188,41 @@ function OrganizationProfilePage() {
     }
   }
 
-  const handlePhotoChange = async (event) => {
+  const openPhotoPicker = () => photoInputRef.current?.click()
+
+  const choosePhoto = (event) => {
     const input = event.target
     const file = input.files?.[0]
+    input.value = ''
     if (!file) return
+    setPreviewFailed(false)
+    setPendingPhotoFile(file)
+  }
 
-    const acceptedTypes = ['image/jpeg', 'image/png']
-    const maxBytes = 2 * 1024 * 1024
-    if (!acceptedTypes.includes(file.type)) {
-      await Swal.fire({ icon: 'warning', title: 'Format tidak didukung', text: 'Foto harus berformat JPG, JPEG, atau PNG.', confirmButtonColor: '#2563eb' })
-      input.value = ''
-      return
-    }
-    if (file.size > maxBytes) {
-      await Swal.fire({ icon: 'warning', title: 'Ukuran terlalu besar', text: 'Ukuran foto maksimal 2 MB.', confirmButtonColor: '#2563eb' })
-      input.value = ''
-      return
-    }
+  // Foto baru diperiksa dan disimpan setelah tombol Simpan Foto ditekan (SKPL 1-09); kalimat pesannya sama dengan BE.
+  // Bila gagal, pilihan dipertahankan agar pengguna bisa mengganti foto atau menyimpan ulang.
+  const savePhoto = async () => {
+    const file = pendingPhotoFile
+    if (!file) return
+    const reject = (title, text) => Swal.fire({ icon: 'warning', title, text, confirmButtonColor: '#2563eb' })
+    if (!PHOTO_TYPES.includes(file.type)) return reject('Format tidak didukung', 'Foto harus berformat JPG, JPEG, atau PNG')
+    if (file.size > MAX_PHOTO_BYTES) return reject('Ukuran terlalu besar', 'Ukuran foto maksimal 2 MB')
 
     setSaving(true)
-    setPendingPhotoFile(file)
+    setPhotoSaving(true)
     try {
       const result = await uploadProfilePhoto(file)
       const nextUrl = resolveAssetUrl(result?.data?.foto_profil_url ?? result?.foto_profil_url)
       if (photoUrl?.startsWith('blob:')) URL.revokeObjectURL(photoUrl)
       setPhotoUrl(nextUrl || URL.createObjectURL(file))
-      await refreshUser()
-      await Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Foto profil berhasil diubah.', confirmButtonColor: '#2563eb' })
-    } catch (error) {
-      await Swal.fire({ icon: 'error', title: 'Gagal mengunggah foto', text: error.response?.data?.message ?? error.response?.data?.errors?.foto?.[0] ?? error.message ?? 'Foto profil gagal diubah.', confirmButtonColor: '#2563eb' })
-    } finally {
-      input.value = ''
       setPendingPhotoFile(null)
+      await refreshUser()
+      await Swal.fire({ icon: 'success', title: 'Berhasil', text: result?.message ?? 'Foto Profil Berhasil Diubah', confirmButtonColor: '#2563eb' })
+    } catch (error) {
+      await Swal.fire({ icon: 'error', title: 'Gagal mengunggah foto', text: error.response?.data?.errors?.foto?.[0] ?? error.response?.data?.message ?? error.message ?? 'Foto profil gagal diubah.', confirmButtonColor: '#2563eb' })
+    } finally {
       setSaving(false)
+      setPhotoSaving(false)
     }
   }
   useEffect(() => {
@@ -323,7 +332,12 @@ function OrganizationProfilePage() {
         { label: 'Tahun berdiri organisasi', value: recoveryData.tahun_berdiri },
         { label: 'Nama restoran favorit', value: recoveryData.nama_restoran_favorit },
       ]
-  const displayPhotoUrl = pendingPhotoUrl || photoUrl
+  // Selama belum disimpan, foto pilihan hanya pratinjau di kartu ini; foto tersimpan tidak berubah.
+  const isChoosingPhoto = Boolean(pendingPhotoFile)
+  const avatarUrl = (!previewFailed && pendingPhotoUrl) || photoUrl
+  const avatarContent = avatarUrl
+    ? <img src={avatarUrl} alt={isChoosingPhoto ? 'Pratinjau foto profil' : 'Foto profil'} onError={() => (avatarUrl === pendingPhotoUrl ? setPreviewFailed(true) : setPhotoUrl(null))} />
+    : initials
 
   const content = (
     <main className="admin-page profile-page">
@@ -344,7 +358,26 @@ function OrganizationProfilePage() {
       {!profileLoading && (
       <div className="profile-layout">
         <div className="profile-side">
-          <section className="profile-card profile-summary"><div className="profile-avatar">{displayPhotoUrl ? <button type="button" className="profile-avatar__zoom image-zoom-trigger" aria-label="Perbesar foto profil" onClick={() => setLightboxOpen(true)}><img src={displayPhotoUrl} alt="Foto profil" onError={() => setPhotoUrl(null)} /></button> : initials}</div><h2>{displayName}</h2><span className={`profile-role${key === 'anggota' ? ' profile-role--member' : ''}`}>{key === 'anggota' && <span className="profile-role__dot" aria-hidden="true" />}{roleName}</span><label className="profile-button profile-button--outline"><CameraIcon /> Ubah foto profil<input className="profile-photo-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onChange={handlePhotoChange} disabled={saving} /></label><small>JPG/JPEG/PNG · Maks. 2 MB</small></section>
+          <section className="profile-card profile-summary">
+            <div className="profile-photo">
+              <div className="profile-avatar">
+                {isChoosingPhoto
+                  ? <button type="button" className="profile-avatar__zoom profile-avatar__change" aria-label="Ubah Foto Profil" title="Pilih foto lain" onClick={openPhotoPicker} disabled={saving}>{avatarContent}</button>
+                  : photoUrl
+                    ? <button type="button" className="profile-avatar__zoom image-zoom-trigger" aria-label="Perbesar foto profil" onClick={() => setLightboxOpen(true)}>{avatarContent}</button>
+                    : initials}
+              </div>
+            </div>
+            <h2>{displayName}</h2>
+            <span className={`profile-role${key === 'anggota' ? ' profile-role--member' : ''}`}>{key === 'anggota' && <span className="profile-role__dot" aria-hidden="true" />}{roleName}</span>
+            <input ref={photoInputRef} className="profile-photo-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" tabIndex={-1} aria-hidden="true" onChange={choosePhoto} />
+            <button type="button" className={`profile-button profile-photo__action${isChoosingPhoto ? '' : ' profile-button--outline'}`} onClick={isChoosingPhoto ? savePhoto : openPhotoPicker} disabled={saving}>
+              {isChoosingPhoto
+                ? <><AdminIcon name="save" /> {photoSaving ? 'Menyimpan...' : 'Simpan Foto'}</>
+                : <><CameraIcon /> Ubah Foto Profil</>}
+            </button>
+            <small>JPG/JPEG/PNG · Maks. 2 MB</small>
+          </section>
           <section className={`profile-card profile-organization${key === 'anggota' ? ' profile-organization--member' : ''}`}><header className="profile-organization__heading"><h2><OrganizationIcon /> Organisasi</h2></header>{key === 'anggota' ? (memberList.length > 0 ? <div className="profile-member-org-list">{memberList.map(renderMemberItem)}</div> : <p className="profile-empty-state">Data organisasi yang diikuti belum tersedia.</p>) : Object.entries(organization).map(([label, value]) => <div className="profile-detail" key={label}><small>{organizationLabels[label] ?? label}</small><strong>{value}</strong></div>)}</section>
 
         </div>
@@ -356,9 +389,9 @@ function OrganizationProfilePage() {
          </div>
        </div>
       )}
-      {lightboxOpen && displayPhotoUrl && (
+      {lightboxOpen && photoUrl && (
         <ImageLightbox
-          src={displayPhotoUrl}
+          src={photoUrl}
           alt="Foto profil"
           onClose={() => setLightboxOpen(false)}
         />
