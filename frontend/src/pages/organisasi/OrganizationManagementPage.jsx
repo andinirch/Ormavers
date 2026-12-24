@@ -1,5 +1,5 @@
 import BidangSelect from '../../components/BidangSelect.jsx'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Swal from 'sweetalert2'
 import { assetUrl } from '../../api/api.js'
 
@@ -58,7 +58,8 @@ function OrganizationManagementPage() {
   const [universityLogo, setUniversityLogo] = useState(null)
   const [identity, setIdentity] = useState({ id_bidang: '', alamat: '', tanggal_mulai_sk: '', tanggal_berakhir_sk: '', logo: null, logo_universitas: null })
   const [identityDraft, setIdentityDraft] = useState(null)
-  const [identityLogoFile, setIdentityLogoFile] = useState(null)
+  const logoInputRef = useRef(null)
+  const universityLogoInputRef = useRef(null)
   const [bidangOptions, setBidangOptions] = useState([])
   const [bidangError, setBidangError] = useState('')
   const [editingDescription, setEditingDescription] = useState(false)
@@ -72,8 +73,9 @@ function OrganizationManagementPage() {
   const [lightbox, setLightbox] = useState(null)
   const [pendingLogoFile, setPendingLogoFile] = useState(null)
   const [pendingUniversityLogoFile, setPendingUniversityLogoFile] = useState(null)
-  const pendingLogoUrl = useObjectUrl(pendingLogoFile)
-  const pendingUniversityLogoUrl = useObjectUrl(pendingUniversityLogoFile)
+  // Hanya berkas gambar yang dipratinjau.
+  const pendingLogoUrl = useObjectUrl(pendingLogoFile?.type.startsWith('image/') ? pendingLogoFile : null)
+  const pendingUniversityLogoUrl = useObjectUrl(pendingUniversityLogoFile?.type.startsWith('image/') ? pendingUniversityLogoFile : null)
 
   const loadData = async () => {
     setLoading(true)
@@ -200,107 +202,35 @@ function OrganizationManagementPage() {
   }
 
 
-  const handleProfilePhotoChange = async (event) => {
+  // Logo yang dipilih baru tersimpan lewat "Simpan perubahan" bersama isian identitas lain (SKPL 1-17).
+  const chooseLogo = (setFile) => (event) => {
     const input = event.target
     const file = input.files?.[0]
+    input.value = ''
     if (!file) return
-
-    if (file.type !== 'image/jpeg') {
-      await Swal.fire({ icon: 'warning', title: 'Format tidak didukung', text: 'Logo harus berformat JPG atau JPEG.', confirmButtonColor: '#2563eb' })
-      input.value = ''
-      return
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      await Swal.fire({ icon: 'warning', title: 'Ukuran terlalu besar', text: 'Ukuran foto maksimal 2 MB.', confirmButtonColor: '#2563eb' })
-      input.value = ''
-      return
-    }
-
-    if (!isBidangValid(identityDraft) || !identityDraft?.alamat || !identityDraft?.tanggal_mulai_sk || !identityDraft?.tanggal_berakhir_sk) {
-      await Swal.fire({ icon: 'warning', title: 'Lengkapi identitas organisasi', text: 'Bidang, alamat, dan periode SK wajib diisi sebelum foto dijadikan logo organisasi.', confirmButtonColor: '#2563eb' })
-      input.value = ''
-      return
-    }
-
-    setSaving(true)
-    setPendingLogoFile(file)
-    try {
-      const identityPayload = new FormData()
-      appendBidang(identityPayload, identityDraft)
-      identityPayload.append('alamat', identityDraft.alamat)
-      identityPayload.append('tanggal_mulai_sk', identityDraft.tanggal_mulai_sk)
-      identityPayload.append('tanggal_berakhir_sk', identityDraft.tanggal_berakhir_sk)
-      identityPayload.append('logo', file)
-      const identityResult = await updateOrganizationIdentity(identityPayload)
-      const normalizedIdentity = normalizeIdentity(identityResult.data ?? identityResult)
-      setIdentity(normalizedIdentity)
-      setIdentityDraft(normalizedIdentity)
-      setUniversityLogo(normalizedIdentity.logo_universitas || universityLogo)
-      clearOrganizationCaches()
-      await Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Logo organisasi berhasil diubah.', confirmButtonColor: '#2563eb' })
-    } catch (requestError) {
-      const validationErrors = requestError.response?.data?.errors
-      const detail = validationErrors ? Object.values(validationErrors).flat().join('\\n') : requestError.response?.data?.message
-      await Swal.fire({ icon: 'error', title: 'Gagal mengunggah foto', text: detail ?? 'Foto profil gagal diubah.', confirmButtonColor: '#2563eb' })
-    } finally {
-      input.value = ''
-      setPendingLogoFile(null)
-      setSaving(false)
-    }
+    setFile(file)
+    setEditingIdentity(true)
   }
 
-  const handleUniversityLogoChange = async (event) => {
-    const input = event.target
-    const file = input.files?.[0]
-    if (!file) return
+  const handleProfilePhotoChange = chooseLogo(setPendingLogoFile)
+  const handleUniversityLogoChange = chooseLogo(setPendingUniversityLogoFile)
 
-    if (file.type !== 'image/jpeg') {
-      await Swal.fire({ icon: 'warning', title: 'Format tidak didukung', text: 'Logo universitas harus berformat JPG atau JPEG.', confirmButtonColor: '#2563eb' })
-      input.value = ''
-      return
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      await Swal.fire({ icon: 'warning', title: 'Ukuran terlalu besar', text: 'Ukuran logo universitas maksimal 2 MB.', confirmButtonColor: '#2563eb' })
-      input.value = ''
-      return
-    }
-
-    if (!isBidangValid(identityDraft) || !identityDraft?.alamat || !identityDraft?.tanggal_mulai_sk || !identityDraft?.tanggal_berakhir_sk) {
-      await Swal.fire({ icon: 'warning', title: 'Lengkapi identitas organisasi', text: 'Bidang, alamat, dan periode SK wajib diisi sebelum mengunggah logo universitas.', confirmButtonColor: '#2563eb' })
-      input.value = ''
-      return
-    }
-
-    setSaving(true)
-    setPendingUniversityLogoFile(file)
-    try {
-      const payload = new FormData()
-      appendBidang(payload, identityDraft)
-      payload.append('alamat', identityDraft.alamat)
-      payload.append('tanggal_mulai_sk', identityDraft.tanggal_mulai_sk)
-      payload.append('tanggal_berakhir_sk', identityDraft.tanggal_berakhir_sk)
-      payload.append('logo_universitas', file)
-      const result = await updateOrganizationIdentity(payload)
-      const nextIdentity = normalizeIdentity(result.data ?? result)
-      setIdentity(nextIdentity)
-      setIdentityDraft(nextIdentity)
-      setUniversityLogo(nextIdentity.logo_universitas || universityLogo)
-      clearOrganizationCaches()
-      await Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Logo universitas berhasil diubah.', confirmButtonColor: '#2563eb' })
-    } catch (requestError) {
-      const validationErrors = requestError.response?.data?.errors
-      const detail = validationErrors ? Object.values(validationErrors).flat().join('\n') : requestError.response?.data?.message
-      await Swal.fire({ icon: 'error', title: 'Gagal mengunggah logo universitas', text: detail ?? 'Logo universitas gagal diubah.', confirmButtonColor: '#2563eb' })
-    } finally {
-      input.value = ''
-      setPendingUniversityLogoFile(null)
-      setSaving(false)
-    }
+  const logoProblem = (file, label, sizeMessage) => {
+    if (!file) return null
+    if (file.type !== 'image/jpeg') return { title: 'Format tidak didukung', text: `${label} harus berformat JPG atau JPEG.` }
+    if (file.size > 2 * 1024 * 1024) return { title: 'Ukuran terlalu besar', text: sizeMessage }
+    return null
   }
 
   const saveIdentity = async () => {
     if (!isBidangValid(identityDraft) || !identityDraft?.alamat || !identityDraft?.tanggal_mulai_sk || !identityDraft?.tanggal_berakhir_sk) {
       await Swal.fire({ icon: 'warning', title: 'Data belum lengkap', text: 'Bidang, alamat, dan periode SK wajib diisi.', confirmButtonColor: '#2563eb' })
+      return
+    }
+    const problem = logoProblem(pendingLogoFile, 'Logo', 'Ukuran file logo maksimal 2048 KB (2 MB).')
+      ?? logoProblem(pendingUniversityLogoFile, 'Logo universitas', 'Ukuran file logo universitas maksimal 2048 KB (2 MB).')
+    if (problem) {
+      await Swal.fire({ icon: 'warning', ...problem, confirmButtonColor: '#2563eb' })
       return
     }
     setSaving(true)
@@ -310,16 +240,18 @@ function OrganizationManagementPage() {
       payload.append('alamat', identityDraft.alamat ?? '')
       payload.append('tanggal_mulai_sk', identityDraft.tanggal_mulai_sk ?? '')
       payload.append('tanggal_berakhir_sk', identityDraft.tanggal_berakhir_sk ?? '')
-      if (identityLogoFile) payload.append('logo', identityLogoFile)
+      if (pendingLogoFile) payload.append('logo', pendingLogoFile)
+      if (pendingUniversityLogoFile) payload.append('logo_universitas', pendingUniversityLogoFile)
       const result = await updateOrganizationIdentity(payload)
       const nextIdentity = normalizeIdentity(result.data ?? result)
       setIdentity(nextIdentity)
       setIdentityDraft(nextIdentity)
       setUniversityLogo(nextIdentity.logo_universitas || universityLogo)
       clearOrganizationCaches()
-      setIdentityLogoFile(null)
+      setPendingLogoFile(null)
+      setPendingUniversityLogoFile(null)
       setEditingIdentity(false)
-      await Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Identitas organisasi berhasil disimpan.', confirmButtonColor: '#2563eb' })
+      await Swal.fire({ icon: 'success', title: 'Berhasil', text: result?.message ?? 'Identitas organisasi berhasil diperbarui', confirmButtonColor: '#2563eb' })
     } catch (requestError) {
       const validationErrors = requestError.response?.data?.errors
       const detail = validationErrors
@@ -349,7 +281,11 @@ function OrganizationManagementPage() {
     {!loading && error && <div className="organization-management-state organization-management-state--error">{error}</div>}
     {!loading && !error && <div className="organization-management-layout">
       <aside className="organization-management-sidebar">
-        <section className="organization-management-card organization-management-summary"><div className="organization-management-avatar">{profileLogoUrl ? <button type="button" className="organization-management-avatar__zoom image-zoom-trigger" aria-label="Perbesar logo organisasi" onClick={() => setLightbox({ images: [profileLogoUrl], index: 0 })}><img src={profileLogoUrl} alt="Logo organisasi" /></button> : (organizationName ? organizationName.slice(0, 2).toUpperCase() : 'OR')}</div><h2>{organizationName || 'Organisasi'}</h2><span>Akun Organisasi</span><label className="organization-management-upload">Ubah logo organisasi<input type="file" accept=".jpg,.jpeg,image/jpeg" onChange={handleProfilePhotoChange} disabled={saving} /></label><small>JPG/JPEG · Maks. 2 MB</small></section>
+        <section className="organization-management-card organization-management-summary"><div className="organization-management-avatar">{profileLogoUrl ? <button type="button" className={`organization-management-avatar__zoom${pendingLogoUrl ? '' : ' image-zoom-trigger'}`} aria-label={pendingLogoUrl ? 'Pilih logo organisasi lain' : 'Perbesar logo organisasi'} onClick={() => (pendingLogoUrl ? logoInputRef.current?.click() : setLightbox({ images: [profileLogoUrl], index: 0 }))}><img src={profileLogoUrl} alt="Logo organisasi" /></button> : (organizationName ? organizationName.slice(0, 2).toUpperCase() : 'OR')}</div><h2>{organizationName || 'Organisasi'}</h2><span>Akun Organisasi</span><label className="organization-management-upload" style={pendingLogoUrl ? { display: 'none' } : undefined}>Ubah logo organisasi<input ref={logoInputRef} type="file" accept=".jpg,.jpeg,image/jpeg" onChange={handleProfilePhotoChange} disabled={saving} /></label>{pendingLogoFile && (
+            <button type="button" className="organization-logo-save" onClick={saveIdentity} disabled={saving}>
+              <AdminIcon name="save" size={15} /> Simpan perubahan
+            </button>
+          )}<small>JPG/JPEG · Maks. 2 MB</small></section>
         {!isHmjUkm && (
           <section className="organization-management-card organization-logo-card">
             <header className="organization-logo-card__header">
@@ -361,9 +297,9 @@ function OrganizationManagementPage() {
                  ? (
                    <button
                      type="button"
-                     className="organization-logo-card__zoom image-zoom-trigger"
-                     aria-label="Perbesar logo universitas"
-                     onClick={() => setLightbox({ images: [universityLogoUrl], index: 0 })}
+                     className={`organization-logo-card__zoom${pendingUniversityLogoUrl ? '' : ' image-zoom-trigger'}`}
+                     aria-label={pendingUniversityLogoUrl ? 'Pilih logo universitas lain' : 'Perbesar logo universitas'}
+                     onClick={() => (pendingUniversityLogoUrl ? universityLogoInputRef.current?.click() : setLightbox({ images: [universityLogoUrl], index: 0 }))}
                    >
                      <img className="organization-logo-card__image" src={universityLogoUrl} alt="Logo universitas" />
                    </button>
@@ -374,11 +310,16 @@ function OrganizationManagementPage() {
                    </>}
             </div>
              {!isHmjUkm && (
-               <label className="organization-logo-card__upload">
+               <label className="organization-logo-card__upload" style={pendingUniversityLogoUrl ? { display: 'none' } : undefined}>
                  <AdminIcon name="upload-cloud" size={18} /> Ubah logo universitas
-                  <input type="file" accept=".jpg,.jpeg,image/jpeg" disabled={saving} onChange={handleUniversityLogoChange} />
+                  <input ref={universityLogoInputRef} type="file" accept=".jpg,.jpeg,image/jpeg" disabled={saving} onChange={handleUniversityLogoChange} />
                </label>
              )}
+             {pendingUniversityLogoFile && (
+            <button type="button" className="organization-logo-save" onClick={saveIdentity} disabled={saving}>
+              <AdminIcon name="save" size={15} /> Simpan perubahan
+            </button>
+          )}
              <small className="organization-logo-card__note">JPG/JPEG, maksimal 2 MB</small>
           </section>
         )}
@@ -486,7 +427,7 @@ value={identityDraft?.alamat ?? ''}
             </div>
           </div>
           <div className="organization-management-actions">
-            <button type="button" className="organization-management-secondary" onClick={() => { setIdentityDraft(identity); setEditingIdentity(true) }} disabled={saving}>
+            <button type="button" className="organization-management-secondary" onClick={() => { setIdentityDraft(identity); setPendingLogoFile(null); setPendingUniversityLogoFile(null); setEditingIdentity(true) }} disabled={saving}>
               <AdminIcon name="edit" size={14} /> Ubah
             </button>
             <button type="button" onClick={saveIdentity} disabled={!editingIdentity || saving}>
