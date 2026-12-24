@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import BidangSelect from '../../components/BidangSelect.jsx'
@@ -38,12 +38,7 @@ function OrganizationLogo({ organization }) {
   )
 }
 
-function CollaborationIcon() {
-  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07.07l2-2a5 5 0 0 0-7.07-7.07l-1.15 1.15" /><path d="M14 11a5 5 0 0 0-7.07-.07l-2 2A5 5 0 0 0 12 20l1.15-1.15" /></svg>
-}
-
 function OrganizationListPage() {
-  const navigate = useNavigate()
   const { pathname } = useLocation()
   const { universityId } = useParams()
   const directoryPath = pathname.startsWith('/superadmin/')
@@ -247,17 +242,6 @@ function OrganizationListPage() {
           ))}
         </section>
       )}
-
-      <section className="organization-collaboration-card" aria-label="Usulan kolaborasi">
-        <div className="organization-collaboration-card__icon"><CollaborationIcon /></div>
-        <div className="organization-collaboration-card__copy">
-          <h2>Ingin Mengajukan Kolaborasi Antar-Kampus?</h2>
-          <p>Hubungkan HMJ/UKM Anda dengan delegasi Universitas Muhammadiyah se-Jawa Timur.</p>
-        </div>
-        <button type="button" onClick={() => navigate('/verifikasi/kelola-event/baru')}>
-          <CollaborationIcon /> Buat Usulan Kolaborasi
-        </button>
-      </section>
     </main>
   )
 }
