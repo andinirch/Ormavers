@@ -12,7 +12,7 @@ import EventLocationPicker from '../../components/event/EventLocationPicker.jsx'
 import { assetUrl } from '../../api/api.js'
 import { deleteEvent, getEventDetail } from '../../api/eventManagement.js'
 import { cancelCollaboration, cancelInvitation, getEventInvitations } from '../../api/eventInvitation.js'
-import { getModerationLock, hasEventStarted, resolveEventStatus } from '../../utils/eventStatus.js'
+import { getModerationLock, resolveEventStatus } from '../../utils/eventStatus.js'
 import { getMyRegistrationStatus } from '../../api/registrationStatusApi.js'
 import { pushFloatingPopup } from '../../components/notifications/useNotifications.js'
 import '../../styles/event-management.css'
@@ -472,7 +472,7 @@ function OrganizationEventDetailPage() {
 
           {isPembuat && (
           <div className="event-detail-management-actions">
-            {!hasEventStarted(event) && (moderationLock ? (
+            {!event.sudah_dimulai && (moderationLock ? (
               <button type="button" className="event-card__btn is-neutral" onClick={() => Swal.fire({ icon: 'error', title: 'Gagal mengubah', text: moderationLock.editMessage, confirmButtonColor: '#2563eb' })}>
                 <AdminIcon name="edit" size={16} /> Ubah
               </button>
@@ -506,7 +506,7 @@ function OrganizationEventDetailPage() {
               <span className="is-ditolak">{counts.ditolak} ditolak</span>
             </div>
           </div>
-          {!hasEventStarted(event) && (
+          {!event.sudah_dimulai && (
           <button
             type="button"
             className="event-primary-button"

@@ -5,7 +5,7 @@ import AdminIcon from '../admin/AdminIcon.jsx'
 import ImageWithFallback from '../ImageWithFallback.jsx'
 import ImageLightbox from '../ImageLightbox.jsx'
 import { assetUrl } from '../../api/api.js'
-import { getModerationLock, hasEventStarted, resolveEventStatus } from '../../utils/eventStatus.js'
+import { getModerationLock, resolveEventStatus } from '../../utils/eventStatus.js'
 
 const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
@@ -103,7 +103,7 @@ function EventCard({
         <div className="event-card__actions">
           <div className="event-card__actions-left">
             {detailTo ? <Link to={detailTo} className="event-card__btn is-neutral"><AdminIcon name="eye" size={16} /> Detail</Link> : <button type="button" className="event-card__btn is-neutral" disabled title="Detail event akan tersedia pada tahap berikutnya"><AdminIcon name="eye" size={16} /> Detail</button>}
-            {isPembuat && !hasEventStarted(event) && (moderationLock ? (
+            {isPembuat && !event.sudahDimulai && (moderationLock ? (
               <button type="button" className="event-card__btn is-neutral" onClick={() => Swal.fire({ icon: 'error', title: 'Gagal mengubah', text: moderationLock.editMessage, confirmButtonColor: '#2563eb' })}>
                 <AdminIcon name="edit" size={16} /> Ubah
               </button>
