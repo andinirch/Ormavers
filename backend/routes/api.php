@@ -8,6 +8,7 @@ use App\Http\Controllers\LupaPasswordController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\VerifikasiAnggotaController;
+use App\Http\Controllers\PublicEventController;
 use App\Http\Controllers\PublicOrganisasiController;
 use App\Http\Controllers\RegistrasiAnggotaController;
 use App\Http\Controllers\RegistrasiBemController;
@@ -60,6 +61,9 @@ Route::get('/public/bem/{id}/organisasi', [PublicOrganisasiController::class, 'o
 
 Route::get('/public/universitas/{id_universitas}/organisasi-lengkap', [PublicOrganisasiController::class, 'organisasiBerdasarkanUniversitas'])
     ->whereNumber('id_universitas')
+    ->middleware('throttle:300,1');
+
+Route::get('/public/events', [PublicEventController::class, 'terbaru'])
     ->middleware('throttle:300,1');
 
 Route::post('/auth/login', [AuthController::class, 'login'])
