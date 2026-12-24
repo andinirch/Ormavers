@@ -124,7 +124,7 @@ const JENIS_ORG_OPTIONS = [
   { value: 'undangan', label: 'Undangan' },
 ]
 
-function JenisOrgDropdown({ terkunci = false, value, onChange, label }) {
+function JenisOrgDropdown({ value, onChange, label }) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef(null)
   const selected = JENIS_ORG_OPTIONS.find((o) => o.value === value)
@@ -140,8 +140,8 @@ function JenisOrgDropdown({ terkunci = false, value, onChange, label }) {
   return (
     <div className="event-category-dropdown" ref={containerRef}>
       <button type="button" className={`event-category-dropdown__trigger form-input${isOpen ? ' is-open' : ''}`}
-        onClick={() => !terkunci && setIsOpen((o) => !o)} disabled={terkunci} aria-label={label}>
-        <span className={`event-category-dropdown__label${selected ? '' : ' is-placeholder'}`}>{terkunci ? 'Sudah diundang' : (selected ? selected.label : 'Pilih jenis')}</span>
+        onClick={() => setIsOpen((o) => !o)} aria-label={label}>
+        <span className={`event-category-dropdown__label${selected ? '' : ' is-placeholder'}`}>{selected ? selected.label : 'Pilih jenis'}</span>
         <span className={`event-category-dropdown__chevron${isOpen ? ' is-open' : ''}`} aria-hidden="true">▾</span>
       </button>
       {isOpen && (
@@ -201,7 +201,6 @@ function EventOrganizationPicker({ selected, onChange, organisasiPembuat = null,
   const [universitasId, setUniversitasId] = useState('')
   const [jenisFilter, setJenisFilter] = useState('')
   const [results, setResults] = useState([])
-  const sudahTerundang = (id) => terundang.includes(String(id))
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -228,13 +227,7 @@ function EventOrganizationPicker({ selected, onChange, organisasiPembuat = null,
         id_universitas: universitasId || undefined,
         jenis_organisasi: jenisFilter || undefined,
       })
-      const semua = Array.isArray(list) ? list : []
-      const tanpaPembuat = semua.filter(
-        (org) => String(org.id_organisasi ?? org.id ?? '') !== String(organisasiPembuat ?? '')
-      )
-      // Nama organisasi hanya unik per universitas, jadi yang sudah diundang dikenali dari ID saja.
-      const tanpaTerundang = tanpaPembuat.filter((org) => !sudahTerundang(org.id_organisasi ?? org.id))
-      setResults(tanpaTerundang)
+      setResults(Array.isArray(list) ? list : [])
     } catch {
       setError('Daftar organisasi gagal dimuat.')
     } finally {
@@ -246,6 +239,13 @@ function EventOrganizationPicker({ selected, onChange, organisasiPembuat = null,
     queueMicrotask(() => { runSearch('') })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [universitasId, jenisFilter])
+
+  // Disaring saat ditampilkan: ID pembuat dan daftar terundang bisa tiba setelah pencarian pertama.
+  // Nama organisasi hanya unik per universitas, jadi keduanya dikenali dari ID saja.
+  const tampil = results.filter((org) => {
+    const id = String(org.id_organisasi ?? org.id ?? '')
+    return id !== String(organisasiPembuat ?? '') && !terundang.includes(id)
+  })
 
   const selectedById = new Map(selected.map((item) => [String(item.id_organisasi), item]))
   const undanganCount = selected.filter((item) => item.jenis === 'undangan').length
@@ -313,8 +313,8 @@ function EventOrganizationPicker({ selected, onChange, organisasiPembuat = null,
       <div className="libatkan-available">
         {loading && <p className="libatkan-state">Memuat…</p>}
         {!loading && error && <p className="libatkan-state is-error" role="alert">{error}</p>}
-        {!loading && !error && results.length === 0 && <p className="libatkan-state">Tidak ada organisasi ditemukan.</p>}
-        {!loading && !error && results.map((org) => {
+        {!loading && !error && tampil.length === 0 && <p className="libatkan-state">Tidak ada organisasi ditemukan.</p>}
+        {!loading && !error && tampil.map((org) => {
           const chosen = selectedById.get(String(org.id))
           return (
             <div className={`libatkan-result${chosen ? ' is-selected' : ''}`} key={org.id}>
@@ -324,7 +324,7 @@ function EventOrganizationPicker({ selected, onChange, organisasiPembuat = null,
                 <small>{[org.organization_type, org.nama_universitas].filter(Boolean).join(' · ')}</small>
               </span>
               <span className="libatkan-result__actions">
-                <JenisOrgDropdown terkunci={sudahTerundang(org.id_organisasi ?? org.id)} value={chosen?.jenis ?? ''} onChange={(v) => chooseJenis(org, v)} label={`Jenis keterlibatan ${org.name}`} />
+                <JenisOrgDropdown value={chosen?.jenis ?? ''} onChange={(v) => chooseJenis(org, v)} label={`Jenis keterlibatan ${org.name}`} />
                 {chosen && (
                   <button
                     type="button"
