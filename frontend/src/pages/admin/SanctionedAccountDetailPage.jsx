@@ -5,6 +5,7 @@ import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import ImageWithFallback from '../../components/ImageWithFallback.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { getLiftRestrictionConfirmation, getReactivateConfirmation, getSanctionedAccount, liftFeatureRestriction, reactivateAccount } from '../../api/accountSanctions.js'
+import { getOrganizationDetail } from '../../api/orgApi.js'
 import { SANCTION_STATUS, formatDateTime, formatShortDate } from '../../utils/sanctionLabels.js'
 import '../../styles/content-reports.css'
 import '../../styles/sanctioned-accounts.css'
@@ -36,6 +37,7 @@ const LIFT_ACTION = {
 export default function SanctionedAccountDetailPage() {
   const { id } = useParams()
   const [account, setAccount] = useState(null)
+  const [organization, setOrganization] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -43,8 +45,12 @@ export default function SanctionedAccountDetailPage() {
   const [submitError, setSubmitError] = useState('')
 
   useEffect(() => {
-    getSanctionedAccount(id)
-      .then(setAccount)
+    // Data sanksi tidak memuat universitas dan logo, jadi diambil dari profil organisasi.
+    Promise.all([getSanctionedAccount(id), getOrganizationDetail(id).catch(() => null)])
+      .then(([accountData, organizationData]) => {
+        setAccount(accountData)
+        setOrganization(organizationData)
+      })
       .catch(() => setError('Akun tidak ditemukan.'))
       .finally(() => setLoading(false))
   }, [id])
@@ -58,6 +64,8 @@ export default function SanctionedAccountDetailPage() {
   const restrictedFeatures = Array.isArray(account.fitur_dibatasi) ? account.fitur_dibatasi : []
   const violationHistory = Array.isArray(account.riwayat) ? account.riwayat : []
   const action = isRestricted ? LIFT_ACTION : REACTIVATE_ACTION
+  const logo = account.logo_url || organization?.logo
+  const university = account.nama_universitas || organization?.university?.label
 
   const closeConfirm = () => {
     if (submitting) return
@@ -112,8 +120,8 @@ export default function SanctionedAccountDetailPage() {
         <div className="sanctioned-column">
           <section className="admin-card sanctioned-card">
             <div className="sanctioned-org sanctioned-org--large">
-              <span className="sanctioned-logo">{account.logo_url ? <ImageWithFallback src={account.logo_url} alt="" fallback={<AdminIcon name="image" size={24} />} /> : <AdminIcon name="image" size={24} />}</span>
-              <div><h2>{account.nama_organisasi}</h2><span>{account.nama_universitas || account.akun_organisasi?.nama || 'Universitas tidak tersedia'}</span></div>
+              <span className="sanctioned-logo">{logo ? <ImageWithFallback src={logo} alt="" fallback={<AdminIcon name="image" size={24} />} /> : <AdminIcon name="image" size={24} />}</span>
+              <div><h2>{account.nama_organisasi}</h2><span>{university || 'Universitas tidak tersedia'}</span></div>
               <span className={`report-status ${status?.className}`}>{status?.label}</span>
             </div>
             {!isActive && <>

@@ -4,6 +4,7 @@ import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import ImageWithFallback from '../../components/ImageWithFallback.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { getSanctionedAccounts } from '../../api/accountSanctions.js'
+import { getOrganizationDetail } from '../../api/orgApi.js'
 import { SANCTION_STATUS, formatShortDate } from '../../utils/sanctionLabels.js'
 import '../../styles/content-reports.css'
 import '../../styles/sanctioned-accounts.css'
@@ -15,7 +16,16 @@ export default function SanctionedAccountsPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
+    // Data daftar sanksi tidak memuat logo dan universitas, jadi diambil dari profil tiap organisasi.
     getSanctionedAccounts()
+      .then((items) => Promise.all(items.map(async (item) => {
+        const organization = await getOrganizationDetail(item.id_organisasi).catch(() => null)
+        return {
+          ...item,
+          logo_url: item.logo_url || organization?.logo,
+          nama_universitas: item.nama_universitas || organization?.university?.label || '',
+        }
+      })))
       .then(setAccounts)
       .catch(() => setError('Daftar akun gagal dimuat.'))
       .finally(() => setLoading(false))
