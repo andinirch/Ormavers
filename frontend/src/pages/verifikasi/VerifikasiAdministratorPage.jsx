@@ -13,6 +13,7 @@ import {
   Toast,
 } from '../../components/verification/VerificationPanel.jsx'
 import { clearOrganizationCaches } from '../../api/orgApi.js'
+import { blobErrorMessage } from '../../api/api.js'
 import RejectDocumentOptions from '../../components/verification/RejectDocumentOptions.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 
@@ -140,7 +141,7 @@ export default function VerifikasiAdministratorPage() {
       const blobUrl = URL.createObjectURL(res.data)
       setPreviewDoc({ title: label, url: blobUrl, type })
     } catch (err) {
-      setToastMessage(err?.response?.data?.message ?? 'Gagal membuka dokumen.')
+      setToastMessage(await blobErrorMessage(err, 'Gagal membuka dokumen.'))
     }
   }
 
@@ -159,7 +160,7 @@ export default function VerifikasiAdministratorPage() {
       anchor.remove()
       URL.revokeObjectURL(blobUrl)
     } catch (err) {
-      setToastMessage(err?.response?.data?.message ?? 'Gagal mengunduh dokumen.')
+      setToastMessage(await blobErrorMessage(err, 'Gagal mengunduh dokumen.'))
     } finally {
       setDownloadingDoc(null)
     }
@@ -416,6 +417,7 @@ export default function VerifikasiAdministratorPage() {
                   <span>Wajib diisi jika kamu menolak</span>
                 </label>
                 <textarea
+                  maxLength={1000}
                   id="alasanPenolakanAdmin"
                   className={`verification-rejection${rejectionError ? ' has-error' : ''}`}
                   placeholder="Tuliskan alasan penolakan jika berkas tidak sesuai…"

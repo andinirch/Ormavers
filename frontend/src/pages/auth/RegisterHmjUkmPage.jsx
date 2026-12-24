@@ -5,6 +5,7 @@ import PasswordInput from '../../components/form/PasswordInput.jsx'
 import SelectInput from '../../components/form/SelectInput.jsx'
 import RadioGroup from '../../components/form/RadioGroup.jsx'
 import SubmitButton from '../../components/form/SubmitButton.jsx'
+import FormMessage from '../../components/form/FormMessage.jsx'
 import KetentuanRegistrasiModal from '../../components/auth/KetentuanRegistrasiModal.jsx'
 import KetentuanRegistrasiSection from '../../components/auth/KetentuanRegistrasiSection.jsx'
 import OrmaLogo from '../../components/OrmaLogo.jsx'
@@ -111,6 +112,7 @@ function RegisterHmjUkmPage() {
   const navigate = useNavigate()
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState({})
+  const [submitError, setSubmitError] = useState('')
   const [setujuKetentuan, setSetujuKetentuan] = useState(false)
   const [modalKetentuanOpen, setModalKetentuanOpen] = useState(false)
   const [universitasOptions, setUniversitasOptions] = useState([])
@@ -146,6 +148,7 @@ function RegisterHmjUkmPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    setSubmitError('')
     const nextErrors = {
       ...validateRequiredFields(
         textFields.map((field) => ({
@@ -218,6 +221,11 @@ function RegisterHmjUkmPage() {
         messages[0],
       ]))
       setErrors(mappedErrors)
+      // Tanpa rincian per kolom (mis. 429 atau server mati) pesan tetap harus tampil.
+      if (!error.response?.data?.errors) {
+        const code = error.response?.status
+        setSubmitError((code >= 400 && code < 500 && error.response.data?.message) || 'Registrasi gagal. Periksa kembali data yang dimasukkan.')
+      }
     }
   }
 
@@ -286,6 +294,7 @@ function RegisterHmjUkmPage() {
                 </UploadField>
               </div>
             </section>
+            {submitError && <FormMessage variant="error">{submitError}</FormMessage>}
             <KetentuanRegistrasiSection
               agreed={setujuKetentuan}
               error={errors.setuju_ketentuan}

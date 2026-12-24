@@ -31,7 +31,7 @@ function PermissionForm({ item, onClose, onSubmit }) {
       await onSubmit({ name: name.trim() })
       onClose()
     } catch (error) {
-      setMessage(error.response?.data?.message ?? 'Permission gagal disimpan.')
+      setMessage(Object.values(error.response?.data?.errors ?? {}).flat()[0] ?? error.response?.data?.message ?? 'Permission gagal disimpan.')
     } finally {
       setSaving(false)
     }

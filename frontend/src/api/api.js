@@ -30,6 +30,13 @@ api.interceptors.response.use(
 
 export const responseData = (response) => response.data
 
+// Respons unduhan bertipe blob, jadi pesan error dari server harus dibaca dari isinya.
+export async function blobErrorMessage(error, fallback) {
+  let data = error.response?.data
+  if (data instanceof Blob) data = await data.text().then(JSON.parse).catch(() => null)
+  return data?.message ?? fallback
+}
+
 export function assetUrl(value) {
   if (!value) return ''
   const apiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api'

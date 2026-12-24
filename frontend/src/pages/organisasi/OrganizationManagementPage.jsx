@@ -138,7 +138,7 @@ function OrganizationManagementPage() {
       await updateOrganizationDescription(description)
       await Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Deskripsi organisasi berhasil diperbarui.', confirmButtonColor: '#2563eb' })
     } catch (requestError) {
-      await Swal.fire({ icon: 'error', title: 'Gagal menyimpan', text: requestError.response?.data?.message ?? 'Deskripsi gagal diperbarui.', confirmButtonColor: '#2563eb' })
+      await Swal.fire({ icon: 'error', title: 'Gagal menyimpan', text: Object.values(requestError.response?.data?.errors ?? {}).flat()[0] ?? requestError.response?.data?.message ?? 'Deskripsi gagal diperbarui.', confirmButtonColor: '#2563eb' })
     } finally { setSaving(false) }
   }
 
@@ -171,7 +171,7 @@ function OrganizationManagementPage() {
       setContacts(result.data?.kontak ?? result.data ?? [])
       await Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Kontak berhasil disimpan.', confirmButtonColor: '#2563eb' })
     } catch (requestError) {
-      await Swal.fire({ icon: 'error', title: 'Gagal menyimpan', text: requestError.response?.data?.message ?? 'Kontak gagal disimpan.', confirmButtonColor: '#2563eb' })
+      await Swal.fire({ icon: 'error', title: 'Gagal menyimpan', text: Object.values(requestError.response?.data?.errors ?? {}).flat()[0] ?? requestError.response?.data?.message ?? 'Kontak gagal disimpan.', confirmButtonColor: '#2563eb' })
     } finally { setSaving(false) }
   }
 

@@ -4,6 +4,7 @@ import TextInput from '../../components/form/TextInput.jsx'
 import PasswordInput from '../../components/form/PasswordInput.jsx'
 import SelectInput from '../../components/form/SelectInput.jsx'
 import SubmitButton from '../../components/form/SubmitButton.jsx'
+import FormMessage from '../../components/form/FormMessage.jsx'
 import KetentuanRegistrasiModal from '../../components/auth/KetentuanRegistrasiModal.jsx'
 import KetentuanRegistrasiSection from '../../components/auth/KetentuanRegistrasiSection.jsx'
 import OrmaLogo from '../../components/OrmaLogo.jsx'
@@ -74,6 +75,7 @@ function RegisterAnggotaPage() {
   const navigate = useNavigate()
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState({})
+  const [submitError, setSubmitError] = useState('')
   const [setujuKetentuan, setSetujuKetentuan] = useState(false)
   const [modalKetentuanOpen, setModalKetentuanOpen] = useState(false)
   const [universitasOptions, setUniversitasOptions] = useState([])
@@ -136,6 +138,7 @@ function RegisterAnggotaPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    setSubmitError('')
     const nextErrors = { ...validateRequiredFields(textFields.map((field) => ({ name: field.name, label: field.label, value: values[field.name] }))) }
     if (!values.universitas) nextErrors.universitas = requiredError('Universitas/Instansi')
     if (!values.hmjUkm) nextErrors.hmjUkm = requiredError('HMJ/UKM')
@@ -186,6 +189,11 @@ function RegisterAnggotaPage() {
         messages[0],
       ]))
       setErrors(mappedErrors)
+      // Tanpa rincian per kolom (mis. 429 atau server mati) pesan tetap harus tampil.
+      if (!error.response?.data?.errors) {
+        const code = error.response?.status
+        setSubmitError((code >= 400 && code < 500 && error.response.data?.message) || 'Registrasi gagal. Periksa kembali data yang dimasukkan.')
+      }
     }
   }
 
@@ -218,6 +226,7 @@ function RegisterAnggotaPage() {
               <SelectInput id="hmjUkm" name="hmjUkm" label="HMJ/UKM/BEM" value={values.hmjUkm} onChange={handleChange} options={hmjOptions} placeholder={hmjPlaceholder} required disabled={!values.universitas || hmjLoading || hmjOptions.length === 0} error={errors.hmjUkm} />
               <div className="ranggota-info"><span aria-hidden="true">i</span><p>Pilih universitas, lalu pilih BEM, HMJ, atau UKM yang ingin Anda ikuti. Hanya organisasi terverifikasi yang muncul.</p></div>
             </section>
+            {submitError && <FormMessage variant="error">{submitError}</FormMessage>}
             <KetentuanRegistrasiSection
               agreed={setujuKetentuan}
               error={errors.setuju_ketentuan}

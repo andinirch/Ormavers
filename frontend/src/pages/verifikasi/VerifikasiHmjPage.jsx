@@ -7,6 +7,7 @@ import {
   getMemberKtm,
   rejectMemberRequest,
 } from '../../api/verificationApi.js'
+import { blobErrorMessage } from '../../api/api.js'
 import {
   ConfirmationModal,
   Toast,
@@ -118,10 +119,11 @@ export default function VerifikasiHmjPage() {
               if (previous) URL.revokeObjectURL(previous)
               return url
             })
-          }).catch((error) => {
+          }).catch(async (error) => {
+            const message = await blobErrorMessage(error, 'Foto KTM gagal dimuat.')
             if (!cancelled) {
               setKtmPreviewUrl(null)
-              setToastMessage(error.response?.data?.message ?? 'Foto KTM gagal dimuat.')
+              setToastMessage(message)
             }
           })
           setRejectionReason('')
@@ -351,6 +353,7 @@ export default function VerifikasiHmjPage() {
                   <span>Wajib diisi jika kamu menolak</span>
                 </label>
                 <textarea
+                  maxLength={1000}
                   id="alasanPenolakanHmj"
                   className={`verification-rejection${rejectionError ? ' has-error' : ''}`}
                   placeholder="Tuliskan alasan penolakan jika berkas tidak sesuai…"

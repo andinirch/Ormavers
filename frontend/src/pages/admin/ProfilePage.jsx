@@ -119,7 +119,7 @@ function ProfilePage() {
       await Swal.fire({
         icon: 'error',
         title: 'Gagal mengunggah foto',
-        text: error.response?.data?.message ?? error.response?.data?.errors?.foto?.[0] ?? error.message ?? 'Foto profil gagal diubah.',
+        text: error.response?.data?.errors?.foto?.[0] ?? error.response?.data?.message ?? error.message ?? 'Foto profil gagal diubah.',
         confirmButtonColor: '#2563eb',
       })
     } finally {

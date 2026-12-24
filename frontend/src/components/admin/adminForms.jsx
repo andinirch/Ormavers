@@ -129,7 +129,7 @@ function UserForm({ onClose }) {
        onClose()
        Swal.fire({ icon: 'success', title: 'Berhasil', text: result?.message ?? 'Akun Administrator Berhasil Ditambahkan', confirmButtonColor: '#2563eb' })
      } catch (err) {
-       setError(err?.response?.data?.message || err?.message || 'Gagal menyimpan data pengguna.')
+       setError(Object.values(err?.response?.data?.errors ?? {}).flat()[0] || err?.response?.data?.message || err?.message || 'Gagal menyimpan data pengguna.')
      } finally {
        setSubmitting(false)
      }

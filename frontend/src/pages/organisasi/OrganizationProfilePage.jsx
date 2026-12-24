@@ -178,10 +178,10 @@ function OrganizationProfilePage() {
        await Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Password berhasil diubah.', confirmButtonColor: '#2563eb' })
     } catch (error) {
       const errors = error.response?.data?.errors ?? {}
-      const errorMessage = error.response?.data?.message 
-        ?? errors.password_lama?.[0]
+      const errorMessage = errors.password_lama?.[0]
         ?? errors.password_baru?.[0]
         ?? errors.konfirmasi_password?.[0]
+        ?? error.response?.data?.message
         ?? 'Password gagal diubah. Silakan coba lagi.'
        await Swal.fire({ icon: 'error', title: 'Gagal mengubah password', text: errorMessage, confirmButtonColor: '#2563eb' })
     } finally {

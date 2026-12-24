@@ -19,6 +19,7 @@ import {
   Toast,
 } from '../../components/verification/VerificationPanel.jsx'
 import { clearOrganizationCaches } from '../../api/orgApi.js'
+import { blobErrorMessage } from '../../api/api.js'
 import RejectDocumentOptions from '../../components/verification/RejectDocumentOptions.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 
@@ -198,10 +199,11 @@ export default function VerifikasiBemPage() {
         objectUrl = URL.createObjectURL(response.data)
         setKtmPreviewUrl(objectUrl)
       })
-      .catch((error) => {
+      .catch(async (error) => {
+        const message = await blobErrorMessage(error, 'Foto KTM gagal dimuat.')
         if (!cancelled) {
           setKtmPreviewUrl(null)
-          setToastMessage(error.response?.data?.message ?? 'Foto KTM gagal dimuat.')
+          setToastMessage(message)
         }
       })
 
@@ -218,7 +220,7 @@ export default function VerifikasiBemPage() {
       const blobUrl = URL.createObjectURL(response.data)
       setPreviewDoc({ title, url: blobUrl, fileName, type })
     } catch (error) {
-      setToastMessage(error.response?.data?.message ?? 'Gagal membuka dokumen.')
+      setToastMessage(await blobErrorMessage(error, 'Gagal membuka dokumen.'))
     }
   }
 
@@ -236,7 +238,7 @@ export default function VerifikasiBemPage() {
       anchor.remove()
       URL.revokeObjectURL(blobUrl)
     } catch (error) {
-      setToastMessage(error.response?.data?.message ?? 'Gagal mengunduh dokumen.')
+      setToastMessage(await blobErrorMessage(error, 'Gagal mengunduh dokumen.'))
     } finally {
       setDownloadingDoc(null)
     }
@@ -488,6 +490,7 @@ export default function VerifikasiBemPage() {
                   <span>Wajib diisi jika kamu menolak</span>
                 </label>
                 <textarea
+                  maxLength={1000}
                   id="alasanPenolakanMember"
                   className={`verification-rejection${rejectionError ? ' has-error' : ''}`}
                   placeholder="Tuliskan alasan penolakan jika berkas tidak sesuai…"
@@ -649,6 +652,7 @@ export default function VerifikasiBemPage() {
                   <span>Wajib diisi jika kamu menolak</span>
                 </label>
                 <textarea
+                  maxLength={1000}
                   id="alasanPenolakanBem"
                   className={`verification-rejection${rejectionError ? ' has-error' : ''}`}
                   placeholder="Tuliskan alasan penolakan jika berkas tidak sesuai…"
