@@ -14,7 +14,7 @@ const DAFTAR = [
   { to: '/registrasi/anggota', judul: 'Daftar sebagai Anggota', isi: 'Bergabung ke organisasi terverifikasi' },
 ]
 
-// CONTOH: data sementara. Ganti dengan data dari API saat endpoint publik dari BE sudah ada.
+// CONTOH: dipakai saat event dari API kosong atau gagal dimuat.
 const EVENT_CONTOH = [
   { judul: 'Open Recruitment UKM Fotografi', penyelenggara: 'UKM Fotografi Contoh', hari: '20', bulan: 'Des 2026', cakupan: 'Multi-universitas' },
   { judul: 'Seminar Kepemimpinan Mahasiswa', penyelenggara: 'BEM Universitas Contoh A', hari: '05', bulan: 'Jan 2027', cakupan: 'Satu universitas' },
@@ -230,7 +230,7 @@ function EventStrip({ items }) {
     <div ref={stageRef} className="landing-ev-stage" tabIndex={0} role="group" aria-roledescription="carousel" aria-label="Event terbaru">
       <span className="landing-ev-glow" aria-hidden="true" />
       {tampil.map((item, i) => <article
-        key={item.judul}
+        key={item.id ?? item.judul}
         ref={(el) => { kartuRef.current[i] = el }}
         className={`landing-ev-card landing-ev-card--${i % 4}`}
         style={gayaEvent(i - awal)}
@@ -361,6 +361,7 @@ function LandingPage() {
   const [scrolled, setScrolled] = useState(false)
   const [active, setActive] = useState('')
   const [orgAsli, setOrgAsli] = useState({ status: 'loading', items: [] })
+  const [eventAsli, setEventAsli] = useState({ status: 'loading', items: [] })
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8)
@@ -388,6 +389,26 @@ function LandingPage() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  useEffect(() => {
+    let batal = false
+    api.get('/public/events')
+      .then((res) => {
+        if (batal) return
+        const daftar = responseData(res)?.data?.events
+        const items = (Array.isArray(daftar) ? daftar : []).map((item) => ({
+          id: item.id,
+          judul: item.judul,
+          poster: assetUrl(item.poster),
+        }))
+        setEventAsli(items.length > 0 ? { status: 'ok', items } : { status: 'kosong', items: [] })
+      })
+      .catch(() => { if (!batal) setEventAsli({ status: 'gagal', items: [] }) })
+    return () => { batal = true }
+  }, [])
+
+  const eventPakaiContoh = eventAsli.status === 'gagal' || eventAsli.status === 'kosong'
+  const eventTampil = eventAsli.status === 'ok' ? eventAsli.items : EVENT_CONTOH
 
   useEffect(() => {
     let batal = false
@@ -491,11 +512,11 @@ function LandingPage() {
           <h2>Beberapa <span>Event</span> Terbaru</h2>
           <p>Temukan kegiatan dan open recruitment dari organisasi mahasiswa PTMA Jawa Timur.</p>
           <div className="landing-events-meta">
-            <span className="landing-sample">Data contoh</span>
+            {eventPakaiContoh && <span className="landing-sample">Data contoh</span>}
             <Link to="/login" className="landing-head-link">Masuk untuk lihat semua <span aria-hidden="true">→</span></Link>
           </div>
         </Reveal>
-        <Reveal delay={150}><EventStrip items={EVENT_CONTOH} /></Reveal>
+        <Reveal delay={150}><EventStrip items={eventTampil} /></Reveal>
       </section>
 
       <section id="organisasi" className="landing-section">
@@ -503,7 +524,6 @@ function LandingPage() {
         <div className="landing-org-intro">
           <Reveal>
             <p className="landing-kicker">Jaringan Organisasi</p>
-            <h2>Organisasi yang sudah <span>terhubung</span></h2>
             <p className="landing-org-lead">Satu jaringan untuk BEM, HMJ, dan UKM dari kampus PTMA Jawa Timur.</p>
             <ul className="landing-org-legend">
               {Object.entries(JENIS_NAMA).map(([kode, nama]) => <li key={kode}>
