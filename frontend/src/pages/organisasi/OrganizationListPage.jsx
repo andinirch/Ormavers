@@ -65,6 +65,7 @@ function OrganizationListPage() {
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [directory, setDirectory] = useState({ universityId: null, emptyMessage: '' })
 
   useEffect(() => {
     let active = true
@@ -74,11 +75,14 @@ function OrganizationListPage() {
         const fieldData = fieldResult?.data
         const fieldItems = Array.isArray(fieldData) ? fieldData : fieldData?.bidang ?? fieldData?.data ?? []
         setUniversity(result.university)
+        setDirectory({ universityId, emptyMessage: result.organizations.length === 0 ? result.message : '' })
         setFields(Array.isArray(fieldItems) ? fieldItems : [])
         setUniversities(universityOptions)
       })
       .catch((requestError) => {
-        if (active) setError(requestError.response?.data?.message ?? 'Daftar organisasi gagal dimuat.')
+        if (!active) return
+        setDirectory({ universityId, emptyMessage: '' })
+        setError(requestError.response?.data?.message ?? 'Daftar organisasi gagal dimuat.')
       })
 
     return () => { active = false }
@@ -105,6 +109,11 @@ function OrganizationListPage() {
       clearTimeout(timer)
     }
   }, [selectedUniversity, query, type, field])
+
+  // Universitas dibuka dari Direktori tanpa pencarian/filter (SKPL 1-18); selain itu berlaku pesan pencarian (SKPL 1-19).
+  const isDirectoryView = String(selectedUniversity) === String(universityId) && !query.trim() && !type && !field
+  const isDirectoryLoading = isDirectoryView && organizations.length === 0 && directory.universityId !== universityId
+  const directoryEmptyMessage = isDirectoryView && directory.universityId === universityId ? directory.emptyMessage : ''
 
   const universityName = selectedUniversity
     ? universities.find((item) => String(item.value) === String(selectedUniversity))?.label ?? university?.label
@@ -199,13 +208,15 @@ function OrganizationListPage() {
         </div>
       </section>
 
-      {loading && <div className="organization-directory-state">Memuat organisasi...</div>}
+      {(loading || (isDirectoryLoading && !error)) && <div className="organization-directory-state">Memuat organisasi...</div>}
       {!loading && error && <div className="organization-directory-state organization-directory-state--error" role="alert">{error}</div>}
-      {!loading && !error && organizations.length === 0 && (
+      {!loading && !error && !isDirectoryLoading && organizations.length === 0 && (
         <section className="organization-directory-empty" role="status">
           <span className="organization-directory-empty__icon"><AdminIcon name="filter-alert" size={28} /></span>
-          <h2>Organisasi tidak ditemukan.</h2>
-          <p>Tidak ada organisasi yang cocok dengan kata kunci atau filter yang Anda pilih. Coba gunakan kata kunci lain atau setel ulang filter pencarian untuk menjelajahi unit kegiatan lainnya.</p>
+          {directoryEmptyMessage ? <h2>{directoryEmptyMessage}</h2> : <>
+            <h2>Organisasi tidak ditemukan.</h2>
+            <p>Tidak ada organisasi yang cocok dengan kata kunci atau filter yang Anda pilih. Coba gunakan kata kunci lain atau setel ulang filter pencarian untuk menjelajahi unit kegiatan lainnya.</p>
+          </>}
         </section>
       )}
       {!loading && !error && organizations.length > 0 && (

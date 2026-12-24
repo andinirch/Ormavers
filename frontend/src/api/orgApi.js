@@ -67,6 +67,7 @@ export async function getDirectoryOrganizations(universityId) {
       label: payload.universitas.nama_universitas,
     } : null,
     organizations: (payload.organisasi ?? []).map(normalizeOrganizationOption),
+    message: result?.message ?? '',
   }
 }
 
