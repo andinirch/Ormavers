@@ -134,21 +134,17 @@ function EventForm({ organisasiPembuat = null,
   const isChanged = (value, initial) => !isEdit || value !== initial
   const [participants, setParticipants] = useState([])
   const [terundang, setTerundang] = useState([])
-  const [terundangNama, setTerundangNama] = useState([])
   useEffect(() => {
     if (!eventId) return
     import('../../api/eventInvitation.js').then(({ getEventInvitations }) =>
       getEventInvitations(eventId).then((res) => {
         const list = Array.isArray(res?.data) ? res.data : []
         const ids = []
-        const namas = []
         list.forEach((it) => {
           const t = it.tujuan || it.organisasi_tujuan || {}
           ;[t.id, t.id_organisasi].forEach((v) => { if (v != null) ids.push(String(v)) })
-          if (t.nama_organisasi) namas.push(String(t.nama_organisasi).trim().toLowerCase())
         })
         setTerundang(ids)
-        setTerundangNama(namas)
       }).catch(() => setTerundang([]))
     )
   }, [eventId])
@@ -501,7 +497,7 @@ function EventForm({ organisasiPembuat = null,
           </div>
         </div>
 
-        <EventOrganizationPicker selected={participants} onChange={setParticipants} organisasiPembuat={organisasiPembuat} terundang={terundang} terundangNama={terundangNama} />
+        <EventOrganizationPicker selected={participants} onChange={setParticipants} organisasiPembuat={organisasiPembuat} terundang={terundang} />
 
         {eventId && <EventSentInvitations eventId={eventId} eventTitle={values.judul} />}
 

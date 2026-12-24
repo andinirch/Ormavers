@@ -195,7 +195,7 @@ function MassalDropdown({ onPick, disabled, count }) {
   )
 }
 
-function EventOrganizationPicker({ selected, onChange, organisasiPembuat = null, terundang = [], terundangNama = [] }) {
+function EventOrganizationPicker({ selected, onChange, organisasiPembuat = null, terundang = [] }) {
   const [universities, setUniversities] = useState([])
   const [keyword, setKeyword] = useState('')
   const [universitasId, setUniversitasId] = useState('')
@@ -232,7 +232,8 @@ function EventOrganizationPicker({ selected, onChange, organisasiPembuat = null,
       const tanpaPembuat = semua.filter(
         (org) => String(org.id_organisasi ?? org.id ?? '') !== String(organisasiPembuat ?? '')
       )
-      const tanpaTerundang = tanpaPembuat.filter((org) => !sudahTerundang(org.id_organisasi ?? org.id) && !terundangNama.includes(String(org.name ?? org.nama_organisasi ?? '').trim().toLowerCase()))
+      // Nama organisasi hanya unik per universitas, jadi yang sudah diundang dikenali dari ID saja.
+      const tanpaTerundang = tanpaPembuat.filter((org) => !sudahTerundang(org.id_organisasi ?? org.id))
       setResults(tanpaTerundang)
     } catch {
       setError('Daftar organisasi gagal dimuat.')
