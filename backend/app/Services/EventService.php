@@ -194,6 +194,28 @@ class EventService
             ];
         }
 
+        // ORMV-1-24: Event yang sudah dimulai atau selesai tidak dapat diubah
+        if ($event->isSudahDimulai()) {
+            return [
+                'error'  => 'Event yang sudah dimulai atau selesai tidak dapat diubah',
+                'status' => 422,
+            ];
+        }
+
+        // ORMV-1-24 Alternatif Flow #3: Waktu pelaksanaan baru tidak boleh sebelum waktu saat ini
+        if (array_key_exists('tanggal_event', $data) || array_key_exists('start_time', $data)) {
+            $tanggalBaru = array_key_exists('tanggal_event', $data) ? $data['tanggal_event'] : $event->tanggal_event;
+            $startBaru = array_key_exists('start_time', $data) ? $data['start_time'] : $event->start_time;
+            $waktuMulaiBaru = Event::waktuMulaiEvent($tanggalBaru, $startBaru);
+
+            if ($waktuMulaiBaru && $waktuMulaiBaru->lt(now())) {
+                return [
+                    'error'  => 'Tanggal dan jam pelaksanaan tidak boleh sebelum waktu saat ini',
+                    'status' => 422,
+                ];
+            }
+        }
+
         return DB::transaction(function () use ($organisasi, $event, $data, $posters) {
             // Update data event dasar
             if (! empty($data['tag'] ?? null)) {
@@ -533,6 +555,16 @@ class EventService
                 $now,
             );
 
+            $sudahDimulai = Event::sudahDimulai(
+                $ev->tanggal_event,
+                $ev->start_time,
+                $ev->end_time,
+                $now,
+            );
+
+            $isTerkunciModerasi = in_array($ev->status_moderasi ?? 'aktif', ['disuspend', 'disembunyikan'], true);
+            $bisaDiedit = ($ev->peran_organisasi === 'pembuat') && ! $sudahDimulai && ! $isTerkunciModerasi;
+
             $posterUtama = $posters->get($ev->id);
             if (! $posterUtama && isset($fallbackPosters[$ev->id])) {
                 $posterUtama = $fallbackPosters[$ev->id]->first();
@@ -561,6 +593,8 @@ class EventService
                 'token_sharelink'     => $ev->token_sharelink,
                 'status_moderasi'     => $ev->status_moderasi ?? 'aktif',
                 'peran_organisasi'    => $ev->peran_organisasi,
+                'sudah_dimulai'       => $sudahDimulai,
+                'bisa_diedit'         => $bisaDiedit,
                 'poster_utama'        => $posterUtama ? [
                     'id'             => $posterUtama->id,
                     'nama_file_asli' => $posterUtama->nama_file_asli,
@@ -622,7 +656,10 @@ class EventService
         $data['waktu_event']     = $rawTanggal ? Carbon::parse($rawTanggal)->format('Y-m-d H:i:s') : null;
         $data['periode_mulai']   = $event->periode_mulai ? Carbon::parse($event->periode_mulai)->format('Y-m-d H:i:s') : null;
         $data['periode_selesai'] = $event->periode_selesai ? Carbon::parse($event->periode_selesai)->format('Y-m-d H:i:s') : null;
+        $sudahDimulai = $event->isSudahDimulai();
         $data['peran_organisasi'] = $peran;
+        $data['sudah_dimulai'] = $sudahDimulai;
+        $data['bisa_diedit'] = ($peran === 'pembuat') && ! $sudahDimulai && ! $event->isTerkunciModerasi();
 
         return [
             'data' => $data,

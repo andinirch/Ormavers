@@ -80,6 +80,57 @@ class Event extends Model
     }
 
     /**
+     * Waktu mulai pelaksanaan event: tanggal_event + start_time
+     * (atau sesuai jam yang melekat pada tanggal_event / 00:00:00 bila start_time kosong).
+     */
+    public static function waktuMulaiEvent($tanggalEvent, $startTime): ?Carbon
+    {
+        if (! $tanggalEvent) {
+            return null;
+        }
+
+        $tanggal = $tanggalEvent instanceof \DateTimeInterface
+            ? Carbon::instance($tanggalEvent)
+            : Carbon::parse($tanggalEvent);
+
+        if ($startTime) {
+            $startTime = trim((string) $startTime);
+            if (preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/', $startTime, $m)) {
+                $waktuMulai = sprintf('%02d:%02d:%02d', (int) $m[1], (int) $m[2], isset($m[3]) ? (int) $m[3] : 0);
+
+                return $tanggal->copy()->setTimeFromTimeString($waktuMulai);
+            }
+        }
+
+        return $tanggal->copy();
+    }
+
+    /**
+     * Periksa apakah waktu pelaksanaan event sudah dimulai atau sudah selesai.
+     */
+    public static function sudahDimulai($tanggalEvent, $startTime, $endTime = null, ?Carbon $now = null): bool
+    {
+        $now = $now ? $now->copy() : Carbon::now();
+
+        $batasAkhir = self::batasAkhirEvent($tanggalEvent, $endTime);
+        if ($batasAkhir && $now->gt($batasAkhir)) {
+            return true;
+        }
+
+        $waktuMulai = self::waktuMulaiEvent($tanggalEvent, $startTime);
+        if (! $waktuMulai) {
+            return false;
+        }
+
+        return $now->gte($waktuMulai);
+    }
+
+    public function isSudahDimulai(?Carbon $now = null): bool
+    {
+        return self::sudahDimulai($this->tanggal_event, $this->start_time, $this->end_time, $now);
+    }
+
+    /**
      * Hitung status pendaftaran otomatis berdasarkan waktu saat ini (Asia/Jakarta):
      * - Selesai      : now > tanggal_event + end_time (atau akhir hari)
      * - Belum Dibuka : now < periode_mulai
