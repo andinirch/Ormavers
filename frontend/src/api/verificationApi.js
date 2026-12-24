@@ -105,7 +105,7 @@ export async function listMemberRequests() {
     lastPage = payload?.meta?.last_page ?? 1
     page += 1
   } while (page <= lastPage)
-  return { success: true, data: items.map((item) => ({ ...item, id: item.id_keanggotaan ?? item.id_permintaan ?? item.id, namaLengkap: item.nama_lengkap ?? item.nama ?? item.pengguna?.nama, nim: item.nim ?? item.pengguna?.nim, tanggal: item.tanggal_pendaftaran ?? item.tanggal_pengajuan ?? item.tanggal, status: item.status_keanggotaan ?? item.status ?? 'menunggu' })) }
+  return { success: true, data: items.map((item) => ({ ...item, id: item.id_keanggotaan ?? item.id_permintaan ?? item.id, namaLengkap: item.nama_lengkap ?? item.nama ?? item.pengguna?.nama, initials: item.nama?.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase() ?? '', nim: item.nim ?? item.pengguna?.nim, tanggal: item.tanggal_pendaftaran ?? item.tanggal_pengajuan ?? item.tanggal, status: item.status_keanggotaan ?? item.status ?? 'menunggu' })) }
 }
 
 export async function getMemberRequestDetail(id) {

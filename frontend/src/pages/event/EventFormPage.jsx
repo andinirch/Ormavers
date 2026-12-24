@@ -70,7 +70,7 @@ function EventFormPage() {
           if (!active) return
           const detail = detailResult?.data ?? {}
           const lainnya = list.find((item) => String(item.nama_kategori).toLowerCase() === 'lainnya')
-          setCanEdit((detail.peran_organisasi ?? 'pembuat') === 'pembuat')
+          setCanEdit(detail.peran_organisasi === 'pembuat')
           setStarted(hasEventStarted(detail))
           setModerationLock(getModerationLock(detail))
           setInitialValues({

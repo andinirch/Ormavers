@@ -8,11 +8,11 @@ const PAGE_SIZE = 8
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
 const ACTIVITY_BADGES = {
-  Login: 'login',
-  Akun: 'akun',
-  Role: 'role',
-  Verifikasi: 'verifikasi',
-  Pendaftaran: 'pendaftaran',
+  login: 'login',
+  kelola_akun: 'akun',
+  role: 'role',
+  verifikasi: 'verifikasi',
+  pendaftaran: 'pendaftaran',
 }
 
 function avatarTone(name) {

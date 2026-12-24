@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
-import api from '../../api/api.js'
 import { getNotifications, getUnreadNotificationCount, markAllNotificationsRead, markNotificationRead } from '../../api/notifications.js'
 import { getIncomingInvitations } from '../../api/eventInvitation.js'
 import { getExploredEvent } from '../../api/eventExploration.js'
@@ -149,25 +148,6 @@ function unwrapDetail(result) {
   return value
 }
 
-async function lookupOrgByName(name) {
-  const cleaned = cleanOrgLabel(name)
-  if (!cleaned) return null
-  for (const endpoint of ['/organisasi', '/public/organisasi']) {
-    try {
-      const res = await api.get(endpoint, { params: { search: cleaned, per_page: 5 } })
-      const raw = res?.data?.data?.data || res?.data?.data || res?.data || []
-      const list = Array.isArray(raw) ? raw : []
-      const exact =
-        list.find((org) => cleanOrgLabel(org?.nama_organisasi).toLowerCase() === cleaned.toLowerCase()) ||
-        list[0]
-      if (exact) return exact
-    } catch {
-      // Lanjut ke fallback berikutnya
-    }
-  }
-  return null
-}
-
 export function pushFloatingPopup(detail) {
   window.dispatchEvent(new CustomEvent('ormavers:push-popup', { detail }))
 }
@@ -184,7 +164,6 @@ export default function useNotifications() {
 
   const seenIdsRef = useRef(null)
   const loadingRef = useRef(false)
-  const orgCacheRef = useRef(new Map())
   const eventOrgCacheRef = useRef(new Map())
   const moderationContentCacheRef = useRef(new Map())
 
@@ -326,21 +305,6 @@ export default function useNotifications() {
                   if (!orgType) orgType = evData.organisasi.jenis_organisasi || ''
                   if (!orgLogo) orgLogo = evData.organisasi.logo || ''
                 }
-              }
-            }
-
-            // Ambil logo organisasi dari direktori jika nama organisasi sudah diketahui (mis. jawaban undangan)
-            if (!orgLogo && orgName) {
-              const orgKey = orgName.toLowerCase()
-              let orgData = orgCacheRef.current.get(orgKey)
-              if (orgData === undefined) {
-                orgData = await lookupOrgByName(orgName)
-                orgCacheRef.current.set(orgKey, orgData)
-              }
-              if (orgData) {
-                orgName = cleanOrgLabel(orgData.nama_organisasi) || orgName
-                if (!orgType) orgType = orgData.jenis_organisasi || ''
-                if (!orgLogo) orgLogo = orgData.logo || ''
               }
             }
 

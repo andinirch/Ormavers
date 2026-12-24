@@ -143,6 +143,7 @@ function OrganizationEventDetailPage() {
   }
 
   const isPembuat = event?.peran_organisasi === 'pembuat'
+  const isUndangan = event?.peran_organisasi === 'undangan'
   const moderationLock = getModerationLock(event)
 
   const pollInvitations = useCallback(async () => {
@@ -326,7 +327,7 @@ function OrganizationEventDetailPage() {
   <main className="event-management-page event-detail-management-page">
     <PageHeader
       title="Detail Event"
-      subtitle={isPembuat ? 'Kelola informasi event serta organisasi yang terlibat.' : 'Informasi event yang kamu ikuti sebagai kolaborator.'}
+      subtitle={isPembuat ? 'Kelola informasi event serta organisasi yang terlibat.' : `Informasi event yang kamu ikuti sebagai ${isUndangan ? 'undangan' : 'kolaborator'}.`}
       breadcrumb={['Ormavers', 'Kelola Event', 'Detail Event']}
       icon="calendar"
       backTo="/verifikasi/kelola-event"
@@ -408,7 +409,7 @@ function OrganizationEventDetailPage() {
             <span className={`event-card__pill is-status ${status.className}`}>
               <span className="event-card__pill-dot" aria-hidden="true" /> {status.label}
             </span>
-            <span className={`event-card__pill is-role${isPembuat ? ' is-owner' : ''}`}>{isPembuat ? 'Pembuat' : 'Kolaborator'}</span>
+            <span className={`event-card__pill is-role${isPembuat ? ' is-owner' : ''}`}>{isPembuat ? 'Pembuat' : isUndangan ? 'Undangan' : 'Kolaborator'}</span>
             {moderationLock && <span className="event-card__pill is-suspended">{moderationLock.label}</span>}
           </div>
 
