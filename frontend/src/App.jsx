@@ -15,7 +15,6 @@ import UsersPage from './pages/admin/UsersPage.jsx'
 import RolesPage from './pages/admin/RolesPage.jsx'
 import ActivityLogPage from './pages/admin/ActivityLogPage.jsx'
 import PermissionsPage from './pages/admin/PermissionsPage.jsx'
-import ProfilePage from './pages/admin/ProfilePage.jsx'
 import ContentReportsPage from './pages/admin/ContentReportsPage.jsx'
 import ContentReportDetailPage from './pages/admin/ContentReportDetailPage.jsx'
 import AccountSanctionPage from './pages/admin/AccountSanctionPage.jsx'
@@ -75,7 +74,6 @@ function App() {
             <Route path="/admin/akun-sanksi/:id" element={<SanctionedAccountDetailPage />} />
             <Route path="/admin/jelajah-event" element={<EventExplorationPage />} />
             <Route path="/admin/jelajah-event/:id" element={<EventDetailPage />} />
-             <Route path="/admin/profil" element={<ProfilePage />} />
              <Route path="/admin/chat" element={<ChatPage />} />
           </Route>
           <Route element={<AccessGuard roles={['super_admin']} />}>

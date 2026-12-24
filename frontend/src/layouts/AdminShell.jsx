@@ -58,12 +58,6 @@ function AdminShell() {
         { to: '/admin-panel/permission', label: 'Permission', icon: 'sliders' },
       ],
     }] : []),
-    ...(isAdministrator ? [{
-      label: 'AKUN',
-      items: [
-        { to: '/admin/profil', label: 'Profil Saya', icon: 'profile' },
-      ],
-    }] : []),
   ].filter((group) => group.items.length > 0)
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
