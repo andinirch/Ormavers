@@ -4,6 +4,7 @@ import { PageIntro } from '../dashboard/DashboardSuperAdminPage.jsx'
 import { useAdminData } from '../../context/useAdminData.jsx'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import { UserForm } from '../../components/admin/adminForms.jsx'
+import { parseLocalDateTime } from '../../utils/eventStatus.js'
 import '../../styles/users-page.css'
 
 const ROLE_PRESENTATION = {
@@ -32,10 +33,10 @@ function avatarTone(name) {
 
 function formatLogin(value) {
   if (!value) return ''
-  const [date, time] = value.replace('T', ' ').split(' ')
-  const [year, month, day] = (date || '').split('-')
-  if (!year || !month || !day) return value
-  return `${Number(day)} ${MONTHS[Number(month) - 1] || month} ${year}\n${(time || '').slice(0, 5)} WIB`
+  const date = parseLocalDateTime(value)
+  if (!date) return value
+  const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}\n${time} WIB`
 }
 
 function UsersPage() {

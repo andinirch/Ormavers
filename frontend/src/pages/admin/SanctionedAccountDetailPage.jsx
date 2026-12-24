@@ -119,7 +119,7 @@ export default function SanctionedAccountDetailPage() {
             {!isActive && <>
               <div className="sanctioned-info">
                 <h3>MASA BERLAKU SANKSI</h3>
-                <p>{isRestricted && account.berakhir_pada ? `${formatShortDate(account.sejak)} – ${formatShortDate(account.berakhir_pada)} (${account.durasi_hari} Hari)` : `Sejak ${formatShortDate(account.sejak)}`}</p>
+                <p>{account.berakhir_pada ? `${formatShortDate(account.sejak)} – ${formatShortDate(account.berakhir_pada)} (${account.durasi_hari} Hari)` : `Sejak ${formatShortDate(account.sejak)}`}</p>
                 <h3>ALASAN</h3>
                 <p>{account.alasan}</p>
               </div>

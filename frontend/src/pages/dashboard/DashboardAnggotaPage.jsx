@@ -120,7 +120,7 @@ function DashboardAnggotaPage() {
                 <div className="member-event-card__body">
                   <div className="member-event-card__meta"><span className={`event-card__pill is-status ${resolveEventStatus(event).className}`}><span className="event-card__pill-dot" aria-hidden="true" /> {eventStatusLabel(resolveEventStatus(event))}</span><span className="member-event-card__scope">{JANGKAUAN_LABEL[event.jangkauan_publikasi]}</span></div>
                   <h3>{event.judul || 'Event tanpa judul'}</h3>
-                  <p className="member-event-card__date"><AdminIcon name="calendar" size={14} /> {formatDateTime(event.tanggal_event)}</p>
+                  <p className="member-event-card__date"><AdminIcon name="calendar" size={14} /> {formatDateTime([String(event.tanggal_event ?? '').slice(0, 10), event.start_time].filter(Boolean).join(' '))}</p>
                   {event.organisasi?.nama_organisasi ? <p className="member-event-card__organizer">Diselenggarakan oleh {event.organisasi.nama_organisasi}</p> : null}
                 </div>
               </article>

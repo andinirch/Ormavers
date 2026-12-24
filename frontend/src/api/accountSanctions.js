@@ -57,6 +57,20 @@ function normalizeDetail(result) {
       ? 'pembatasan_fitur'
       : 'aktif'
 
+  // Penangguhan memakai tanggalnya sendiri; akun yang dinonaktifkan tidak punya tanggal akhir.
+  const suspension = accountStatus === 'ditangguhkan'
+    ? data.sanksi_aktif?.find((item) => item.bentuk_sanksi === 'penangguhan')
+    : null
+  const period = accountStatus === 'ditangguhkan'
+    ? {
+        sejak: suspension?.dibuat_pada,
+        berakhir: suspension?.berlaku_sampai ?? data.berlaku_sampai,
+        durasi: suspension?.jangka_waktu ?? data.jangka_waktu,
+      }
+    : status === 'pembatasan_fitur'
+      ? { berakhir: mainRestriction?.berlaku_sampai, durasi: mainRestriction?.jangka_waktu }
+      : {}
+
   return {
     ...data,
     status_akun: accountStatus,
@@ -80,11 +94,12 @@ function normalizeDetail(result) {
       deskripsi: item.deskripsi ?? item.keterangan ?? '-',
     })),
     sejak: data.sejak
+      ?? period.sejak
       ?? mainRestriction?.dibuat_pada
       ?? activeSanction?.dibuat_pada
       ?? null,
-    berakhir_pada: data.berakhir_pada ?? mainRestriction?.berlaku_sampai ?? null,
-    durasi_hari: data.durasi_hari ?? mainRestriction?.jangka_waktu ?? null,
+    berakhir_pada: period.berakhir ?? null,
+    durasi_hari: period.durasi ?? null,
     alasan: data.alasan ?? history[0]?.keterangan ?? activeSanction?.alasan ?? '-',
   }
 }

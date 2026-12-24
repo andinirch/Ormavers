@@ -20,7 +20,8 @@ function normalizeStatus(result) {
   return {
     jenisPendaftar,
     jenisOrganisasi: data?.organisasi?.jenis_organisasi ?? null,
-    namaPendaftar: data?.organisasi?.nama_organisasi ?? data?.pendaftar?.nama ?? '',
+    // Untuk Anggota, `organisasi` adalah organisasi yang dituju, bukan nama pendaftar.
+    namaPendaftar: (jenisPendaftar === 'anggota' ? data?.pendaftar?.nama : data?.organisasi?.nama_organisasi ?? data?.pendaftar?.nama) ?? '',
     tanggalKirim: data?.tanggal_pendaftaran ?? null,
     status,
     alasanPenolakan: data?.alasan_penolakan ?? null,

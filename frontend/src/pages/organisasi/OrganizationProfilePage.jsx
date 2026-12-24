@@ -118,6 +118,7 @@ function OrganizationProfilePage() {
   const pendingPhotoUrl = useObjectUrl(PHOTO_TYPES.includes(pendingPhotoFile?.type) ? pendingPhotoFile : null)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [organizationDetail, setOrganizationDetail] = useState(null)
+  const [organizationPhone, setOrganizationPhone] = useState(null)
   const [organizations, setOrganizations] = useState([])
   const [memberParents, setMemberParents] = useState({})
   const [password, setPassword] = useState({ old: '', next: '', confirm: '' })
@@ -288,6 +289,17 @@ function OrganizationProfilePage() {
     return () => { active = false }
   }, [key, organizations, organizationDetail])
 
+  // nomor_whatsapp pada profil milik penanggung jawab; telepon organisasi ada di detail organisasi.
+  useEffect(() => {
+    const id = organizationDetail?.id_organisasi
+    if (key === 'anggota' || !id) return
+    let active = true
+    getOrganizationDetail(id)
+      .then((detail) => { if (active) setOrganizationPhone(detail?.nomor_telepon ?? null) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [key, organizationDetail])
+
   const memberList = key === 'anggota' ? buildMemberList(organizations, organizationDetail) : []
 
   const renderMemberItem = (item) => {
@@ -320,7 +332,7 @@ function OrganizationProfilePage() {
     name: organizationDetail?.nama_organisasi ?? null,
     campus: organizationDetail?.nama_universitas ?? null,
     type: organizationDetail?.jenis_organisasi?.toUpperCase() ?? null,
-    phone: personal.whatsapp || null,
+    phone: organizationPhone || null,
   }
   const organizationLabels = { name: 'Nama organisasi', campus: 'Kampus', type: 'Jenis', phone: 'No. telepon' }
   const recoveryItems = key === 'anggota'

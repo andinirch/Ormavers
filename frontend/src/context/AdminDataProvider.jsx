@@ -43,7 +43,8 @@ export function AdminDataProvider({ children }) {
 
    const refresh = async (userParams = {}) => {
      if (!bolehAmbilDataSuperAdmin) { setLoading(false); return }
-     const [roleResult, userResult, permissionResult] = await Promise.allSettled([getRoles(), listUsers(userParams), getPermissions()])
+     // 8 baris per halaman, sama dengan yang dihitung UsersPage (default BE 10).
+     const [roleResult, userResult, permissionResult] = await Promise.allSettled([getRoles(), listUsers({ per_page: 8, ...userParams }), getPermissions()])
      if (roleResult.status === 'fulfilled') setRoles((roleResult.value.data?.roles ?? []).map(normalizeRole))
      if (userResult.status === 'fulfilled') {
        setUsers((userResult.value.data?.users ?? []).map(normalizeUser))

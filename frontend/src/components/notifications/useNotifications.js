@@ -80,7 +80,7 @@ function extractOrgNameFromMessage(pesan = '') {
   const text = String(pesan).trim()
   const inviteMatch = text.match(/Organisasi\s+(.+?)\s+mengajak/i)
   if (inviteMatch?.[1]) return cleanOrgLabel(inviteMatch[1])
-  const answerMatch = text.match(/^(?:Organisasi\s+)?(.+?)\s+(?:menolak|menerima)\s+/i)
+  const answerMatch = text.match(/^(?:Organisasi\s+)?(.+?)\s+(?:telah\s+)?(?:menolak|menerima)\s+/i)
   if (answerMatch?.[1]) return cleanOrgLabel(answerMatch[1])
   return ''
 }

@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { useAdminData } from '../../context/useAdminData.jsx'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import { RoleForm } from '../../components/admin/adminForms.jsx'
+import { formatShortDate } from '../../utils/sanctionLabels.js'
 import '../../styles/roles-page.css'
 
 const ROLE_LABELS = {
@@ -121,7 +122,7 @@ function RolesPage() {
                         )}
                       </div>
                     </td>
-                    <td><code className="admin-role-date">01 Okt 2026</code></td>
+                    <td><code className="admin-role-date">{formatShortDate(role.dibuat_pada)}</code></td>
                     <td>
                       {role.name === 'super_admin' ? (
                         <span className="admin-system-badge admin-role-locked-badge">
