@@ -4,6 +4,7 @@ import { useAdminData } from '../../context/useAdminData.jsx'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import { RoleForm } from '../../components/admin/adminForms.jsx'
 import { formatShortDate } from '../../utils/sanctionLabels.js'
+import { showConfirm, showError } from '../../utils/alerts.js'
 import '../../styles/roles-page.css'
 
 const ROLE_LABELS = {
@@ -35,11 +36,11 @@ function RolesPage() {
   const isSuperAdmin = user?.peran === 'super_admin' || sessionRoles.some((role) => (typeof role === 'string' ? role : role?.name) === 'super_admin')
   const can = (permission) => isSuperAdmin || sessionPermissions.includes(permission)
   const handleDelete = async (role) => {
-    if (!window.confirm(`Hapus role ${role.name}?`)) return
+    if (!await showConfirm({ title: 'Hapus role?', text: `Hapus role ${role.name}?`, confirmText: 'Hapus' })) return
     try {
       await deleteRole(role.id)
     } catch (err) {
-      window.alert(err?.response?.data?.message ?? 'Role gagal dihapus.')
+      await showError(err?.response?.data?.message ?? 'Role gagal dihapus.')
     }
   }
   // Ambil detail role terbaru; bila gagal, pakai data dari daftar.

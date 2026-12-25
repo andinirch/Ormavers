@@ -79,11 +79,32 @@ export async function showRateLimitError(retryCallback = null) {
 }
 
 /**
+ * Dialog konfirmasi pengganti window.confirm
+ * @param {object} options - { title, text, confirmText, confirmColor }
+ * @returns {Promise<boolean>} true bila pengguna menyetujui
+ */
+export async function showConfirm({ title, text, confirmText, confirmColor = '#dc2626' }) {
+  const result = await Swal.fire({
+    icon: 'warning',
+    title,
+    text,
+    showCancelButton: true,
+    reverseButtons: true,
+    confirmButtonText: confirmText,
+    cancelButtonText: 'Batal',
+    confirmButtonColor: confirmColor
+  })
+
+  return result.isConfirmed
+}
+
+/**
  * Show validation error
  * @param {string} message - Validation error message
  * @returns {Promise}
  */
 export default {
   showError,
-  showRateLimitError
+  showRateLimitError,
+  showConfirm
 }

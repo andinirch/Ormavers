@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAdminData } from '../../context/useAdminData.jsx'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import PermissionForm from '../../components/admin/PermissionForm.jsx'
+import { showConfirm } from '../../utils/alerts.js'
 import '../../styles/permission-page.css'
 
 const MODULES = {
@@ -42,7 +43,8 @@ function PermissionsPage() {
 
   const requestDelete = async (permission) => {
     const item = (availablePermissions ?? []).find((candidate) => (candidate.name ?? candidate) === permission)
-    if (!item?.id || !window.confirm(`Hapus permission ${permission}?`)) return
+    if (!item?.id) return
+    if (!await showConfirm({ title: 'Hapus permission?', text: `Hapus permission ${permission}?`, confirmText: 'Hapus' })) return
     try {
       await deletePermission(item.id)
       setDeleteMessage(`Permission "${permission}" berhasil dihapus.`)

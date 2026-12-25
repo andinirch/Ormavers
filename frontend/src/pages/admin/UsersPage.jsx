@@ -5,6 +5,7 @@ import { useAdminData } from '../../context/useAdminData.jsx'
 import AdminIcon from '../../components/admin/AdminIcon.jsx'
 import { UserForm } from '../../components/admin/adminForms.jsx'
 import { parseLocalDateTime } from '../../utils/eventStatus.js'
+import { showConfirm } from '../../utils/alerts.js'
 import '../../styles/users-page.css'
 
 const ROLE_PRESENTATION = {
@@ -90,7 +91,12 @@ function UsersPage() {
     if (deactivatingId) return
     const nextStatus = user.status === 'aktif' ? 'nonaktif' : 'aktif'
     const actionLabel = nextStatus === 'aktif' ? 'mengaktifkan' : 'menonaktifkan'
-    const confirmed = window.confirm(`${actionLabel[0].toUpperCase()}${actionLabel.slice(1)} akun Administrator ${user.name}?`)
+    const confirmed = await showConfirm({
+      title: nextStatus === 'aktif' ? 'Aktifkan akun?' : 'Nonaktifkan akun?',
+      text: `${actionLabel[0].toUpperCase()}${actionLabel.slice(1)} akun Administrator ${user.name}?`,
+      confirmText: nextStatus === 'aktif' ? 'Aktifkan' : 'Nonaktifkan',
+      confirmColor: nextStatus === 'aktif' ? '#2563eb' : undefined,
+    })
     if (!confirmed) return
     setActionError('')
     setDeactivatingId(user.id)
