@@ -54,9 +54,10 @@ export default function EventLocationPicker({
     : ''
 
   useEffect(() => {
-    if (!mapContainerRef.current || mapRef.current) return undefined
+    const container = mapContainerRef.current
+    if (!container || mapRef.current) return undefined
 
-    const map = L.map(mapContainerRef.current, {
+    const map = L.map(container, {
       center: [latNum, lngNum],
       zoom: hasCoords ? 16 : 13,
       dragging: true,
@@ -122,9 +123,25 @@ export default function EventLocationPicker({
     }
 
     mapRef.current = map
-    setTimeout(() => map.invalidateSize(), 150)
+    const initialResizeTimer = setTimeout(() => map.invalidateSize(), 150)
+
+    let resizeObserver = null
+    let resizeFrame = null
+    if (readOnly && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        if (resizeFrame !== null) cancelAnimationFrame(resizeFrame)
+        resizeFrame = requestAnimationFrame(() => {
+          resizeFrame = null
+          map.invalidateSize()
+        })
+      })
+      resizeObserver.observe(container)
+    }
 
     return () => {
+      clearTimeout(initialResizeTimer)
+      if (resizeFrame !== null) cancelAnimationFrame(resizeFrame)
+      resizeObserver?.disconnect()
       map.remove()
       mapRef.current = null
       markerRef.current = null
@@ -170,6 +187,7 @@ export default function EventLocationPicker({
 
   const recenterMap = () => {
     if (!mapRef.current || !hasCoords) return
+    mapRef.current.invalidateSize()
     mapRef.current.setView([latNum, lngNum], 16, { animate: true })
   }
 
