@@ -23,14 +23,14 @@ const EVENT_CONTOH = [
   { judul: 'Pelatihan Public Speaking', penyelenggara: 'BEM Universitas Contoh B', hari: '08', bulan: 'Feb 2027', cakupan: 'Satu universitas' },
 ]
 
-// CONTOH: data sementara. Ganti dengan data dari API saat endpoint publik dari BE sudah ada.
-const ORGANISASI_CONTOH = [
-  { nama: 'BEM Universitas Contoh A', jenis: 'BEM', kampus: 'Universitas Contoh A' },
-  { nama: 'HMJ Informatika Contoh', jenis: 'HMJ', kampus: 'Universitas Contoh A' },
-  { nama: 'UKM Fotografi Contoh', jenis: 'UKM', kampus: 'Universitas Contoh B' },
-  { nama: 'BEM Universitas Contoh B', jenis: 'BEM', kampus: 'Universitas Contoh B' },
-  { nama: 'HMJ Hukum Contoh', jenis: 'HMJ', kampus: 'Universitas Contoh C' },
-  { nama: 'UKM Seni Contoh', jenis: 'UKM', kampus: 'Universitas Contoh C' },
+// Isi dekoratif untuk visual orbit. Data organisasi asli tidak ditampilkan di landing page.
+const ORGANISASI_TAMPILAN = [
+  { jenis: 'BEM' },
+  { jenis: 'HMJ' },
+  { jenis: 'UKM' },
+  { jenis: 'BEM' },
+  { jenis: 'HMJ' },
+  { jenis: 'UKM' },
 ]
 
 // Ikon garis sederhana. Tiap ikon adalah daftar path SVG.
@@ -253,46 +253,31 @@ const JENIS_NAMA = {
   UKM: 'Unit Kegiatan Mahasiswa',
 }
 
-// Logo organisasi mengorbit di sekeliling pusat Ormavers.
-// Lingkaran dalam dan luar berputar berlawanan arah, logo tetap tegak.
+// Lingkaran dekoratif BEM, HMJ, dan UKM mengorbit di sekeliling pusat Ormavers.
+// Lingkaran dalam dan luar berputar berlawanan arah.
 function OrbitOrganisasi({ items }) {
-  const [aktif, setAktif] = useState(null)
-  const [logoGagal, setLogoGagal] = useState({})
   const daftar = items.slice(0, 8)
-  if (daftar.length === 0) return null
-  const dalam = daftar.slice(0, Math.min(3, Math.ceil(daftar.length * 0.4)))
-  const luar = daftar.slice(dalam.length)
+  const dalam = daftar.slice(0, 3)
+  const luar = daftar.slice(3)
 
   const lingkaran = (list, nama, radius) => <div className={`landing-orbit-spin landing-orbit-spin--${nama}`}>
-    {list.map((item, i) => <div key={item.nama} className="landing-orbit-item" style={{ '--a': `${(360 / list.length) * i}deg`, '--r': radius }}>
+    {list.map((item, i) => <div key={`${item.jenis}-${i}`} className="landing-orbit-item" style={{ '--a': `${(360 / list.length) * i}deg`, '--r': radius }}>
       <div className="landing-orbit-up">
         <div className="landing-orbit-turn">
-          <button
-            type="button"
-            className={`landing-orbit-logo landing-tone landing-tone--${item.warna || item.jenis.toLowerCase()}`}
-            aria-label={`${item.nama}, ${item.kampus}`}
-            onMouseEnter={() => setAktif(item)}
-            onFocus={() => setAktif(item)}
-            onBlur={() => setAktif(null)}
-          >{item.logo && !logoGagal[item.nama]
-            ? <img className="landing-orbit-img" src={assetUrl(item.logo)} alt="" onError={() => setLogoGagal((prev) => ({ ...prev, [item.nama]: true }))} />
-            : item.jenis}</button>
+          <span className={`landing-orbit-logo landing-tone landing-tone--${item.jenis.toLowerCase()}`} aria-hidden="true">{item.jenis}</span>
         </div>
       </div>
     </div>)}
   </div>
 
-  return <div className="landing-orbit-wrap" onMouseLeave={() => setAktif(null)}>
+  return <div className="landing-orbit-wrap">
     <div className="landing-orbit">
       <span className="landing-orbit-ring landing-orbit-ring--1" aria-hidden="true" />
       <span className="landing-orbit-ring landing-orbit-ring--2" aria-hidden="true" />
       {lingkaran(dalam, '1', 'calc(var(--s) * .26)')}
-      {luar.length > 0 && lingkaran(luar, '2', 'calc(var(--s) * .46)')}
+      {lingkaran(luar, '2', 'calc(var(--s) * .46)')}
       <div className="landing-orbit-hub">Ormavers</div>
     </div>
-    <p className="landing-orbit-cap" aria-live="polite">
-      {aktif ? <><strong>{aktif.nama}</strong> · {aktif.kampus}</> : 'Arahkan ke logo untuk melihat nama'}
-    </p>
   </div>
 }
 
@@ -360,7 +345,6 @@ function LandingPage() {
   useDecorParallax()
   const [scrolled, setScrolled] = useState(false)
   const [active, setActive] = useState('')
-  const [orgAsli, setOrgAsli] = useState({ status: 'loading', items: [] })
   const [eventAsli, setEventAsli] = useState({ status: 'loading', items: [] })
 
   useEffect(() => {
@@ -410,34 +394,6 @@ function LandingPage() {
   const eventPakaiContoh = eventAsli.status === 'gagal' || eventAsli.status === 'kosong'
   const eventTampil = eventAsli.status === 'ok' ? eventAsli.items : EVENT_CONTOH
 
-  useEffect(() => {
-    let batal = false
-    api.get('/public/bem')
-      .then((res) => {
-        if (batal) return
-        const daftar = responseData(res)?.data?.bem
-        const unik = new Map()
-        ;(Array.isArray(daftar) ? daftar : []).forEach((item) => {
-          if (item?.nama_organisasi && !unik.has(item.nama_organisasi)) {
-            const idUni = Number(item.id_universitas)
-            unik.set(item.nama_organisasi, {
-              nama: item.nama_organisasi,
-              jenis: 'BEM',
-              kampus: item.nama_universitas || 'Universitas',
-              logo: item.logo || '',
-              warna: Number.isFinite(idUni) ? `u${idUni % 6}` : null,
-            })
-          }
-        })
-        const items = [...unik.values()]
-        setOrgAsli(items.length > 0 ? { status: 'ok', items } : { status: 'kosong', items: [] })
-      })
-      .catch(() => { if (!batal) setOrgAsli({ status: 'gagal', items: [] }) })
-    return () => { batal = true }
-  }, [])
-
-  const orgPakaiContoh = orgAsli.status === 'gagal' || orgAsli.status === 'kosong'
-  const orgTampil = orgAsli.status === 'ok' ? orgAsli.items : ORGANISASI_CONTOH
 
   const goHome = (event) => {
     event.preventDefault()
@@ -530,9 +486,8 @@ function LandingPage() {
                 <b className={`landing-tone landing-tone--${kode.toLowerCase()}`}>{kode}</b>{nama}
               </li>)}
             </ul>
-            {orgPakaiContoh && <span className="landing-sample">Data contoh</span>}
           </Reveal>
-          <Reveal delay={150}>{orgAsli.status === 'loading' ? <div className="landing-org-loading">Memuat organisasi...</div> : <OrbitOrganisasi items={orgTampil} />}</Reveal>
+          <Reveal delay={150}><OrbitOrganisasi items={ORGANISASI_TAMPILAN} /></Reveal>
         </div>
         <Reveal>
           <div className="landing-org-cta">
