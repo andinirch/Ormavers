@@ -23,6 +23,7 @@ function normalizePortfolioItems(items) {
   }))
 }
 import { listOrganizationPortfolios, getOrganizationPortfolio, createOrganizationPortfolio, updateOrganizationPortfolio, deleteOrganizationPortfolio } from '../../api/organizationManagement.js'
+import { isValidYouTubeUrl } from '../../utils/youtube.js'
 import '../../styles/organization-portfolio.css'
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -33,11 +34,6 @@ function extractYouTubeId(url) {
   const raw = String(url).trim()
   const match = raw.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i)
   return match?.[1] ?? null
-}
-
-function isValidYouTubeUrl(url) {
-  if (!url || !String(url).trim()) return true
-  return /^(https?:\/\/)?(www\.)?(youtube\.com\/(watch\?v=|shorts\/|embed\/)|youtu\.be\/)[A-Za-z0-9_-]{6,}/i.test(String(url).trim())
 }
 
 function YouTubePreview({ url, title }) {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import AdminIcon from '../admin/AdminIcon.jsx'
 import { addEventToPortfolio, getFinishedEvents, getPortfolioPrefill } from '../../api/eventPortfolio.js'
+import { isValidYouTubeUrl } from '../../utils/youtube.js'
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024
 
@@ -18,6 +19,7 @@ function AddToPortfolioModal({ open, event, onClose, onDone }) {
   const [prefillLoading, setPrefillLoading] = useState(false)
   const [form, setForm] = useState({ judul: '', tahun: '', deskripsi: '' })
   const [file, setFile] = useState(null)
+  const [youtubeUrl, setYoutubeUrl] = useState('')
   const [fieldError, setFieldError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
@@ -30,6 +32,7 @@ function AddToPortfolioModal({ open, event, onClose, onDone }) {
       setError('')
       setForm({ judul: '', tahun: '', deskripsi: '' })
       setFile(null)
+      setYoutubeUrl('')
       setFieldError('')
       setDone(false)
 
@@ -71,6 +74,7 @@ function AddToPortfolioModal({ open, event, onClose, onDone }) {
 
   const selectEvent = async (eventItem) => {
     setSelectedId(eventItem.id)
+    setYoutubeUrl('')
     setFieldError('')
     setPrefillLoading(true)
     setForm({ judul: eventItem.judul ?? '', tahun: String(eventItem.tahun ?? ''), deskripsi: eventItem.deskripsi ?? '' })
@@ -99,17 +103,29 @@ function AddToPortfolioModal({ open, event, onClose, onDone }) {
     setFile(chosen)
   }
 
+  // Pesan mengikuti validasi portofolio di server.
+  const validationMessage = () => {
+    if (!selectedId) return 'Pilih event terlebih dahulu.'
+    if (!form.judul.trim()) return 'Judul portofolio wajib diisi'
+    if (!form.tahun) return 'Tahun portofolio wajib diisi'
+    if (!form.deskripsi.trim()) return 'Deskripsi portofolio wajib diisi'
+    if (!file) return 'Dokumentasi portofolio wajib diisi'
+    if (!isValidYouTubeUrl(youtubeUrl)) return 'Link YouTube harus berasal dari domain youtube.com atau youtu.be'
+    return ''
+  }
+
   const submit = async () => {
-    if (!selectedId) { setFieldError('Pilih event terlebih dahulu.'); return }
-    if (!file) { setFieldError('Dokumentasi portofolio wajib diisi'); return }
+    const invalid = validationMessage()
+    if (invalid) { setFieldError(invalid); return }
     setSubmitting(true)
     setFieldError('')
     try {
       const formData = new FormData()
-      if (form.judul.trim()) formData.append('judul', form.judul.trim())
-      if (form.tahun) formData.append('tahun', form.tahun)
-      if (form.deskripsi.trim()) formData.append('deskripsi', form.deskripsi.trim())
+      formData.append('judul', form.judul.trim())
+      formData.append('tahun', form.tahun)
+      formData.append('deskripsi', form.deskripsi.trim())
       formData.append('dokumentasi', file)
+      if (youtubeUrl.trim()) formData.append('youtube_url', youtubeUrl.trim())
       const result = await addEventToPortfolio(selectedId, formData)
       setDone(true)
       setEvents((current) => current.map((item) => (item.id === selectedId ? { ...item, sudah_masuk_portofolio: true } : item)))
@@ -166,7 +182,7 @@ function AddToPortfolioModal({ open, event, onClose, onDone }) {
             <div className="portfolio-event-form">
               <div className="event-form__field">
                 <label htmlFor="pf-judul">Judul portofolio</label>
-                <input id="pf-judul" className="form-input" value={form.judul} onChange={(event) => setForm((current) => ({ ...current, judul: event.target.value }))} disabled={prefillLoading || submitting} />
+                <input id="pf-judul" className="form-input" maxLength={200} value={form.judul} onChange={(event) => setForm((current) => ({ ...current, judul: event.target.value }))} disabled={prefillLoading || submitting} />
               </div>
               <div className="event-form__field">
                 <label htmlFor="pf-tahun">Tahun</label>
@@ -185,15 +201,19 @@ function AddToPortfolioModal({ open, event, onClose, onDone }) {
                   <small>JPG/PNG, maks. 5 MB</small>
                 </label>
               </div>
+              <div className="event-form__field">
+                <label htmlFor="pf-youtube">Link YouTube (opsional)</label>
+                <input id="pf-youtube" className="form-input" type="url" maxLength={500} placeholder="https://youtube.com/watch?v=... atau https://youtu.be/..." value={youtubeUrl} onChange={(event) => setYoutubeUrl(event.target.value)} disabled={submitting} />
+              </div>
             </div>
           )}
-
-          {fieldError && <p className="event-modal__state is-error" role="alert">{fieldError}</p>}
         </div>
+
+        {fieldError && <p className="event-modal__state is-error" role="alert">{fieldError}</p>}
 
         <footer className="event-modal__foot">
           <button type="button" className="event-secondary-button" onClick={onClose} disabled={submitting}>Tutup</button>
-          <button type="button" className="event-primary-button" onClick={submit} disabled={!selectedId || submitting}>
+          <button type="button" className="event-primary-button" onClick={submit} disabled={!selectedId || submitting || loading || prefillLoading}>
             {submitting ? 'Menyimpan…' : 'Simpan ke Portofolio'}
           </button>
         </footer>
