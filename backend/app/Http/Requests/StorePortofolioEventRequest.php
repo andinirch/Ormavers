@@ -16,13 +16,14 @@ class StorePortofolioEventRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'judul'     => ['nullable', 'string', 'max:200'],
-            'tahun'     => ['nullable', 'integer', 'min:2000', 'max:2100'],
-            'deskripsi' => ['nullable', 'string'],
+            'judul'       => ['nullable', 'string', 'max:200'],
+            'tahun'       => ['nullable', 'integer', 'min:2000', 'max:2100'],
+            'deskripsi'   => ['nullable', 'string'],
+            'youtube_url' => ['nullable', 'url', 'max:500', 'regex:/^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+$/i'],
         ];
 
         if ($this->hasFile('dokumentasi')) {
-            $rules['dokumentasi'] = ['required', 'file', 'max:5120'];
+            $rules['dokumentasi'] = ['required', 'file', 'mimes:jpg,jpeg,png', 'max:5120'];
         } else {
             $rules['dokumentasi'] = ['required', 'string', 'max:500'];
         }
@@ -41,7 +42,11 @@ class StorePortofolioEventRequest extends FormRequest
             'deskripsi.string'     => 'Deskripsi portofolio harus berupa teks',
             'dokumentasi.required' => 'Dokumentasi portofolio wajib diisi',
             'dokumentasi.file'     => 'Dokumentasi harus berupa file yang valid',
+            'dokumentasi.mimes'    => 'Dokumentasi harus berupa gambar JPG, JPEG, atau PNG',
             'dokumentasi.max'      => 'Ukuran file dokumentasi maksimal 5MB',
+            'youtube_url.url'      => 'Link YouTube harus berupa URL yang valid',
+            'youtube_url.max'      => 'Link YouTube maksimal 500 karakter',
+            'youtube_url.regex'    => 'Link YouTube harus berasal dari domain youtube.com atau youtu.be',
         ];
     }
 

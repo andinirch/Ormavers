@@ -4,6 +4,9 @@ namespace App\Services;
 
 use App\Models\Ajakan;
 use App\Models\Event;
+use App\Models\LaporanKonten;
+use App\Models\PembatasanFitur;
+use App\Models\SanksiAkun;
 use App\Models\EventPoster;
 use App\Models\Keanggotaan;
 use App\Models\Notifikasi;
@@ -46,6 +49,66 @@ class EventService
     /**
      * ORMV-1-21: Buat Event Baru
      */
+    /**
+     * Tolak ajakan kolaborasi/undangan baru bila fitur kolaborasi_undangan sedang dibatasi.
+     * Format error disamakan dengan AkunAktifMiddleware (HTTP 403).
+     */
+    protected function cekPembatasanKolaborasi(Organisasi $organisasi, mixed $organisasiTerlibat, ?int $idEvent = null): ?array
+    {
+        if (empty($organisasiTerlibat) || ! is_array($organisasiTerlibat)) {
+            return null;
+        }
+
+        $adaAjakanBaru = false;
+        foreach ($organisasiTerlibat as $item) {
+            $idTujuan = (int) ($item['id_organisasi'] ?? 0);
+            if ($idTujuan <= 0 || $idTujuan === (int) $organisasi->id_organisasi) {
+                continue;
+            }
+
+            if ($idEvent !== null) {
+                $sudahAda = Ajakan::where('id_event', $idEvent)
+                    ->where('id_organisasi_tujuan', $idTujuan)
+                    ->exists();
+                if ($sudahAda) {
+                    continue;
+                }
+            }
+
+            $adaAjakanBaru = true;
+            break;
+        }
+
+        if (! $adaAjakanBaru) {
+            return null;
+        }
+
+        $pembatasan = PembatasanFitur::cariPembatasanAktif(
+            (int) $organisasi->id_organisasi,
+            SanksiAkun::FITUR_KOLABORASI_UNDANGAN
+        );
+
+        if (! $pembatasan) {
+            return null;
+        }
+
+        $label = SanksiAkun::labelFitur(SanksiAkun::FITUR_KOLABORASI_UNDANGAN);
+        $sampai = $pembatasan->berlaku_sampai?->format('d-m-Y H:i');
+
+        return [
+            'error'  => $sampai
+                ? "Fitur dibatasi: {$label} hingga {$sampai}"
+                : "Fitur dibatasi: {$label}",
+            'status' => 403,
+            'data'   => [
+                'fitur'          => $pembatasan->fitur,
+                'label_fitur'    => $label,
+                'jangka_waktu'   => $pembatasan->jangka_waktu,
+                'berlaku_sampai' => $pembatasan->berlaku_sampai?->toISOString(),
+            ],
+        ];
+    }
+
     public function buatEvent(Pengguna $pengguna, array $data, array $posters = []): array
     {
         $organisasi = $this->getOrganisasiAktif($pengguna);
@@ -68,6 +131,11 @@ class EventService
                 'error'  => 'Maksimal 3 poster yang dapat diunggah',
                 'status' => 422,
             ];
+        }
+
+        $blokirKolab = $this->cekPembatasanKolaborasi($organisasi, $data['organisasi_terlibat'] ?? []);
+        if ($blokirKolab !== null) {
+            return $blokirKolab;
         }
 
         return DB::transaction(function () use ($organisasi, $data, $posters) {
@@ -214,6 +282,11 @@ class EventService
                     'status' => 422,
                 ];
             }
+        }
+
+        $blokirKolab = $this->cekPembatasanKolaborasi($organisasi, $data['organisasi_terlibat'] ?? [], (int) $event->id);
+        if ($blokirKolab !== null) {
+            return $blokirKolab;
         }
 
         return DB::transaction(function () use ($organisasi, $event, $data, $posters) {
@@ -438,7 +511,16 @@ class EventService
                 $this->deletePosterFile($poster->path_file);
             }
 
-            // 4. Hapus event (relasi poster & ajakan sisa terhapus via database cascade)
+            // 4. Tandai laporan terbuka (menunggu/disuspend) pada event ini sebagai ditindak sebelum FK di-SET NULL
+            LaporanKonten::where('jenis_konten', LaporanKonten::JENIS_EVENT)
+                ->where('id_event', $event->id)
+                ->whereIn('status_laporan', [LaporanKonten::STATUS_MENUNGGU, LaporanKonten::STATUS_DISUSPEND])
+                ->update([
+                    'id_event'       => null,
+                    'status_laporan' => LaporanKonten::STATUS_DITINDAK,
+                ]);
+
+            // 5. Hapus event (relasi poster & ajakan sisa terhapus via database cascade)
             $event->delete();
 
             return [
@@ -1109,13 +1191,15 @@ class EventService
         }
 
         $idOrg = $organisasi->id_organisasi;
-        $today = now()->toDateString();
+        $now = now();
+        $today = $now->toDateString();
 
-        // 1. Pembuat event berstatus selesai
+        // 1. Pembuat event berstatus selesai (cek waktu akhir via Event::batasAkhirEvent)
         $eventsDibuat = Event::where('id_organisasi', $idOrg)
-            ->whereDate('tanggal_event', '<', $today)
+            ->whereDate('tanggal_event', '<=', $today)
             ->with(['kategori', 'posters', 'posterUtama'])
             ->get()
+            ->filter(fn (Event $ev) => $ev->isSudahSelesai($now))
             ->map(function ($ev) {
                 $ev->peran_organisasi = 'pembuat';
                 return $ev;
@@ -1129,9 +1213,10 @@ class EventService
             ->all();
 
         $eventsKolaborasi = Event::whereIn('id', $eventIdsKolaborator)
-            ->whereDate('tanggal_event', '<', $today)
+            ->whereDate('tanggal_event', '<=', $today)
             ->with(['kategori', 'posters', 'posterUtama'])
             ->get()
+            ->filter(fn (Event $ev) => $ev->isSudahSelesai($now))
             ->map(function ($ev) {
                 $ev->peran_organisasi = 'kolaborator';
                 return $ev;
@@ -1190,7 +1275,7 @@ class EventService
             ];
         }
 
-        if (! $event->is_selesai && Carbon::parse($event->tanggal_event)->gt(now())) {
+        if (! $event->isSudahSelesai()) {
             return [
                 'error'  => 'Event belum selesai',
                 'status' => 422,
@@ -1214,7 +1299,7 @@ class EventService
         return [
             'data' => [
                 'id_event'  => (int) $event->id,
-                'judul'     => $event->judul,
+                'judul'     => mb_substr((string) $event->judul, 0, 200),
                 'tahun'     => (int) Carbon::parse($event->tanggal_event)->year,
                 'deskripsi' => $event->deskripsi,
             ],
@@ -1242,7 +1327,7 @@ class EventService
             ];
         }
 
-        if (! $event->is_selesai && Carbon::parse($event->tanggal_event)->gt(now())) {
+        if (! $event->isSudahSelesai()) {
             return [
                 'error'  => 'Event belum selesai',
                 'status' => 422,
@@ -1276,13 +1361,16 @@ class EventService
             ];
         }
 
+        $judulFinal = ! empty($data['judul']) ? $data['judul'] : $event->judul;
+
         Portofolio::create([
             'id_organisasi' => $organisasi->id_organisasi,
             'id_event'      => $event->id,
-            'judul'         => ! empty($data['judul']) ? $data['judul'] : $event->judul,
+            'judul'         => mb_substr((string) $judulFinal, 0, 200),
             'tahun'         => ! empty($data['tahun']) ? (int) $data['tahun'] : (int) Carbon::parse($event->tanggal_event)->year,
             'deskripsi'     => ! empty($data['deskripsi']) ? $data['deskripsi'] : $event->deskripsi,
             'dokumentasi'   => $dokumentasi,
+            'youtube_url'   => ! empty($data['youtube_url']) ? $data['youtube_url'] : null,
         ]);
 
         $daftarPortofolio = Portofolio::where('id_organisasi', $organisasi->id_organisasi)

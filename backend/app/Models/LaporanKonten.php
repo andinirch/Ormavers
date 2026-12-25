@@ -547,7 +547,17 @@ class LaporanKonten extends Model
                     ->values()
                     ->all();
 
-                // 1. Hapus data terkait event & event secara permanen
+                // 1. Tutup laporan terbuka lain yang merujuk ke event yang sama sebelum FK di-SET NULL
+                self::where('jenis_konten', self::JENIS_EVENT)
+                    ->where('id_event', $event->id)
+                    ->where('id_laporan', '!=', $laporan->id_laporan)
+                    ->whereIn('status_laporan', [self::STATUS_MENUNGGU, self::STATUS_DISUSPEND])
+                    ->update([
+                        'id_event'       => null,
+                        'status_laporan' => self::STATUS_DITINDAK,
+                    ]);
+
+                // 2. Hapus data terkait event & event secara permanen
                 EventPoster::where('id_event', $event->id)->delete();
                 Ajakan::where('id_event', $event->id)->delete();
                 Notifikasi::where('id_event', $event->id)->update(['id_event' => null]);
@@ -574,7 +584,17 @@ class LaporanKonten extends Model
                     'status_moderasi' => $portofolio->status_moderasi,
                 ];
 
-                // 1. Hapus portofolio secara permanen
+                // 1. Tutup laporan terbuka lain yang merujuk ke portofolio yang sama sebelum FK di-SET NULL
+                self::where('jenis_konten', self::JENIS_PORTOFOLIO)
+                    ->where('id_portofolio', $portofolio->id_portofolio)
+                    ->where('id_laporan', '!=', $laporan->id_laporan)
+                    ->whereIn('status_laporan', [self::STATUS_MENUNGGU, self::STATUS_DISUSPEND])
+                    ->update([
+                        'id_portofolio'  => null,
+                        'status_laporan' => self::STATUS_DITINDAK,
+                    ]);
+
+                // 2. Hapus portofolio secara permanen
                 Notifikasi::where('id_portofolio', $portofolio->id_portofolio)->update(['id_portofolio' => null]);
                 $portofolio->delete();
             } else {

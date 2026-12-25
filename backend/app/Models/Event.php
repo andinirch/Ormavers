@@ -131,6 +131,22 @@ class Event extends Model
     }
 
     /**
+     * Periksa apakah waktu pelaksanaan event sudah melewati batas akhir acara.
+     */
+    public static function sudahSelesai($tanggalEvent, $endTime = null, ?Carbon $now = null): bool
+    {
+        $now = $now ? $now->copy() : Carbon::now();
+        $batasAkhir = self::batasAkhirEvent($tanggalEvent, $endTime);
+
+        return $batasAkhir !== null && $now->gt($batasAkhir);
+    }
+
+    public function isSudahSelesai(?Carbon $now = null): bool
+    {
+        return self::sudahSelesai($this->tanggal_event, $this->end_time, $now);
+    }
+
+    /**
      * Hitung status pendaftaran otomatis berdasarkan waktu saat ini (Asia/Jakarta):
      * - Selesai      : now > tanggal_event + end_time (atau akhir hari)
      * - Belum Dibuka : now < periode_mulai

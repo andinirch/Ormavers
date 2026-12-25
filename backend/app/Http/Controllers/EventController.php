@@ -55,10 +55,15 @@ class EventController extends Controller
         );
 
         if (isset($result['error'])) {
-            return response()->json([
+            $payload = [
                 'success' => false,
                 'message' => $result['error'],
-            ], $result['status']);
+            ];
+            if (array_key_exists('data', $result)) {
+                $payload['data'] = $result['data'];
+            }
+
+            return response()->json($payload, $result['status']);
         }
 
         return response()->json([
@@ -116,10 +121,15 @@ class EventController extends Controller
         }
 
         if (isset($result['error'])) {
-            return response()->json([
+            $payload = [
                 'success' => false,
                 'message' => $result['error'],
-            ], $result['status']);
+            ];
+            if (array_key_exists('data', $result)) {
+                $payload['data'] = $result['data'];
+            }
+
+            return response()->json($payload, $result['status']);
         }
 
         return response()->json([
