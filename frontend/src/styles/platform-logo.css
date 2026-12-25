@@ -1,0 +1,16 @@
+:root {
+  --orma-logo-size: 2.5rem;
+  --orma-logo-inset: 1.25rem;
+  --orma-logo-band: 4.25rem;
+}
+
+.platform-logo,
+.platform-logo--sidebar,
+.platform-logo--topbar,
+.platform-logo--verification,
+.platform-logo--auth {
+  display: block;
+  width: var(--orma-logo-size);
+  height: var(--orma-logo-size);
+  object-fit: contain;
+}

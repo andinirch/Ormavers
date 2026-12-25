@@ -1,0 +1,145 @@
+.tf {
+  position: relative;
+  width: 100%;
+}
+
+.tf__btn {
+  gap: 8px;
+}
+
+.tf__btn:disabled {
+  background: #f8fafc;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.tf__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: #64748b;
+}
+
+.tf__panel {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 280px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, .15);
+}
+
+.tf__time {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.tf__field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.tf__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.tf__select {
+  width: 76px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #1e293b;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.tf__select:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+.tf__colon {
+  font-size: 18px;
+  font-weight: 600;
+  color: #334155;
+  padding-bottom: 8px;
+}
+
+.tf__wib {
+  font-size: 14px;
+  color: #475569;
+  padding-bottom: 8px;
+}
+
+.tf__foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.tf__foot button {
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tf__ghost {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.tf__ghost:hover {
+  background: #f8fafc;
+}
+
+.tf__primary {
+  background: #2563eb;
+  border: 0;
+  color: #fff;
+}
+
+.tf__primary:hover {
+  background: #1d4ed8;
+}
+
+.event-form .tf__btn {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 480px) {
+  .tf__panel {
+    width: 100%;
+    min-width: 240px;
+  }
+}

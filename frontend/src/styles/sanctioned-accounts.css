@@ -1,0 +1,119 @@
+/* Akun Dikenai Sanksi (ORMV-1-43). Tabel, badge, tautan kembali, dan modal memakai kelas dari content-reports.css */
+.sanctioned-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; border-bottom: 1px solid #e2e8f0; }
+.sanctioned-toolbar .admin-input-wrap { flex: 0 1 20rem; }
+.sanctioned-toolbar > span { color: #64748b; font-size: .8125rem; font-weight: 600; }
+
+/* Kolom ketiga di halaman laporan rata tengah, di sini rata kiri */
+.sanctioned-accounts-page.content-reports-page .reports-table th:nth-child(3),
+.sanctioned-accounts-page.content-reports-page .reports-table td:nth-child(3) { text-align: left; }
+
+/* Penyesuaian daftar: hanya halaman ini, halaman Laporan Konten tidak terpengaruh */
+.sanctioned-accounts-page .sanctioned-toolbar .admin-input-wrap { border: 1px solid #cbd5e1; background: #fff; }
+.sanctioned-accounts-page .sanctioned-toolbar .admin-input-wrap:focus-within { border-color: var(--admin-primary); }
+
+.sanctioned-accounts-page .sanctioned-toolbar .admin-input-wrap input::placeholder { font-size: 13px; }
+
+.sanctioned-accounts-page.content-reports-page .reports-table { border-collapse: collapse; border-spacing: 0; }
+.sanctioned-accounts-page.content-reports-page .reports-table th { color: var(--admin-text); background: #eff6ff; font-size: .75rem; font-weight: 700; }
+.sanctioned-accounts-page.content-reports-page .reports-table tbody td { padding: 1.25rem 1rem; border-top: 0; border-bottom: 0; }
+.sanctioned-accounts-page.content-reports-page .reports-table tbody tr:hover td { background: #f1f5f9; }
+.sanctioned-accounts-page .sanctioned-org div span { margin-top: .2rem; font-size: .75rem; }
+
+.sanctioned-accounts-page.content-reports-page .report-status--menunggu { color: #9a3412; border-color: #fdba74; background: #ffedd5; }
+.sanctioned-accounts-page.content-reports-page .report-status--ditolak { color: var(--admin-text); border-color: #94a3b8; background: #cbd5e1; }
+
+/* Kerapian: aksen biru dikurangi, hierarki teks diperjelas */
+.sanctioned-accounts-page.content-reports-page .sanctioned-toolbar { padding: .75rem 1rem; }
+.sanctioned-accounts-page.content-reports-page .sanctioned-toolbar .admin-input-wrap input { padding: .5rem 0; }
+.sanctioned-accounts-page.content-reports-page .sanctioned-toolbar > span { font-size: .75rem; font-weight: 400; }
+.sanctioned-accounts-page.content-reports-page .reports-table td strong { color: var(--admin-text); font-size: .875rem; font-weight: 600; }
+.sanctioned-accounts-page.content-reports-page .reports-table td:nth-child(3),
+.sanctioned-accounts-page.content-reports-page .reports-table td:nth-child(4) { color: var(--admin-text-muted); font-size: .8125rem; }
+.sanctioned-accounts-page.content-reports-page .sanctioned-org div span { font-size: .72rem; }
+.sanctioned-accounts-page.content-reports-page .report-status { border: 0; font-size: .65rem; font-weight: 500; }
+.sanctioned-accounts-page.content-reports-page .reports-detail-link { padding: .25rem .65rem; border: 1px solid #cbd5e1; font-size: .75rem; font-weight: 500; }
+.sanctioned-accounts-page.content-reports-page .reports-detail-link:hover { border-color: #93c5fd; color: var(--admin-primary-dark); background: #eff6ff; }
+
+/* Jarak kolom Organisasi dan tepi tabel */
+.sanctioned-accounts-page.content-reports-page .sanctioned-org { gap: 1rem; }
+.sanctioned-accounts-page.content-reports-page .sanctioned-org div strong,
+.sanctioned-accounts-page.content-reports-page .sanctioned-org div span { line-height: 1.5; }
+.sanctioned-accounts-page.content-reports-page .sanctioned-org div span { margin-top: .3rem; }
+.sanctioned-accounts-page.content-reports-page .reports-table th:first-child,
+.sanctioned-accounts-page.content-reports-page .reports-table tbody td:first-child { padding-left: 1.5rem; }
+.sanctioned-accounts-page.content-reports-page .reports-table th:last-child,
+.sanctioned-accounts-page.content-reports-page .reports-table tbody td:last-child { padding-right: 1.5rem; }
+.sanctioned-accounts-page.content-reports-page .reports-table th:last-child,
+.sanctioned-accounts-page.content-reports-page .reports-table tbody td:last-child { text-align: center; }
+.sanctioned-accounts-page.content-reports-page .sanctioned-toolbar { padding-inline: 1.5rem; }
+
+/* Garis atas kartu sama dengan kartu Daftar Registrasi BEM (gaya kartu global di index.css) */
+.sanctioned-accounts-page.content-reports-page .content-reports-panel { border-top: 3px solid #2563eb; }
+.sanctioned-accounts-page.content-reports-page .content-reports-panel:hover { border-top-color: #bfdbfe; box-shadow: 0 14px 30px -4px rgba(37, 99, 235, .10); }
+
+.sanctioned-org { display: flex; align-items: center; gap: .75rem; }
+.sanctioned-org > div { min-width: 0; }
+.sanctioned-org div span, .sanctioned-org > div > span { display: block; color: #64748b; font-size: .8125rem; }
+.sanctioned-logo { display: grid; width: 2.5rem; height: 2.5rem; flex: none; place-items: center; overflow: hidden; border: 1px solid #cbd5e1; border-radius: 8px; color: #64748b; background: #f1f5f9; }
+.sanctioned-logo img { width: 100%; height: 100%; object-fit: cover; }
+.sanctioned-org--large { align-items: flex-start; }
+.sanctioned-org--large .sanctioned-logo { width: 4rem; height: 4rem; }
+.sanctioned-org--large > div { flex: 1; }
+.sanctioned-org h2 { margin: 0 0 .25rem; color: #17213a; font-size: 1.125rem; }
+
+.sanctioned-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; gap: 1.5rem; }
+.sanctioned-column { display: flex; flex-direction: column; gap: 1.5rem; }
+.sanctioned-card { padding: 1.5rem; }
+.sanctioned-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.sanctioned-card-heading h2 { margin: 0; color: #17213a; font-size: 1rem; font-weight: 650; }
+.sanctioned-card-heading p, .sanctioned-card-heading > span:not(.report-status) { margin: .25rem 0 0; color: #64748b; font-size: .75rem; }
+
+.sanctioned-info { margin-top: 1.25rem; padding: 1.25rem 0; border-top: 1px solid #e5e7eb; }
+.sanctioned-info h3 { margin: 0 0 .35rem; color: #64748b; font-size: .6875rem; letter-spacing: .08em; }
+.sanctioned-info p { margin: 0 0 1rem; color: #334155; font-size: .875rem; line-height: 1.6; }
+.sanctioned-info p:last-child { margin-bottom: 0; }
+.sanctioned-primary { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: .4rem; padding: .55rem .85rem; border: 1px solid var(--admin-primary); border-radius: 7px; color: #fff; background: var(--admin-primary); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.sanctioned-primary:hover { background: var(--admin-primary-dark); border-color: var(--admin-primary-dark); }
+.sanctioned-primary:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+
+.sanctioned-features { margin: 0; padding: 0; list-style: none; }
+.sanctioned-features li { display: flex; align-items: center; gap: .75rem; padding: .75rem 0; border-top: 1px solid #e5e7eb; color: #475569; }
+.sanctioned-features li > div { flex: 1; min-width: 0; }
+.sanctioned-features strong, .sanctioned-features small { display: block; }
+.sanctioned-features strong { color: #334155; font-size: .875rem; font-weight: 600; }
+.sanctioned-features small { color: #64748b; font-size: .75rem; }
+
+.sanctioned-timeline { margin: 0; padding: 0; list-style: none; }
+.sanctioned-timeline li { position: relative; padding: 0 0 1.25rem 1.75rem; }
+.sanctioned-timeline li:last-child { padding-bottom: 0; }
+.sanctioned-timeline li::before { content: ''; position: absolute; top: 1.25rem; left: 0; width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
+.sanctioned-timeline li:first-child::before { background: var(--admin-primary); }
+.sanctioned-timeline li:not(:last-child)::after { content: ''; position: absolute; top: 2rem; bottom: -1.25rem; left: 4px; width: 2px; background: #cbd5e1; }
+.sanctioned-timeline article { padding: 1rem; border: 1px solid #e5e7eb; border-radius: 10px; background: #f8fafc; }
+.sanctioned-entry-meta { display: flex; align-items: center; justify-content: space-between; gap: .75rem; color: #64748b; font-size: .8125rem; }
+.sanctioned-timeline h3 { margin: .5rem 0 .35rem; color: #17213a; font-size: .9375rem; }
+.sanctioned-timeline p { margin: 0; color: #64748b; font-size: .8125rem; line-height: 1.6; }
+.sanctioned-level--tinggi { color: #b91c1c; border-color: #fca5a5; background: #fee2e2; }
+
+@media (max-width: 1024px) { .sanctioned-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .sanctioned-toolbar .admin-input-wrap { flex-basis: 100%; } .sanctioned-org--large { flex-wrap: wrap; } }
+
+/* Transisi masuk halaman detail. "backwards" agar tidak menyisakan transform (hover kartu tetap jalan) */
+@keyframes sanctioned-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.sanctioned-detail-page > .page-header,
+.sanctioned-detail-page .sanctioned-card { animation: sanctioned-enter .3s ease-out backwards; }
+.sanctioned-detail-page .sanctioned-column > .sanctioned-card:first-child { animation-delay: 60ms; }
+.sanctioned-detail-page .sanctioned-column > .sanctioned-card:nth-child(2) { animation-delay: 120ms; }
+.sanctioned-detail-page .sanctioned-grid > .sanctioned-card { animation-delay: 180ms; }
+/* Teks memuat baru terlihat setelah 200ms agar tidak berkedip */
+.sanctioned-loading > .reports-empty { animation: sanctioned-enter .3s ease-out .2s backwards; }
+/* Transisi masuk halaman daftar (juga saat kembali dari detail) */
+.sanctioned-accounts-page > .page-header,
+.sanctioned-accounts-page .content-reports-panel { animation: sanctioned-enter .3s ease-out backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .sanctioned-detail-page > .page-header,
+  .sanctioned-detail-page .sanctioned-card,
+  .sanctioned-loading > .reports-empty,
+  .sanctioned-accounts-page > .page-header,
+  .sanctioned-accounts-page .content-reports-panel { animation: none; }
+}

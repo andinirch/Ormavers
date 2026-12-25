@@ -1,0 +1,465 @@
+/* Dashboard BEM (ORMV-1-45): kartu profil lebar, ringkasan angka, mini HMJ/UKM, event terbaru */
+.bem-dashboard-page{display:flex;flex-direction:column;gap:1.25rem}
+.bem-dashboard-top{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,1fr));gap:1rem;align-items:stretch}
+.bem-profile-card{display:flex;gap:1.25rem;padding:1.4rem 1.5rem;box-sizing:border-box;align-items:center}
+.bem-profile-card__logo{width:4.5rem;height:4.5rem;flex:none;display:grid;place-items:center;border-radius:.9rem;background:#f0f2ff;color:var(--admin-primary);overflow:hidden}
+.bem-profile-card__logo img{width:100%;height:100%;object-fit:cover;display:block}
+.bem-profile-card__body{min-width:0;display:flex;flex-direction:column;gap:.35rem}
+.bem-profile-card__heading{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.bem-profile-card__heading h2{margin:0;font-size:1.35rem;letter-spacing:-.02em;word-break:break-word}
+.bem-profile-card__meta{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;margin:0;color:var(--admin-text-muted);font-size:.82rem}
+.bem-profile-card__meta span{display:inline-flex;align-items:center;gap:.35rem;min-width:0}
+.bem-profile-card__meta svg{flex:none;color:var(--admin-primary)}
+.bem-profile-card__link{display:inline-block;margin-top:.2rem;font-weight:600;font-size:.82rem}
+.bem-dashboard-empty{min-height:10rem;gap:.3rem;padding:2rem 1.5rem}
+.bem-org-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;padding:0 1.5rem 1.5rem}
+.bem-org-card{display:flex;align-items:center;gap:.75rem;padding:.9rem 1rem;border:1px solid var(--admin-border);border-radius:.75rem;background:#fff;min-width:0;transition:border-color .15s ease,box-shadow .15s ease}
+.bem-org-card:hover{border-color:#93c5fd;box-shadow:0 8px 20px -14px rgba(15,23,42,.35)}
+.bem-org-card__logo{width:2.6rem;height:2.6rem;flex:none;border-radius:.6rem;background:#f0f2ff;display:grid;place-items:center;color:var(--admin-primary);overflow:hidden}
+.bem-org-card__logo img{width:100%;height:100%;object-fit:cover;display:block}
+.bem-org-card__body{min-width:0;display:flex;flex-direction:column;gap:.3rem}
+.bem-org-card__body strong{font-size:.86rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.bem-org-card .admin-badge{align-self:flex-start;font-size:.62rem;padding:.18rem .45rem}
+.bem-event-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;padding:0 1.5rem 1.5rem}
+.bem-event-card{display:flex;flex-direction:column;border:1px solid var(--admin-border);border-radius:.75rem;overflow:hidden;background:#fff;min-width:0;transition:border-color .15s ease,box-shadow .15s ease}
+.bem-event-card:hover{border-color:#93c5fd;box-shadow:0 8px 20px -14px rgba(15,23,42,.35)}
+.bem-event-card__poster{aspect-ratio:16/9;background:#f1f5f9;display:grid;place-items:center;color:#94a3b8;overflow:hidden}
+.bem-event-card__poster img{width:100%;height:100%;object-fit:cover;display:block}
+.bem-event-card__body{padding:.85rem .95rem 1rem;display:flex;flex-direction:column;gap:.45rem;min-width:0}
+.bem-event-card__title{margin:0;font-size:.92rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.bem-event-card__date{margin:0;display:flex;align-items:center;gap:.35rem;color:var(--admin-text-muted);font-size:.75rem}
+.bem-event-card__date svg{flex:none}
+.bem-event-card .event-card__pill{align-self:flex-start;min-height:24px;padding:0 .55rem;font-size:.68rem;font-weight:600}
+@media(max-width:72rem){
+  .bem-org-grid,.bem-event-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:56rem){
+  .bem-dashboard-top{grid-template-columns:1fr}
+}
+@media(max-width:48rem){
+  .bem-org-grid,.bem-event-grid{grid-template-columns:1fr;padding:0 1.25rem 1.25rem}
+  .bem-profile-card{flex-direction:column;align-items:flex-start;padding:1.25rem}
+}
+
+/* Dashboard BEM: padding sudah diberi VerificationShell, hilangkan lapisan kedua dari admin-page */
+.verification-content .admin-page.bem-dashboard-page{padding:0}
+
+/* Dashboard BEM: header, judul section, kartu */
+.bem-dashboard-page>.page-header{margin-bottom:0}
+.bem-dashboard-page .admin-panel-heading h2{font-size:1.1rem;font-weight:700;letter-spacing:-.01em}
+.bem-dashboard-page .admin-panel-heading p{font-size:.82rem}
+.bem-dashboard-page .admin-panel,.bem-dashboard-page .admin-stat-card{border-top:3px solid #2563eb;transition:all .2s ease}
+.bem-dashboard-page .admin-panel:hover,.bem-dashboard-page .admin-stat-card:hover{border-top-color:#bfdbfe;box-shadow:0 14px 30px -4px rgba(37,99,235,.10)}
+.bem-dashboard-page .admin-stat-card small{line-height:1.5}
+.bem-profile-card__logo{background:#dbeafe;color:#2563eb}
+.bem-dashboard-top>.admin-stat-card:nth-child(2) strong{color:#4f46e5}
+.bem-dashboard-top>.admin-stat-card:nth-child(3) strong{color:#0d9488}
+
+/* Chip tipe unit: HMJ indigo, UKM teal */
+.bem-org-card .admin-badge.bem-unit-badge--hmj{background:#eef2ff;color:#4338ca}
+.bem-org-card .admin-badge.bem-unit-badge--ukm{background:#ccfbf1;color:#0f766e}
+
+/* Kartu angka: isi di tengah secara vertikal */
+.bem-dashboard-top>.admin-stat-card{display:flex;flex-direction:column;justify-content:center}
+
+/* Perapian layout: kartu angka mulai dari atas, kartu unit presisi */
+.bem-dashboard-top>.admin-stat-card{justify-content:flex-start;padding:1.4rem 1.5rem}
+.bem-org-card{align-items:center;gap:.9rem;padding:1rem 1.1rem;min-height:6.5rem;box-sizing:border-box}
+.bem-org-card__logo{width:3.25rem;height:3.25rem;border-radius:.75rem;background:#fff;border:1px solid #e5e7eb;padding:.2rem;box-sizing:border-box}
+.bem-org-card__logo img{object-fit:contain}
+.bem-org-card__body{justify-content:center;gap:.4rem}
+.bem-org-card__body strong{min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;align-content:flex-end}
+
+/* Perapian: kartu profil lebih padat, kartu angka label atas + angka besar bawah */
+.bem-profile-card{padding:1.25rem 1.5rem;gap:1.1rem}
+.bem-profile-card__logo{width:4rem;height:4rem}
+.bem-profile-card__body{gap:.45rem}
+.bem-profile-card__meta{font-size:.8rem}
+.bem-dashboard-top>.admin-stat-card{justify-content:space-between;padding:1.25rem 1.5rem}
+.bem-dashboard-top>.admin-stat-card strong{font-size:2.6rem;line-height:1;margin:0}
+
+/* Perapian final: profil bertingkat, kartu angka kompak, logo lingkaran, kartu unit satu baris */
+.bem-profile-card{display:grid;grid-template-columns:auto 1fr;column-gap:.9rem;row-gap:.5rem;align-items:center;padding:1.1rem 1.4rem}
+.bem-profile-card__body{display:contents}
+.bem-profile-card__logo{grid-column:1;grid-row:1;width:3rem;height:3rem;border-radius:50%;background:#fff;border:1px solid #e5e7eb;padding:.15rem;box-sizing:border-box;color:#2563eb}
+.bem-profile-card__logo img{object-fit:contain;border-radius:50%}
+.bem-profile-card__heading{grid-column:2;grid-row:1}
+.bem-profile-card__meta{grid-column:1/-1;margin:.25rem 0 0}
+.bem-profile-card__link{grid-column:1/-1;justify-self:start;margin:0}
+.bem-profile-card__heading .admin-badge{background:#16a34a;color:#fff;font-weight:700;border-radius:2rem;padding:.3rem .75rem}
+
+.bem-dashboard-top>.admin-stat-card{display:grid;grid-template-columns:1fr auto;align-items:center;align-content:center;column-gap:1rem;min-height:0;padding:1.1rem 1.4rem}
+.bem-dashboard-top>.admin-stat-card>span:first-child{grid-column:1;grid-row:1}
+.bem-dashboard-top>.admin-stat-card>strong{grid-column:1;grid-row:2;font-size:2rem;line-height:1.1;margin:.3rem 0 0}
+.bem-dashboard-top>.admin-stat-card>.bem-stat-icon{grid-column:2;grid-row:1/span 2;display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:50%;letter-spacing:0}
+.bem-stat-icon--indigo{background:#e0e7ff;color:#4f46e5}
+.bem-stat-icon--teal{background:#ccfbf1;color:#0d9488}
+
+.bem-org-card{display:flex;align-items:center;gap:.75rem;padding:.7rem .9rem;min-height:0}
+.bem-org-card__logo{width:2.75rem;height:2.75rem;border-radius:50%;background:#fff;border:1px solid #e5e7eb;padding:.15rem;box-sizing:border-box}
+.bem-org-card__logo img{object-fit:contain;border-radius:50%}
+.bem-org-card__body{display:contents}
+.bem-org-card__body strong{flex:1;min-width:0;min-height:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset;align-content:normal;font-size:.88rem}
+.bem-org-card .admin-badge{align-self:center;flex:none;margin-left:auto}
+
+/* Layout 3 kartu atas sesuai wireframe */
+.bem-dashboard-top{grid-template-columns:minmax(0,2fr) minmax(0,.9fr) minmax(0,.9fr);grid-template-rows:auto;gap:1rem}
+.bem-dashboard-top>.bem-profile-card{grid-row:auto;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto auto;column-gap:0;row-gap:0;align-content:center;align-items:center;padding:1.2rem 1.4rem}
+.bem-profile-card__logo{grid-column:1;grid-row:1/span 2;margin-right:.9rem}
+.bem-profile-card__heading{grid-column:2/-1;grid-row:1;align-self:end}
+.bem-profile-card__meta{display:contents}
+.bem-profile-card__meta>span:first-child{grid-column:2/-1;grid-row:2;align-self:start;margin-top:.25rem}
+.bem-profile-card__meta>span:nth-child(2){grid-column:1/3;grid-row:3;align-self:stretch;margin-top:1rem;padding-top:.75rem;border-top:1px solid #e5e7eb}
+.bem-profile-card__link{grid-column:3;grid-row:3;align-self:stretch;justify-self:stretch;margin-top:1rem;padding-top:.75rem;border-top:1px solid #e5e7eb;text-align:right}
+
+.bem-dashboard-top>.admin-stat-card{grid-template-columns:1fr auto;grid-template-rows:auto 1fr;align-items:start;align-content:stretch;padding:1.1rem 1.3rem}
+.bem-dashboard-top>.admin-stat-card>span:first-child{grid-column:1;grid-row:1}
+.bem-dashboard-top>.admin-stat-card>.bem-stat-icon{grid-column:2;grid-row:1;width:2.25rem;height:2.25rem}
+.bem-dashboard-top>.admin-stat-card>strong{grid-column:1/-1;grid-row:2;align-self:end;font-size:2.4rem;line-height:1;margin:.6rem 0 0}
+
+@media(max-width:56rem){
+  .bem-dashboard-top{grid-template-columns:1fr 1fr}
+  .bem-dashboard-top>.bem-profile-card{grid-column:1/-1}
+}
+@media(max-width:36rem){
+  .bem-dashboard-top{grid-template-columns:1fr}
+}
+
+/* Kartu HMJ/UKM sesuai wireframe: logo kiri, nama + keterangan di kanan */
+.bem-org-card{display:flex;align-items:center;gap:.8rem;padding:.8rem .95rem;min-height:0}
+.bem-org-card__body{display:flex;flex-direction:column;justify-content:center;gap:.15rem;flex:1;min-width:0}
+.bem-org-card__body strong{flex:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden;font-size:.86rem;line-height:1.3;min-height:0}
+.bem-org-card .admin-badge.admin-badge--hmj-ukm{background:none;color:#6b7280;padding:0;margin:0;font-size:.75rem;font-weight:400;align-self:flex-start}
+
+/* Kartu unit: maksimal 2 baris (nama + keterangan), kartu tidak memanjang */
+.bem-org-card{padding:.75rem 1rem;gap:.75rem}
+.bem-org-card__body strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset;font-size:.88rem}
+.bem-org-card .admin-badge.admin-badge--hmj-ukm{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.72rem;line-height:1.35}
+
+/* Kartu unit: warna per jenis (HMJ indigo, UKM teal) + hover hidup */
+.bem-org-card{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.bem-org-card:has(.bem-unit-badge--hmj){background:#eef2ff;border:1px solid #c7d2fe;border-left:3px solid #4f46e5}
+.bem-org-card:has(.bem-unit-badge--ukm){background:#f0fdfa;border:1px solid #99f6e4;border-left:3px solid #0d9488}
+.bem-org-card:has(.bem-unit-badge--hmj) .admin-badge.admin-badge--hmj-ukm{color:#4338ca}
+.bem-org-card:has(.bem-unit-badge--ukm) .admin-badge.admin-badge--hmj-ukm{color:#0f766e}
+.bem-org-card:hover{transform:translateY(-2px);box-shadow:0 12px 24px -10px rgba(37,99,235,.28);border-top-color:#93c5fd;border-right-color:#93c5fd;border-bottom-color:#93c5fd}
+@media(prefers-reduced-motion:reduce){.bem-org-card{transition:none}.bem-org-card:hover{transform:none}}
+
+/* Kartu Event Terbaru: footer tanggal sejajar + hover hidup */
+.bem-event-card{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.bem-event-card:hover{transform:translateY(-3px);border-color:#93c5fd;box-shadow:0 14px 28px -10px rgba(37,99,235,.28)}
+.bem-event-card__poster img{transition:transform .35s ease}
+.bem-event-card:hover .bem-event-card__poster img{transform:scale(1.04)}
+.bem-event-card__body{flex:1;padding:.9rem 1rem 1rem;gap:.5rem}
+.bem-event-card__title{min-height:2.7em;font-size:.95rem;line-height:1.35}
+.bem-event-card__date{margin-top:auto;padding-top:.65rem;border-top:1px solid #eef0f6}
+@media(prefers-reduced-motion:reduce){.bem-event-card,.bem-event-card__poster img{transition:none}.bem-event-card:hover,.bem-event-card:hover .bem-event-card__poster img{transform:none}}
+
+/* Kartu Event Terbaru: pewarnaan biru (garis atas, latar halus, footer tanggal) */
+.bem-event-card{border-top:3px solid #2563eb;background:linear-gradient(180deg,#fff 0%,#f8faff 100%)}
+.bem-event-card:hover{border-top-color:#2563eb}
+.bem-event-card:hover .bem-event-card__title{color:#1d4ed8}
+.bem-event-card__title{transition:color .2s ease}
+.bem-event-card__date{margin:auto -1rem -1rem;padding:.7rem 1rem;border-top:1px solid #dbeafe;background:#eff6ff;color:#1d4ed8;font-weight:600;font-size:.78rem}
+.bem-event-card__date svg{color:#2563eb}
+
+/* Transisi masuk halaman Dashboard BEM */
+@keyframes bem-dashboard-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.bem-dashboard-page>*{animation:bem-dashboard-in .35s ease-out backwards}
+.bem-dashboard-page>*:nth-child(2){animation-delay:60ms}
+.bem-dashboard-page>*:nth-child(3){animation-delay:120ms}
+.bem-dashboard-page>*:nth-child(4){animation-delay:180ms}
+.bem-dashboard-page>*:nth-child(5){animation-delay:240ms}
+@media(prefers-reduced-motion:reduce){.bem-dashboard-page>*{animation:none}}
+
+/* Kartu event: hapus garis biru atas (sudah ada di panel), pil status berwarna */
+.bem-event-card{border-top-width:1px;border-top-color:var(--admin-border)}
+.bem-event-card:hover{border-top-color:#93c5fd}
+.bem-event-card .event-card__pill.is-status.is-open{color:#15803d;background:#dcfce7}
+.bem-event-card .event-card__pill.is-status.is-open .event-card__pill-dot{background:#16a34a}
+.bem-event-card .event-card__pill.is-status.is-closed{color:#b91c1c;background:#fee2e2}
+.bem-event-card .event-card__pill.is-status.is-closed .event-card__pill-dot{background:#dc2626}
+
+/* Kartu event sesuai wireframe: poster dan isi punya padding dari tepi kartu */
+.bem-event-card{padding:.85rem;gap:.75rem}
+.bem-event-card__poster{aspect-ratio:3/2;border-radius:.65rem}
+.bem-event-card__body{padding:0;gap:.5rem}
+.bem-event-card__date{margin:auto 0 0;padding:.55rem .75rem;border:1px solid #dbeafe;border-radius:.5rem}
+
+/* Tanggal event: tanpa kotak, hanya garis abu-abu di atasnya (sesuai wireframe) */
+.bem-event-card__date{margin:auto 0 0;padding:.7rem 0 .1rem;border:0;border-top:1px solid #e5e7eb;border-radius:0;background:none;color:var(--admin-text-muted);font-weight:500;font-size:.78rem}
+.bem-event-card__date svg{color:#94a3b8}
+
+/* Kartu event: latar tint + bayangan agar terpisah dari panel putih */
+.bem-event-card{background:#eef3ff;border:1px solid #d6e2ff;box-shadow:0 6px 16px -8px rgba(37,99,235,.22)}
+.bem-event-card:hover{background:#e8efff;border-color:#93c5fd;box-shadow:0 16px 30px -10px rgba(37,99,235,.32)}
+.bem-event-card__date{border-top-color:#cddaf7}
+
+/* Kartu event putih di atas area latar abu netral */
+.bem-event-grid{margin:0 1.5rem 1.5rem;padding:1rem;background:#f4f6fa;border-radius:.9rem}
+.bem-event-card{background:#fff;border:1px solid #e5e9f2;box-shadow:0 4px 12px -6px rgba(15,23,42,.14)}
+.bem-event-card:hover{background:#fff;border-color:#93c5fd;box-shadow:0 14px 28px -10px rgba(37,99,235,.30)}
+.bem-event-card__date{border-top-color:#e5e7eb}
+
+/* Event Terbaru tanpa panel pembungkus (sesuai wireframe) */
+.bem-dashboard-page>section.admin-panel:last-of-type,
+.bem-dashboard-page>section.admin-panel:last-of-type:hover{background:transparent;border:0;box-shadow:none;border-radius:0;overflow:visible;transform:none}
+.bem-dashboard-page>section.admin-panel:last-of-type .admin-panel-heading{padding:0 0 1rem}
+.bem-dashboard-page>section.admin-panel:last-of-type .bem-event-grid{margin:0;padding:0;background:none;border-radius:0}
+
+/* Kartu event: garis atas biru + hover standar aplikasi */
+.bem-event-card{border-top:3px solid #2563eb}
+.bem-event-card:hover{transform:none;border-color:#e5e9f2;border-top-color:#bfdbfe;box-shadow:0 14px 30px -4px rgba(37,99,235,.10)}
+
+/* Jarak antar bagian: kartu BEM, HMJ/UKM, Event Terbaru */
+.bem-dashboard-page{gap:2rem}
+
+/* Kartu ringkasan berbentuk grafik donat: profil satu baris penuh, lalu tiga kartu grafik */
+.bem-dashboard-top{display:flex;flex-direction:column;gap:1rem}
+.bem-chart-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem}
+.bem-chart-card{display:flex;flex-direction:column;gap:1rem;padding:1.1rem 1.4rem;box-sizing:border-box}
+.bem-chart-card__head{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.bem-chart-card__label{font-size:.75rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--admin-text-muted)}
+.bem-chart-card__icon{display:grid;place-items:center;width:2.25rem;height:2.25rem;flex:none;border-radius:50%}
+.bem-chart-card__icon--indigo{background:#e0e7ff;color:#4f46e5}
+.bem-chart-card__icon--teal{background:#ccfbf1;color:#0d9488}
+.bem-chart-card__icon--amber{background:#fef3c7;color:#b45309}
+.bem-chart-card__body{display:flex;align-items:center;gap:1.1rem}
+.bem-donut{position:relative;width:5.25rem;height:5.25rem;flex:none;border-radius:50%;display:grid;place-items:center}
+.bem-donut::after{content:"";position:absolute;inset:1.05rem;border-radius:50%;background:#fff}
+.bem-donut__total{position:relative;z-index:1;font-size:1.5rem;font-weight:700;line-height:1}
+.bem-donut__total--indigo{color:#4f46e5}
+.bem-donut__total--teal{color:#0d9488}
+.bem-donut__total--amber{color:#b45309}
+.bem-legend{display:flex;flex-direction:column;gap:.4rem;flex:1;min-width:0;margin:0;padding:0;list-style:none}
+.bem-legend li{display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--admin-text-muted)}
+.bem-legend__dot{width:.6rem;height:.6rem;flex:none;border-radius:50%}
+.bem-legend__value{margin-left:auto;font-weight:700;color:#0f172a}
+.bem-legend li.is-zero .bem-legend__value{color:#94a3b8}
+.bem-chart-card__note{margin:0;font-size:.75rem;color:var(--admin-text-muted)}
+.bem-dashboard-page .bem-chart-card--pending{border:1.5px dashed #93c5fd;border-top:3px dashed #93c5fd}
+@media(max-width:36rem){
+  .bem-chart-row{grid-template-columns:1fr}
+}
+
+/* Dashboard BEM: kartu biru lebar (profil + jumlah anggota) dan dua kartu angka dengan bar */
+.bem-hero{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding:1.5rem 1.75rem;border-radius:1rem;background:#2563eb;color:#fff;box-shadow:0 14px 30px -12px rgba(37,99,235,.45)}
+.bem-hero__main{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.bem-hero__identity{display:flex;align-items:center;gap:1rem;min-width:0}
+.bem-hero__logo{width:3.5rem;height:3.5rem;flex:none;display:grid;place-items:center;border-radius:50%;background:#fff;color:#2563eb;overflow:hidden;padding:.2rem;box-sizing:border-box}
+.bem-hero__logo img{width:100%;height:100%;object-fit:contain;border-radius:50%;display:block}
+.bem-hero__text{min-width:0}
+.bem-hero__text h2{margin:0;font-size:1.45rem;letter-spacing:-.02em;color:#fff;word-break:break-word}
+.bem-hero__text p{margin:.2rem 0 0;font-size:.85rem;color:#dbeafe}
+.bem-hero__foot{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem}
+.bem-hero__foot span{display:inline-flex;align-items:center;gap:.4rem;font-size:.8rem;color:#dbeafe}
+.bem-hero__link{display:inline-block;padding:.35rem .85rem;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:.8rem;font-weight:600;text-decoration:none;transition:background .2s ease}
+.bem-hero__link:hover{background:rgba(255,255,255,.28)}
+.bem-hero__count{flex:none;min-width:9.5rem;padding:1rem 1.5rem;border-radius:.9rem;background:rgba(255,255,255,.16);text-align:center;display:flex;flex-direction:column;gap:.35rem}
+.bem-hero__count span{font-size:.78rem;color:#dbeafe}
+.bem-hero__count strong{font-size:2.75rem;line-height:1;font-weight:700;color:#fff}
+.bem-hero__count small{font-size:.7rem;color:#dbeafe}
+
+.bem-dashboard-top .bem-chart-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bem-stat-card{display:flex;flex-direction:column;gap:.35rem;padding:1.2rem 1.4rem;box-sizing:border-box}
+.bem-stat-card__label{font-size:.82rem;font-weight:600;color:var(--admin-text-muted)}
+.bem-stat-card__total{font-size:2.4rem;line-height:1;font-weight:700;color:#0f172a;margin:.4rem 0 .6rem}
+.bem-stat-bar{display:flex;gap:2px;height:.65rem;border-radius:999px;overflow:hidden;background:#e5e7eb}
+.bem-stat-bar i{display:block;height:100%}
+.bem-stat-legend{display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin:.75rem 0 0;padding:0;list-style:none}
+.bem-stat-legend li{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--admin-text-muted)}
+.bem-stat-legend b{color:#0f172a}
+.bem-stat-legend .is-zero b{color:#94a3b8}
+
+@media(max-width:48rem){
+  .bem-hero{flex-direction:column;align-items:flex-start;padding:1.25rem}
+  .bem-hero__count{align-self:stretch}
+  .bem-dashboard-top .bem-chart-row{grid-template-columns:1fr}
+}
+
+/* Dashboard BEM: header menyatu di kartu biru (baris atas + isi) */
+.bem-hero{display:block;padding:0;overflow:hidden}
+.bem-hero__top{display:flex;align-items:center;gap:1rem;padding:.9rem 1.75rem;border-bottom:1px solid rgba(255,255,255,.25)}
+.bem-hero__top-text{display:flex;flex-direction:column;gap:.1rem;min-width:0}
+.bem-hero__top-text strong{font-size:.95rem;font-weight:700;color:#fff}
+.bem-hero__top-text span{font-size:.78rem;color:#dbeafe}
+.bem-hero__verified{margin-left:auto;flex:none;padding:.3rem .8rem;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:.72rem;font-weight:600;white-space:nowrap}
+.bem-hero__body{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding:1.25rem 1.75rem 1.5rem}
+@media(max-width:48rem){
+  .bem-hero__top{flex-wrap:wrap;padding:.9rem 1.25rem}
+  .bem-hero__verified{margin-left:0}
+  .bem-hero__body{flex-direction:column;align-items:flex-start;padding:1.25rem}
+}
+
+/* Kartu HMJ/UKM: logo besar di atas, nama di bawah (tengah) */
+.bem-org-grid{gap:1rem}
+.bem-unit-card{display:flex;flex-direction:column;align-items:center;gap:.8rem;padding:1.25rem .9rem 1.1rem;min-width:0;box-sizing:border-box;text-align:center;background:#fff;border:1px solid var(--admin-border);border-radius:.9rem;transition:border-color .2s ease,box-shadow .2s ease}
+.bem-unit-card:hover{border-color:#bfdbfe;box-shadow:0 14px 30px -4px rgba(37,99,235,.10)}
+.bem-unit-card__logo{width:4rem;height:4rem;flex:none;display:grid;place-items:center;border-radius:50%;background:#fff;border:1px solid #e5e7eb;color:#2563eb;overflow:hidden;padding:.2rem;box-sizing:border-box;box-shadow:0 0 0 3px #dbeafe}
+.bem-unit-card__logo--ukm{box-shadow:0 0 0 3px #ccfbf1}
+.bem-unit-card__logo img{width:100%;height:100%;object-fit:contain;border-radius:50%;display:block}
+.bem-unit-card__name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em;font-size:.88rem;line-height:1.3;word-break:break-word}
+@media(max-width:48rem){
+  .bem-org-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Donut chart statistik Dashboard BEM */
+.bem-stat-card{
+  display:flex;
+  flex-direction:column;
+  gap:1rem;
+  min-width:0;
+  padding:1.2rem 1.4rem;
+  box-sizing:border-box;
+}
+.bem-stat-card__label{
+  font-size:.82rem;
+  font-weight:600;
+  color:var(--admin-text-muted);
+}
+.bem-stat-card__content{
+  display:flex;
+  align-items:center;
+  gap:1.25rem;
+  min-width:0;
+}
+.bem-stat-donut{
+  width:6.1rem;
+  height:6.1rem;
+  flex:none;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+}
+.bem-stat-donut__inner{
+  width:72%;
+  height:72%;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  background:#fff;
+}
+.bem-stat-donut__inner strong{
+  color:#0f172a;
+  font-size:1.65rem;
+  line-height:1;
+  font-weight:700;
+}
+.bem-stat-legend{
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  gap:.45rem;
+  min-width:0;
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.bem-stat-legend li{
+  display:grid;
+  grid-template-columns:9px minmax(0,1fr) auto;
+  align-items:center;
+  gap:.5rem;
+  font-size:.78rem;
+  color:var(--admin-text-muted);
+}
+.bem-legend__dot{
+  width:9px;
+  height:9px;
+  border-radius:50%;
+}
+.bem-stat-legend b{color:#0f172a}
+.bem-stat-legend .is-zero b{color:#94a3b8}
+
+@media(max-width:48rem){
+  .bem-stat-card__content{gap:.8rem}
+  .bem-stat-donut{width:5.5rem;height:5.5rem}
+}
+
+/* HMJ/UKM: avatar lingkaran biru dengan aksen minimalis */
+.bem-unit-list{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));
+  justify-items:center;
+  align-items:start;
+  gap:1.5rem 1rem;
+  padding:1rem 1.5rem 1.5rem;
+}
+.bem-unit-pill{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:.7rem;
+  width:100%;
+  min-width:0;
+  padding:0 .5rem;
+  border:0;
+  background:transparent;
+  text-align:center;
+  box-sizing:border-box;
+}
+.bem-unit-pill__logo{
+  width:4.5rem;
+  height:4.5rem;
+  flex:none;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  border-radius:50%;
+  background:#2563eb;
+  box-sizing:border-box;
+}
+.bem-unit-pill__logo-inner{
+  width:100%;
+  height:100%;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  border-radius:50%;
+  background:transparent;
+  color:#fff;
+}
+.bem-unit-pill__logo-inner img{
+  width:100%;
+  height:100%;
+  padding:0;
+  object-fit:contain;
+  object-position:center;
+  border-radius:50%;
+  box-sizing:border-box;
+  display:block;
+}
+.bem-unit-pill__logo-inner strong{
+  color:#fff;
+  font-size:1.2rem;
+  font-weight:700;
+  line-height:1;
+}
+.bem-unit-pill__name{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:.45rem;
+  width:100%;
+  color:#1f2937;
+  font-size:1rem;
+  line-height:1.35;
+  font-weight:600;
+  overflow-wrap:anywhere;
+}
+.bem-unit-pill__name::after{
+  content:"";
+  display:block;
+  width:1.8rem;
+  height:3px;
+  border-radius:999px;
+  background:#2563eb;
+}
+@media(max-width:48rem){
+  .bem-unit-list{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:1.25rem .5rem;
+    padding:1rem 1.25rem 1.25rem;
+  }
+  .bem-unit-pill__logo{width:4rem;height:4rem}
+}

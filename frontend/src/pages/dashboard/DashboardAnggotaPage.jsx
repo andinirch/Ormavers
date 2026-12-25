@@ -1,0 +1,135 @@
+import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import AdminIcon from '../../components/admin/AdminIcon.jsx'
+import { getProfile } from '../../api/profile.js'
+import { getExploredEvents } from '../../api/eventExploration.js'
+import { assetUrl } from '../../api/api.js'
+import { getOrganizationDetail } from '../../api/orgApi.js'
+import { parseLocalDateTime, resolveEventStatus } from '../../utils/eventStatus.js'
+import '../../styles/admin.css'
+import '../../styles/event-management.css'
+import '../../styles/organization-dashboard.css'
+import { eventPoster, eventStatusLabel } from '../../utils/eventDisplay.js'
+
+function formatDateTime(value) {
+  const date = parseLocalDateTime(value)
+  if (!date) return '—'
+  const tanggal = date.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+  const jam = String(value).split(/[ T]/)[1]
+  return jam ? `${tanggal} • ${jam.slice(0, 5)} WIB` : tanggal
+}
+
+function periodeTahun(mulai, berakhir) {
+  const start = parseLocalDateTime(mulai)
+  const end = parseLocalDateTime(berakhir)
+  return start && end ? `${start.getFullYear()}/${end.getFullYear()}` : null
+}
+
+const JENIS_LABEL = { hmj: 'Himpunan Mahasiswa Jurusan', ukm: 'Unit Kegiatan Mahasiswa', bem: 'Badan Eksekutif Mahasiswa' }
+function jenisLabel(value) {
+  return JENIS_LABEL[String(value ?? '').toLowerCase()] || value || 'Organisasi'
+}
+
+const JANGKAUAN_LABEL = { internal: 'Internal', satu_universitas: 'Satu Universitas', multi_universitas: 'Multi-universitas' }
+
+
+
+function DashboardAnggotaPage() {
+  const [dashboard, setDashboard] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    const load = async () => {
+      try {
+        const [profileResult, eventsResult] = await Promise.all([
+          getProfile(),
+          getExploredEvents({ per_page: 4 }),
+        ])
+        if (!active) return
+        const profile = profileResult?.data ?? profileResult ?? {}
+        const rawOrganizations = Array.isArray(profile.organisasi_diikuti) ? profile.organisasi_diikuti : []
+        const organizations = await Promise.all(rawOrganizations.map(async (item) => {
+          try {
+            const detail = await getOrganizationDetail(item.id_organisasi)
+            return { ...item, logo: detail?.logo || '', nama_universitas: detail?.university?.label || '', id_universitas: detail?.university?.value ?? null, tanggal_mulai_sk: detail?.tanggal_mulai_sk, tanggal_berakhir_sk: detail?.tanggal_berakhir_sk }
+          } catch {
+            return item
+          }
+        }))
+        const events = Array.isArray(eventsResult?.data) ? eventsResult.data : []
+        setDashboard({ organisasi_saya: organizations, event_terbaru: events })
+      } catch {
+        if (active) setError('Data dashboard anggota gagal dimuat.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    load()
+    return () => { active = false }
+  }, [])
+
+  const organizations = Array.isArray(dashboard?.organisasi_saya) ? dashboard.organisasi_saya : []
+  const events = Array.isArray(dashboard?.event_terbaru) ? dashboard.event_terbaru.slice(0, 4) : []
+  const organization = organizations[0]
+  const periode = organization ? periodeTahun(organization.tanggal_mulai_sk, organization.tanggal_berakhir_sk) : null
+
+  return (
+    <main className="admin-page member-dashboard-page">
+      {loading ? <div className="admin-empty"><strong>Memuat dashboard...</strong><span>Menarik data keanggotaan dan event terbaru.</span></div> : error || !dashboard ? <div className="admin-empty"><strong>{error || 'Dashboard tidak tersedia'}</strong><span>Muat ulang halaman untuk mencoba kembali.</span></div> : (
+        <>
+          <article className="org-hero">
+            <div className="org-hero__top">
+              <div className="org-hero__top-text">
+                <strong>Dashboard Anggota</strong>
+                <span>Pantau keanggotaan organisasi dan temukan event terbaru di sekitar kampus Anda.</span>
+              </div>
+            </div>
+            <div className="org-hero__body">
+              {organization ? (
+                <div className="org-hero__main">
+                  <div className="org-hero__identity">
+                    <div className="org-hero__logo">
+                      {organization.logo ? <img src={assetUrl(organization.logo)} alt={`Logo ${organization.nama_organisasi}`} /> : <AdminIcon name="building" size={28} />}
+                    </div>
+                    <div className="org-hero__text">
+                      <h2>{organization.nama_organisasi}</h2>
+                      <p><AdminIcon name="university" size={15} /> {organization.nama_universitas || 'Universitas belum tersedia'}</p>
+                    </div>
+                  </div>
+                  <div className="org-hero__foot">
+                    <span><AdminIcon name="calendar" size={14} /> {jenisLabel(organization.jenis_organisasi)}{periode ? ` • Periode ${periode}` : ''}</span>
+                    <Link className="org-hero__link" to={`/direktori/universitas/${organization.id_universitas}/organisasi/${organization.id_organisasi}`}>Lihat Detail Organisasi →</Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="org-hero__empty">
+                  <strong>Belum ada organisasi</strong>
+                  <span>Organisasi yang disetujui akan muncul di sini.</span>
+                </div>
+              )}
+            </div>
+          </article>
+
+          <section className="member-section">
+            <div className="member-section__heading member-section__heading--row"><h2>Event Terbaru</h2><Link to="/jelajah-event">Lihat Semua Event</Link></div>
+            {events.length ? <div className="member-event-grid">{events.map((event) => (
+              <article className="member-event-card" key={event.id_event || event.id}>
+                <div className="member-event-card__poster">{eventPoster(event) ? <img src={eventPoster(event)} alt="" onError={(e) => { e.currentTarget.style.display = 'none' }} /> : <AdminIcon name="image" size={24} />}</div>
+                <div className="member-event-card__body">
+                  <div className="member-event-card__meta"><span className={`event-card__pill is-status ${resolveEventStatus(event).className}`}><span className="event-card__pill-dot" aria-hidden="true" /> {eventStatusLabel(resolveEventStatus(event))}</span><span className="member-event-card__scope">{JANGKAUAN_LABEL[event.jangkauan_publikasi]}</span></div>
+                  <h3>{event.judul || 'Event tanpa judul'}</h3>
+                  <p className="member-event-card__date"><AdminIcon name="calendar" size={14} /> {formatDateTime([String(event.tanggal_event ?? '').slice(0, 10), event.start_time].filter(Boolean).join(' '))}</p>
+                  {event.organisasi?.nama_organisasi ? <p className="member-event-card__organizer">Diselenggarakan oleh {event.organisasi.nama_organisasi}</p> : null}
+                </div>
+              </article>
+            ))}</div> : <div className="admin-empty member-dashboard-empty"><strong>Belum ada event</strong><span>Event yang sesuai dengan organisasi dan kampus Anda akan muncul di sini.</span></div>}
+          </section>
+        </>
+      )}
+    </main>
+  )
+}
+
+export default DashboardAnggotaPage

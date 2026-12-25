@@ -1,0 +1,153 @@
+.compliance-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(4px);
+}
+
+.compliance-modal {
+  width: 100%;
+  max-width: 540px;
+  padding: 32px;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.24);
+}
+
+.compliance-modal__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 20px;
+  border-radius: 15px;
+  color: #2563eb;
+  background: #eff6ff;
+}
+
+.compliance-modal__icon svg {
+  width: 27px;
+  height: 27px;
+}
+
+.compliance-modal__title {
+  margin: 0 0 18px;
+  color: #172033;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.compliance-modal__content {
+  padding: 17px 18px;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: #f8fbff;
+}
+
+.compliance-modal__content p {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.compliance-modal__checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 22px;
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.7;
+  cursor: pointer;
+}
+
+.compliance-modal__checkbox input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.compliance-modal__error {
+  margin: 14px 0 0;
+  color: #dc2626;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.compliance-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.compliance-modal__actions button {
+  min-height: 43px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.compliance-modal__logout {
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  background: #fff;
+}
+
+.compliance-modal__logout:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.compliance-modal__submit {
+  border: 1px solid #2563eb;
+  color: #fff;
+  background: #2563eb;
+}
+
+.compliance-modal__submit:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.compliance-modal__actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (max-width: 520px) {
+  .compliance-overlay {
+    padding: 16px;
+  }
+
+  .compliance-modal {
+    padding: 24px 20px;
+    border-radius: 16px;
+  }
+
+  .compliance-modal__title {
+    font-size: 19px;
+  }
+
+  .compliance-modal__actions {
+    flex-direction: column-reverse;
+  }
+
+  .compliance-modal__actions button {
+    width: 100%;
+  }
+}
